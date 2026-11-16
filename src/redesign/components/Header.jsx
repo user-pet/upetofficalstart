@@ -44,7 +44,7 @@ export const Header = () => {
   return (
     <header className="glass-bar sticky top-0 z-40 border-b border-line" data-testid="site-header">
       <div className="page flex h-header items-center gap-6">
-        <Link to="/" data-testid="header-logo" aria-label="user.pet home"><Logo /></Link>
+        <Link to="/" data-testid="header-logo" aria-label="user.pet home"><Logo mark /></Link>
         <nav className="hidden flex-1 items-center gap-1 md:flex" aria-label="Main">
           {LINKS.map(([label, to]) =>
             to.startsWith("/#") ? (

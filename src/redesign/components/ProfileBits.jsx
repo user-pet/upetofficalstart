@@ -1,19 +1,9 @@
 import { motion } from "framer-motion";
+import BadgeArt from "./BadgeArt";
 import { useEffect, useRef, useState } from "react";
 import { useMotionPreference } from "./EffectRenderer";
 export { BackgroundFx, OverlayFx } from "./EffectRenderer";
 import { BADGES } from "../lib/catalog";
-import {
-  ShieldCheck,
-  Crown,
-  Star,
-  Sparkles,
-  Zap,
-  Bug,
-  Heart,
-  ShoppingBag,
-  Award,
-} from "lucide-react";
 
 export const safeCssUrl = (raw) => {
   const s = String(raw || "").trim();
@@ -131,17 +121,6 @@ export const Avatar = ({
   );
 };
 
-const BADGE_ICON = {
-  founder: Crown,
-  staff: ShieldCheck,
-  verified: Sparkles,
-  premium: Award,
-  og: Star,
-  booster: Zap,
-  bughunter: Bug,
-  donor: Heart,
-  seller: ShoppingBag,
-};
 
 const alphaHex = (a) =>
   Math.round(Math.max(0, Math.min(1, a)) * 255)
@@ -150,7 +129,6 @@ const alphaHex = (a) =>
 
 export const BadgeIcon = ({ id, size = 18, cfg }) => {
   const b = BADGES.find((x) => x.id === id);
-  const Icon = BADGE_ICON[id] || Star;
   if (!b) return null;
   const st = cfg || {
     style: "soft",
@@ -187,7 +165,7 @@ export const BadgeIcon = ({ id, size = 18, cfg }) => {
           : undefined,
       }}
     >
-      <Icon style={{ width: s, height: s }} />
+      <BadgeArt id={id} size={s} />
     </span>
   );
 };

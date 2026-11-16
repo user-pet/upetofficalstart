@@ -3,6 +3,9 @@ import { useStore } from "../../../lib/store";
 import { Panel, SliderRow, ColorRow, ToggleRow, ChoiceChips } from "../../../components/Controls";
 import { BadgeIcon, Tip } from "../../../components/ProfileBits";
 import { MATERIALS, LAYOUTS as LAYOUT_INFO, FRAMES } from "../../../lib/effectRegistry";
+import { STARTER_LOOKS } from "../../../lib/starterLooks";
+import { loadProfileFonts, loadFontSpecimens, profileFontFamily } from "../../../lib/profileFonts";
+import { useEffect } from "react";
 
 const Chips = ChoiceChips;
 
@@ -84,6 +87,8 @@ export default function CardTab() {
   const c = p.card;
   const set = (k) => (v) => setProfile(`card.${k}`, v);
   const material = c.material || "glass";
+  // Starter cards show your name in each look's font; load just those letters.
+  useEffect(() => { loadFontSpecimens((p.displayName || p.username).slice(0, 14)); }, [p.displayName, p.username]);
   const applyPreset = (preset) =>
     updateProfile({
       "card.accent": preset.accent,
@@ -100,6 +105,33 @@ export default function CardTab() {
   const setT = (k) => (v) => setProfile(`tooltips.${k}`, v);
   return (
     <>
+      <Panel title="Start from a look" desc="Sets your layout, fonts, colours, background and effects in one go. Your words, links and pictures stay. Undo puts it back." testid="starter-looks">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          {STARTER_LOOKS.map((look) => {
+            const head = profileFontFamily(look.set["card.nameFont"]);
+            const [bg, ink, accent] = look.swatch;
+            return (
+              <button
+                key={look.id}
+                type="button"
+                data-testid={`starter-${look.id}`}
+                onMouseEnter={() => loadProfileFonts([look.set["card.nameFont"]])}
+                onFocus={() => loadProfileFonts([look.set["card.nameFont"]])}
+                onClick={() => { loadProfileFonts([look.set["card.nameFont"], look.set["card.font"]]); updateProfile(look.set); }}
+                className="rounded-lg border border-line bg-surface p-1.5 text-left hover:border-line-strong"
+              >
+                <div className="relative grid h-24 place-items-center overflow-hidden rounded-md px-3" style={{ background: bg }}>
+                  <span className="max-w-full truncate text-2xl" style={{ fontFamily: head, color: ink, textTransform: look.set["card.nameCase"] === "upper" ? "uppercase" : undefined }}>{(p.displayName || p.username).slice(0, 14)}</span>
+                  <span className="absolute bottom-2 right-2 size-3 rounded-full" style={{ background: accent }} />
+                </div>
+                <span className="block px-1.5 pt-2.5 text-sm text-foreground">{look.name}</span>
+                <span className="block px-1.5 pb-1.5 text-xs leading-4 text-faint">{look.note}</span>
+              </button>
+            );
+          })}
+        </div>
+      </Panel>
+
       <Panel title="Look" desc="One look for your card and every panel under it. Previews use your own colours." testid="card-looks">
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           {MATERIALS.map((item) => (

@@ -25,7 +25,7 @@ import { lazyWithRetry } from "../../lib/lazyWithRetry";
 import { RouteLoading } from "../../components/RouteState";
 import { Dialog, DialogContent, DialogTitle } from "../../components/ui/dialog";
 import { EDITOR_TABS, EDITOR_SEARCH } from "./editorTabs";
-import UnsavedBar, { SaveStatus } from "./UnsavedBar";
+import UnsavedBar, { SaveStatus, HistoryButtons } from "./UnsavedBar";
 import BranchedNav from "../../components/BranchedNav";
 
 const Overview = lazyWithRetry(() => import("./Overview"), "dashboard-overview");
@@ -185,7 +185,7 @@ export default function Dashboard() {
       <aside className="ws-rail" data-open={open} data-testid="dashboard-sidebar">
         <div className="ws-rail-brand">
           <NavLink to="/" data-testid="sidebar-logo" aria-label="user.pet home">
-            <Logo />
+            <Logo mark />
           </NavLink>
         </div>
         <nav className="ws-rail-nav" aria-label="Dashboard">
@@ -235,6 +235,7 @@ export default function Dashboard() {
           <span className="hidden sm:inline">Find a setting</span>
           <kbd>Ctrl K</kbd>
         </button>
+        {current === "editor" && <HistoryButtons />}
         <SaveStatus />
         <a
           href={`/${user.username}`}

@@ -114,7 +114,7 @@ export function loadProfileFonts(fontIds = [], customFontUrl = "") {
 const specimens = new Set();
 export function loadFontSpecimens(sample) {
   if (typeof document === "undefined") return;
-  const text = encodeURIComponent([...new Set(`${sample}Aa`.replace(/\s/g, ""))].join("").slice(0, 60));
+  const text = encodeURIComponent([...new Set(`${sample}${String(sample).toUpperCase()}Aa`.replace(/\s/g, ""))].join("").slice(0, 80));
   PROFILE_FONTS.filter((entry) => entry.google && !loaded.has(entry.id) && !specimens.has(`${entry.id}:${text}`)).forEach((entry) => {
     specimens.add(`${entry.id}:${text}`);
     addSheet(`https://fonts.googleapis.com/css2?family=${entry.google.split(":")[0]}&text=${text}&display=swap`, `specimen ${entry.id}`);

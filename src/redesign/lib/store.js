@@ -543,7 +543,12 @@ export function StoreProvider({ children }) {
     dirty.current = false;
     commitRequested.current = false;
     editVersion.current += 1;
+    if (currentUserRef.current) {
+      history.current.past.push(currentUserRef.current.profile);
+      history.current.future = [];
+    }
     setUserState((current) => current ? { ...current, profile: clone(saved), connections: saved.integrations || {} } : current);
+    setHistoryTick((tick) => tick + 1);
     setSaveState('saved');
     setStorageError(false);
   }, [saveState]);
@@ -663,7 +668,45 @@ export function StoreProvider({ children }) {
     }
   }, [firebaseUser, loadAccount, siteRole, switchToAccount]);
 
+  // Undo history for the draft. Quick edits to the same setting (a slider
+  // drag, typing) group into one step; anything else starts a new step.
+  const history = useRef({ past: [], future: [], lastKey: '', lastAt: 0 });
+  const [historyTick, setHistoryTick] = useState(0);
+  const remember = (profile, key) => {
+    const h = history.current;
+    const now = Date.now();
+    if (!(key === h.lastKey && now - h.lastAt < 800)) {
+      h.past.push(profile);
+      if (h.past.length > 60) h.past.shift();
+    }
+    h.future = [];
+    h.lastKey = key;
+    h.lastAt = now;
+    setHistoryTick((tick) => tick + 1);
+  };
+  const stepHistory = useCallback((from, to) => {
+    const h = history.current;
+    if (!h[from].length) return;
+    const current = currentUserRef.current;
+    if (!current) return;
+    const profile = h[from].pop();
+    h[to].push(current.profile);
+    h.lastKey = '';
+    dirty.current = true;
+    editVersion.current += 1;
+    setUserState((state) => (state ? { ...state, profile, connections: profile.integrations || {} } : state));
+    setHistoryTick((tick) => tick + 1);
+  }, []);
+  const undo = useCallback(() => stepHistory('past', 'future'), [stepHistory]);
+  const redo = useCallback(() => stepHistory('future', 'past'), [stepHistory]);
+  const canUndo = historyTick >= 0 && history.current.past.length > 0;
+  const canRedo = historyTick >= 0 && history.current.future.length > 0;
+
   const updateProfile = useCallback((updates) => {
+    const before = currentUserRef.current;
+    if (before && !Object.entries(updates).every(([path, value]) => Object.is(getAtPath(before.profile, path), value))) {
+      remember(before.profile, Object.keys(updates).sort().join('|'));
+    }
     setUserState((current) => {
       if (!current) return current;
       if (Object.entries(updates).every(([path, value]) => Object.is(getAtPath(current.profile, path), value))) return current;
@@ -884,7 +927,7 @@ export function StoreProvider({ children }) {
   const session = useMemo(() => ({ current: user?.username || null, accounts: user ? [user.username] : [] }), [user]);
   const value = {
     db, user, session, theme, ready, needsClaim, saveState, storageError,
-    unsavedChanges, saveChanges, revertChanges,
+    unsavedChanges, saveChanges, revertChanges, undo, redo, canUndo, canRedo,
     toggleTheme: () => {},
     login,
     loginWithGoogle,

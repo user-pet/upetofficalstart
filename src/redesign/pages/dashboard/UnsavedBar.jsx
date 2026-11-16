@@ -1,7 +1,32 @@
-import { Check, ChevronUp, CircleAlert, LoaderCircle } from "lucide-react";
+import { useEffect } from "react";
+import { Check, ChevronUp, CircleAlert, LoaderCircle, Undo2, Redo2 } from "lucide-react";
 import { useStore } from "../../lib/store";
 import { describePath } from "../../lib/profileDiff";
 import { Popover, PopoverContent, PopoverTrigger } from "../../components/ui/popover";
+
+// Undo and redo for the draft, with Ctrl+Z / Ctrl+Shift+Z outside text fields.
+export function HistoryButtons() {
+  const { undo, redo, canUndo, canRedo } = useStore();
+  useEffect(() => {
+    const onKey = (event) => {
+      if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
+      const target = event.target;
+      if (target?.closest?.("input, textarea, select, [contenteditable='true']")) return;
+      const key = event.key.toLowerCase();
+      if (key === "z" && !event.shiftKey) { event.preventDefault(); undo?.(); }
+      else if ((key === "z" && event.shiftKey) || key === "y") { event.preventDefault(); redo?.(); }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [undo, redo]);
+  const btn = "grid size-9 place-items-center rounded-md text-muted-foreground hover:bg-surface-raised hover:text-foreground disabled:pointer-events-none disabled:opacity-35";
+  return (
+    <span className="flex items-center" data-testid="history-buttons">
+      <button type="button" className={btn} onClick={undo} disabled={!canUndo} aria-label="Undo" title="Undo (Ctrl+Z)" data-testid="undo"><Undo2 className="size-4" aria-hidden="true" /></button>
+      <button type="button" className={btn} onClick={redo} disabled={!canRedo} aria-label="Redo" title="Redo (Ctrl+Shift+Z)" data-testid="redo"><Redo2 className="size-4" aria-hidden="true" /></button>
+    </span>
+  );
+}
 
 // The one save indicator in the dashboard (top bar).
 export function SaveStatus() {

@@ -62,13 +62,13 @@ function Identity() {
         <Field label="Alias / profile subtitle"><input className={inputCls} value={user.profile.alias} onChange={(event) => setProfile('alias', event.target.value)} /></Field>
         <Field label="Login email"><input className={inputCls} value={user.email} disabled /></Field>
       </div>
-      <form onSubmit={submit} className="mt-4 rounded-2xl border border-primary/20 bg-primary/[.05] p-4">
+      <form onSubmit={submit} className="mt-4 rounded-lg border border-line bg-surface-raised p-4">
         <div className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
-          <Field label="Username (your user.pet URL)"><div className="flex rounded-xl border bg-background/70 focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/25"><span className="flex items-center border-r px-3 text-xs text-muted-foreground">user.pet/</span><input data-testid="settings-username-input" className="min-w-0 flex-1 bg-transparent px-3 py-2.5 text-sm outline-none" value={username} disabled={cooldown || busy} onChange={(event) => setUsername(event.target.value.toLowerCase())} autoCapitalize="none" autoCorrect="off" spellCheck={false} /></div></Field>
+          <Field label="Username (your user.pet URL)"><div className="flex rounded-lg border bg-background focus-within:border-primary focus-within:ring-2 focus-within:ring-line"><span className="flex items-center border-r px-3 text-xs text-muted-foreground">user.pet/</span><input data-testid="settings-username-input" className="min-w-0 flex-1 bg-transparent px-3 py-2.5 text-sm outline-none" value={username} disabled={cooldown || busy} onChange={(event) => setUsername(event.target.value.toLowerCase())} autoCapitalize="none" autoCorrect="off" spellCheck={false} /></div></Field>
           <button data-testid="settings-username-save" disabled={cooldown || busy || username.trim().toLowerCase() === user.username} className={`${btnCls} min-h-10 disabled:cursor-not-allowed disabled:opacity-45`}>{busy && <Loader2 className="h-4 w-4 animate-spin" />}Change username</button>
         </div>
         <p className="mt-2 text-xs text-muted-foreground">Use 3–20 letters, numbers, dots, underscores, or hyphens. You can change your username once every 2 hours. Your display name stays unchanged.</p>
-        {cooldown && <p className="mt-2 text-xs font-semibold text-amber-300">Next username change available in {cooldownLabel}.</p>}
+        {cooldown && <p className="mt-2 text-xs font-semibold text-warning">Next username change available in {cooldownLabel}.</p>}
       </form>
     </Panel>
   );
@@ -168,10 +168,10 @@ function Connections() {
   return (
     <Panel title={<span className="flex items-center gap-2"><Plug className="h-4 w-4 text-primary" />Connections</span>} desc="Authorize Discord, or type and save the username for another account." testid="settings-connections">
       <div className="grid gap-3 md:grid-cols-2">
-        <div className="flex flex-col rounded-2xl border bg-background/40 p-4">
+        <div className="flex flex-col rounded-lg border bg-background p-4">
           <div className="flex items-center gap-3">
-            <span className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-xl bg-[#5865f2]/15">{user.connections.discord?.avatar ? <img src={user.connections.discord.avatar} alt="" className="h-full w-full object-cover" /> : <img src={iconUrl('discord', '5865f2')} alt="" className="h-5 w-5" />}</span>
-            <div className="min-w-0 flex-1"><div className="text-sm font-semibold">Discord</div>{user.connections.discord ? <div className="truncate text-xs text-emerald-500">{user.connections.discord.username} <span className="text-muted-foreground">@{user.connections.discord.handle}</span></div> : <div className="text-xs leading-relaxed text-muted-foreground">Opens Discord so you can authorize your account.</div>}</div>
+            <span className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-lg bg-surface">{user.connections.discord?.avatar ? <img src={user.connections.discord.avatar} alt="" className="h-full w-full object-cover" /> : <img src={iconUrl('discord', '5865f2')} alt="" className="h-5 w-5" />}</span>
+            <div className="min-w-0 flex-1"><div className="text-sm font-semibold">Discord</div>{user.connections.discord ? <div className="truncate text-xs text-success">{user.connections.discord.username} <span className="text-muted-foreground">@{user.connections.discord.handle}</span></div> : <div className="text-xs leading-relaxed text-muted-foreground">Opens Discord so you can authorize your account.</div>}</div>
           </div>
           {user.connections.discord ? <div className="mt-4 flex flex-wrap gap-2"><button type="button" disabled={discordBusy} onClick={connectDiscord} className={`${btnCls} min-w-0 flex-1`}>{discordBusy && <Loader2 className="h-4 w-4 animate-spin" />}{discordBusy ? 'Opening Discord…' : 'Reconnect Discord'}</button><button type="button" onClick={() => disconnect('discord')} className={`${ghostCls} min-w-0 flex-1`}>Disconnect</button></div> : <button type="button" disabled={discordBusy} onClick={connectDiscord} className={`${btnCls} mt-4 w-full`}>{discordBusy && <Loader2 className="h-4 w-4 animate-spin" />}{discordBusy ? 'Opening Discord…' : 'Connect Discord'}</button>}
         </div>
@@ -179,14 +179,14 @@ function Connections() {
           const connection = user.connections[id];
           const value = values[id] ?? connection?.username ?? '';
           return (
-            <form key={id} onSubmit={(event) => { event.preventDefault(); connect(id, label); }} className="flex flex-col rounded-2xl border bg-background/40 p-4">
+            <form key={id} onSubmit={(event) => { event.preventDefault(); connect(id, label); }} className="flex flex-col rounded-lg border bg-background p-4">
               <div className="flex items-center gap-3">
-                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-primary/15"><img src={iconUrl(id, '38aaff')} alt="" className="h-5 w-5" /></span>
-                <div className="min-w-0 flex-1"><div className="text-sm font-semibold">{label}</div><div className={`truncate text-xs ${connection ? 'text-emerald-500' : 'text-muted-foreground'}`}>{connection ? `Saved as ${connection.username}` : 'Enter the username shown on your profile'}</div></div>
+                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-surface-raised"><img src={iconUrl(id, '38aaff')} alt="" className="h-5 w-5" /></span>
+                <div className="min-w-0 flex-1"><div className="text-sm font-semibold">{label}</div><div className={`truncate text-xs ${connection ? 'text-success' : 'text-muted-foreground'}`}>{connection ? `Saved as ${connection.username}` : 'Enter the username shown on your profile'}</div></div>
               </div>
               <label className="mt-4 block">
                 <span className="mb-1.5 block text-xs font-semibold text-foreground">{fieldLabel}</span>
-                <input data-testid={`connection-${id}-input`} className={`${inputCls} border-primary/35 bg-background/80 placeholder:text-muted-foreground/70 focus:border-primary`} placeholder={placeholder} value={value} onChange={(event) => setValues((current) => ({ ...current, [id]: event.target.value }))} autoCapitalize="none" autoCorrect="off" spellCheck={false} />
+                <input data-testid={`connection-${id}-input`} className={`${inputCls} border-line bg-background placeholder:text-muted-foreground/70 focus:border-primary`} placeholder={placeholder} value={value} onChange={(event) => setValues((current) => ({ ...current, [id]: event.target.value }))} autoCapitalize="none" autoCorrect="off" spellCheck={false} />
               </label>
               <div className="mt-3 flex gap-2">
                 {connection && <button type="button" onClick={() => disconnect(id)} className={`${ghostCls} flex-1`}>Remove</button>}
@@ -214,7 +214,7 @@ function FounderAndAccount() {
       desc="Grant your signed-in account full Founder permissions and official Founder badges."
       testid="settings-founder"
     >
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-primary/25 bg-primary/[.06] p-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line bg-surface-raised p-4">
         <div>
           <div className="text-sm font-bold">Current role: <span className="uppercase text-primary">{user.role || 'member'}</span></div>
           <div className="text-xs text-muted-foreground">Signed in as <span className="font-semibold text-foreground">@{user.username}</span> ({user.email})</div>
@@ -254,7 +254,7 @@ function DeleteAccount() {
 
   return (
     <Panel
-      title={<span className="flex items-center gap-2 text-rose-400"><Trash2 className="h-4 w-4" />Delete account</span>}
+      title={<span className="flex items-center gap-2 text-danger"><Trash2 className="h-4 w-4" />Delete account</span>}
       desc="Permanently delete this account and remove its local profile and session."
       testid="settings-delete-account"
     >
@@ -274,8 +274,8 @@ function DeleteAccount() {
           </button>
         </div>
       ) : (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rose-500/35 bg-rose-500/10 p-4">
-          <div className="text-xs text-rose-200">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-danger/40 bg-danger/10 p-4">
+          <div className="text-xs text-danger">
             Are you sure you want to delete <span className="font-bold">@{user.username}</span>?
           </div>
           <div className="flex items-center gap-2">

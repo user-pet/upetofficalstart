@@ -69,7 +69,7 @@ export default function EntryGate({
       aria-label={directEntry ? "Enter profile" : undefined}
     >
       <div
-        className="max-w-xl text-2xl font-black text-white sm:text-4xl"
+        className="max-w-xl text-[1.5rem]/[2rem] font-black text-white sm:text-[2.25rem]/[2.5rem]"
         style={{ textShadow: `0 0 32px ${accent}99` }}
       >
         <FxText
@@ -80,7 +80,7 @@ export default function EntryGate({
         />
       </div>
       {entry?.subtitle && (
-        <p className="max-w-md text-sm text-white/75">{entry.subtitle}</p>
+        <p className="max-w-md text-[0.875rem]/[1.25rem] text-white/75">{entry.subtitle}</p>
       )}
       {mode === "password" ? (
         <form
@@ -89,7 +89,7 @@ export default function EntryGate({
           className="flex w-full max-w-xs flex-col gap-3"
         >
           <label
-            className="text-xs font-medium uppercase tracking-widest text-white/70"
+            className="text-[0.75rem]/[1rem] font-medium uppercase tracking-widest text-white/70"
             htmlFor={passwordId}
           >
             Password
@@ -104,18 +104,18 @@ export default function EntryGate({
               setPassword(event.target.value);
               setError("");
             }}
-            className="rounded-xl border border-white/25 bg-black/50 px-4 py-3 text-center text-white outline-none focus:border-white"
+            className="rounded-[0.75rem] border border-white/25 bg-black/50 px-4 py-3 text-center text-white outline-none focus:border-white"
           />
           <button
             data-testid="profile-enter"
             disabled={checking}
-            className="rounded-xl px-5 py-3 text-sm font-bold text-black disabled:opacity-50"
+            className="rounded-[0.75rem] px-5 py-3 text-[0.875rem]/[1.25rem] font-bold text-black disabled:opacity-50"
             style={{ background: accent }}
           >
             {checking ? "Checking…" : "Enter profile"}
           </button>
           {error && (
-            <p role="alert" className="text-sm text-red-300">
+            <p role="alert" className="text-[0.875rem]/[1.25rem] text-red-300">
               {error}
             </p>
           )}

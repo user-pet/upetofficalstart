@@ -109,7 +109,7 @@ export const Avatar = ({
           />
         ) : (
           <div
-            className="grid h-full w-full place-items-center font-display font-bold text-white"
+            className="grid h-full w-full place-items-center profile-display font-bold text-white"
             style={{ fontSize: s * 0.38 }}
           >
             {(name[0] || "?").toUpperCase()}
@@ -376,7 +376,7 @@ export const Tip = ({ cfg, label, children }) => {
     <span className="group relative inline-flex">
       {children}
       <span
-        className="tip rounded-lg font-medium"
+        className="tip rounded-[16px] font-medium"
         style={{
           ...pos,
           background: bg,

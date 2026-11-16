@@ -1,260 +1,115 @@
-import {
-  useCallback,
-  useEffect,
-  useId,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
-import { useNavigate } from "react-router-dom";
-import { motion, useReducedMotion } from "framer-motion";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import { toast } from "sonner";
-import {
-  ArrowRight,
-  ArrowUpRight,
-  Check,
-  ChevronDown,
-  Copy,
-  ExternalLink,
-  ImagePlus,
-  Link2,
-  Music2,
-  Palette,
-  Share2,
-  SlidersHorizontal,
-} from "lucide-react";
-import { useStore, fileToDataUrl } from "../../lib/store";
-import { Avatar, BadgeIcon } from "../../components/ProfileBits";
-import {
-  Dialog,
-  DialogContent,
-  DialogTitle,
-  DialogDescription,
-} from "../../components/ui/dialog";
-import { Field, inputCls, btnCls, ghostCls } from "../../components/Controls";
+import { ArrowRight, Check, ChevronDown, Copy, Share2, ArrowUpRight } from "lucide-react";
+import { useStore } from "../../lib/store";
+import { Avatar } from "../../components/ProfileBits";
 import { overviewSeries, chartGeometry } from "../../lib/overviewModel";
-import { BACKGROUNDS, effectLabel } from "../../lib/effectRegistry";
+import { EDITOR_TABS } from "./editorTabs";
 
 const number = new Intl.NumberFormat("en-GB");
 const shortDate = (day) =>
-  new Intl.DateTimeFormat("en-GB", {
-    day: "numeric",
-    month: "short",
-    timeZone: "UTC",
-  }).format(new Date(`${day}T12:00:00Z`));
-
-function Count({ value }) {
-  return <span>{number.format(value)}</span>;
-}
+  new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${day}T12:00:00Z`));
+const today = () =>
+  new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long" }).format(new Date());
 
 function ActivityChart({ history, isPreview, state, onRetry }) {
-  const [range, setRange] = useState(14),
-    [hover, setHover] = useState(null);
-  const reduce = useReducedMotion();
-  const id = useId().replace(/:/g, "");
-  const series = useMemo(
-    () => overviewSeries(history, range),
-    [history, range],
-  );
+  const [range, setRange] = useState(14);
+  const [hover, setHover] = useState(null);
+  const series = useMemo(() => overviewSeries(history, range), [history, range]);
   const { points, path, area } = useMemo(() => chartGeometry(series), [series]);
-  const total = series.reduce((sum, row) => sum + row.views, 0),
-    active = points[hover ?? points.length - 1];
-  const changeRange = (value) => {
-    setHover(null);
-    setRange(value);
-  };
+  const total = series.reduce((sum, row) => sum + row.views, 0);
+  const active = points[hover ?? points.length - 1];
   const inspect = (event) => {
     const r = event.currentTarget.getBoundingClientRect();
-    setHover(
-      Math.max(
-        0,
-        Math.min(
-          points.length - 1,
-          Math.round(
-            ((((event.clientX - r.left) / r.width) * 700 - 20) / 660) *
-              (points.length - 1),
-          ),
-        ),
-      ),
-    );
+    const i = Math.round(((((event.clientX - r.left) / r.width) * 700 - 20) / 660) * (points.length - 1));
+    setHover(Math.max(0, Math.min(points.length - 1, i)));
   };
   return (
-    <section
-      className="min-w-0"
-      aria-labelledby="overview-activity-title"
-      data-testid="overview-chart"
-    >
-      <div className="flex items-start justify-between gap-4 [&_h2]:font-display [&_h2]:text-xl [&_h2]:font-semibold [&_h2]:tracking-tight [&_p]:mt-2 [&_p]:text-[13px] [&_p]:text-zinc-500">
+    <section className="panel p-5 sm:p-6" aria-labelledby="overview-activity-title" data-testid="overview-chart">
+      <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h2 id="overview-activity-title">Page activity</h2>
-          <p>
-            {isPreview ? "Sample data for this preview" : "Daily profile views"}
-          </p>
+          <h2 id="overview-activity-title" className="font-serif text-2xl">Page activity</h2>
+          <p className="mt-1 text-sm text-muted-foreground">{isPreview ? "Sample data for this preview" : "Daily profile views"}</p>
         </div>
-        <div
-          className="flex shrink-0 gap-1 rounded-full border border-white/10 p-1 [&_button]:rounded-full [&_button]:px-3 [&_button]:py-2 [&_button]:text-xs [&_button]:text-zinc-500 [&_button[aria-pressed=true]]:bg-white [&_button[aria-pressed=true]]:text-black"
-          role="group"
-          aria-label="Activity period"
-        >
+        <div className="flex gap-1 rounded-md border border-line p-0.5" role="group" aria-label="Activity period">
           {[7, 14, 30].map((days) => (
             <button
               key={days}
               aria-pressed={range === days}
-              onClick={() => changeRange(days)}
+              onClick={() => { setHover(null); setRange(days); }}
+              className={`h-7 rounded-sm px-2.5 font-mono text-xs ${range === days ? "bg-surface-raised text-foreground" : "text-faint hover:text-foreground"}`}
             >
               {days}d
             </button>
           ))}
         </div>
       </div>
-      <div className="ov-chart-summary mb-5 mt-8 flex items-end justify-between gap-4 [&>div]:flex [&>div]:items-baseline [&>div]:gap-3 [&_strong]:font-display [&_strong]:text-4xl [&_strong]:font-semibold [&_strong]:tracking-tight [&>div>span]:text-xs [&>div>span]:text-zinc-500">
-        <div>
-          <strong>
-            <Count value={total} />
-          </strong>
-          <span>views in {range} days</span>
-        </div>
-        <span
-          className="ov-chart-readout flex flex-col items-end gap-1 text-xs tabular-nums text-zinc-500 [&_b]:font-normal [&_b]:text-zinc-300"
-          role="status"
-        >
+      <div className="mb-4 mt-6 flex items-end justify-between gap-4">
+        <p className="flex items-baseline gap-3">
+          <strong className="font-mono text-4xl font-normal">{number.format(total)}</strong>
+          <span className="text-sm text-muted-foreground">views in {range} days</span>
+        </p>
+        <p className="text-right font-mono text-xs text-faint" role="status">
           {shortDate(active.day)}
-          <b>{number.format(active.views)} views</b>
-        </span>
+          <span className="block text-foreground">{number.format(active.views)} views</span>
+        </p>
       </div>
       {state === "error" ? (
-        <div
-          className="flex h-56 flex-col items-center justify-center gap-3 text-center text-sm text-zinc-500 [&_button]:flex [&_button]:items-center [&_button]:gap-2 [&_button]:text-zinc-200"
-          role="alert"
-        >
-          <p>Activity couldn’t be refreshed.</p>
-          <button onClick={onRetry}>
-            Try again <ArrowRight size={13} />
+        <div className="flex h-48 flex-col items-center justify-center gap-3 text-sm text-muted-foreground" role="alert">
+          <p>Activity couldn't be refreshed.</p>
+          <button onClick={onRetry} className="inline-flex items-center gap-2 text-foreground hover:text-primary">
+            Try again <ArrowRight className="size-4" aria-hidden="true" />
           </button>
         </div>
       ) : state === "loading" ? (
-        <div
-          className="flex h-56 flex-col items-center justify-center gap-3 text-center text-sm text-zinc-500 [&_button]:flex [&_button]:items-center [&_button]:gap-2 [&_button]:text-zinc-200"
-          role="status"
-        >
-          Loading your activity…
-        </div>
+        <div className="grid h-48 place-items-center text-sm text-muted-foreground" role="status">Loading your activity…</div>
       ) : !total ? (
-        <div className="flex h-56 flex-col items-center justify-center gap-3 text-center text-sm text-zinc-500 [&_button]:flex [&_button]:items-center [&_button]:gap-2 [&_button]:text-zinc-200">
-          <span className="mb-3 w-3/4 border-t border-dashed border-white/10" />
-          <p>No activity in this period.</p>
-          <span>Share your profile to start collecting views.</span>
+        <div className="flex h-48 flex-col items-center justify-center gap-1 text-center text-sm text-muted-foreground">
+          <p className="text-foreground">No views in this period yet.</p>
+          <p>Share your link and they'll show up here.</p>
         </div>
       ) : (
         <div
-          className="ov-chart h-56 rounded-lg pt-2 outline-offset-4 [&_svg]:h-44 [&_svg]:w-full [&_svg]:overflow-visible"
+          className="h-48 rounded-md outline-offset-4"
           tabIndex={0}
           role="group"
-          aria-label="Daily views chart. Use left and right arrow keys to inspect a day."
+          aria-label="Daily views chart. Use the left and right arrow keys to inspect a day."
           onKeyDown={(e) => {
-            if (["ArrowLeft", "ArrowRight"].includes(e.key)) {
-              e.preventDefault();
-              setHover((i) =>
-                Math.max(
-                  0,
-                  Math.min(
-                    points.length - 1,
-                    (i ?? points.length - 1) + (e.key === "ArrowLeft" ? -1 : 1),
-                  ),
-                ),
-              );
-            }
+            if (!["ArrowLeft", "ArrowRight"].includes(e.key)) return;
+            e.preventDefault();
+            setHover((i) => Math.max(0, Math.min(points.length - 1, (i ?? points.length - 1) + (e.key === "ArrowLeft" ? -1 : 1))));
           }}
           onPointerMove={inspect}
           onPointerLeave={() => setHover(null)}
         >
-          <svg
-            viewBox="0 0 700 190"
-            preserveAspectRatio="none"
-            role="img"
-            aria-label={`${number.format(total)} profile views in the last ${range} days`}
-          >
-            <defs>
-              <linearGradient id={`activity-${id}`} x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#dedee0" stopOpacity=".16" />
-                <stop offset="100%" stopColor="#dedee0" stopOpacity="0" />
-              </linearGradient>
-            </defs>
+          <svg viewBox="0 0 700 190" preserveAspectRatio="none" className="h-40 w-full overflow-visible" role="img" aria-label={`${number.format(total)} profile views in the last ${range} days`}>
             {[0, 1, 2, 3].map((i) => (
-              <line
-                key={i}
-                x1="20"
-                x2="680"
-                y1={24 + i * 48}
-                y2={24 + i * 48}
-                stroke="#ffffff0a"
-                strokeDasharray="3 5"
-              />
+              <line key={i} x1="20" x2="680" y1={24 + i * 48} y2={24 + i * 48} className="stroke-line" strokeDasharray="3 5" vectorEffect="non-scaling-stroke" />
             ))}
-            <motion.path
-              key={`area-${range}`}
-              d={area}
-              fill={`url(#activity-${id})`}
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ duration: reduce ? 0 : 0.7 }}
-            />
-            <motion.path
-              key={`line-${range}`}
-              d={path}
-              fill="none"
-              stroke="#dedee0"
-              strokeWidth="2"
-              vectorEffect="non-scaling-stroke"
-              initial={{ pathLength: reduce ? 1 : 0 }}
-              animate={{ pathLength: 1 }}
-              transition={{
-                duration: reduce ? 0 : 1.1,
-                ease: [0.16, 1, 0.3, 1],
-              }}
-            />
-            <line
-              x1={active.x}
-              x2={active.x}
-              y1="16"
-              y2="177"
-              stroke="#ffffff18"
-            />
-            <circle
-              cx={active.x}
-              cy={active.y}
-              r="4"
-              fill="#eeeeef"
-              stroke="#111416"
-              strokeWidth="3"
-            />
+            <path d={area} className="fill-primary/10" />
+            <path d={path} fill="none" className="stroke-primary" strokeWidth="2" vectorEffect="non-scaling-stroke" />
+            <line x1={active.x} x2={active.x} y1="16" y2="177" className="stroke-line-strong" vectorEffect="non-scaling-stroke" />
+            <circle cx={active.x} cy={active.y} r="4" className="fill-foreground stroke-background" strokeWidth="3" />
           </svg>
-          <div className="flex justify-between px-2 pt-5 text-[11px] tabular-nums text-zinc-600">
+          <div className="flex justify-between px-2 pt-2 font-mono text-xs text-faint">
             <span>{shortDate(series[0].day)}</span>
             <span>{shortDate(series[Math.floor(range / 2)].day)}</span>
             <span>{shortDate(series.at(-1).day)}</span>
           </div>
         </div>
       )}
-      <details className="ov-chart-data mt-5 border-t border-white/10 pt-4 [&_summary]:flex [&_summary]:cursor-pointer [&_summary]:list-none [&_summary]:items-center [&_summary]:gap-2 [&_summary]:text-xs [&_summary]:text-zinc-500">
-        <summary>
-          Daily totals <ChevronDown size={11} />
+      <details className="mt-5 border-t border-line pt-4">
+        <summary className="flex cursor-pointer list-none items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
+          Daily totals <ChevronDown className="size-4" aria-hidden="true" />
         </summary>
-        <div className="ov-chart-table mt-4 max-h-48 overflow-auto [&_table]:w-full [&_table]:text-xs [&_td]:border-b [&_td]:border-white/[.06] [&_td]:py-2.5 [&_td]:tabular-nums [&_th]:py-2 [&_th]:text-left [&_th]:font-normal [&_th]:text-zinc-500">
-          <table>
+        <div className="scroll-thin mt-3 max-h-48 overflow-auto">
+          <table className="w-full text-sm">
             <caption className="sr-only">Daily profile views</caption>
-            <thead>
-              <tr>
-                <th>Date</th>
-                <th>Views</th>
-              </tr>
-            </thead>
+            <thead><tr><th className="py-2 text-left font-normal text-faint">Date</th><th className="py-2 text-left font-normal text-faint">Views</th></tr></thead>
             <tbody>
               {series.map((row) => (
-                <tr key={row.day}>
-                  <td>{shortDate(row.day)}</td>
-                  <td>{number.format(row.views)}</td>
-                </tr>
+                <tr key={row.day} className="border-t border-line"><td className="py-2 font-mono text-xs">{shortDate(row.day)}</td><td className="py-2 font-mono text-xs">{number.format(row.views)}</td></tr>
               ))}
             </tbody>
           </table>
@@ -265,24 +120,14 @@ function ActivityChart({ history, isPreview, state, onRetry }) {
 }
 
 export default function Overview() {
-  const {
-    user,
-    setProfile,
-    updateProfile,
-    refreshProfileAnalytics,
-    isPreview,
-    saveState,
-  } = useStore();
-  const nav = useNavigate(),
-    file = useRef(null);
+  const { user, refreshProfileAnalytics, isPreview } = useStore();
   const p = user.profile;
-  const reduce = useReducedMotion();
-  const [detailsOpen, setDetailsOpen] = useState(false),
-    [copied, setCopied] = useState(false),
-    [showAll, setShowAll] = useState(false),
-    [analyticsState, setAnalyticsState] = useState("loading");
-  const active = useRef(true),
-    copyTimer = useRef(null);
+  const [copied, setCopied] = useState(false);
+  const [showAll, setShowAll] = useState(false);
+  const [analyticsState, setAnalyticsState] = useState("loading");
+  const active = useRef(true);
+  const copyTimer = useRef(null);
+
   const refresh = useCallback(async () => {
     setAnalyticsState("loading");
     try {
@@ -300,6 +145,7 @@ export default function Overview() {
       clearTimeout(copyTimer.current);
     };
   }, [refresh]);
+
   const url = `${window.location.origin}/${user.username}`;
   const copy = async () => {
     try {
@@ -308,17 +154,13 @@ export default function Overview() {
       clearTimeout(copyTimer.current);
       copyTimer.current = setTimeout(() => setCopied(false), 2200);
     } catch {
-      toast.error("Your browser couldn’t copy the link.");
+      toast.error("Your browser couldn't copy the link.");
     }
   };
   const share = async () => {
     if (navigator.share) {
       try {
-        await navigator.share({
-          title: p.displayName || user.username,
-          text: p.bio,
-          url,
-        });
+        await navigator.share({ title: p.displayName || user.username, text: p.bio, url });
         return;
       } catch (error) {
         if (error.name === "AbortError") return;
@@ -326,482 +168,143 @@ export default function Overview() {
     }
     await copy();
   };
-  const createdAt = Number(user.createdAt) || Date.now(),
-    days = Math.max(1, Math.floor((Date.now() - createdAt) / 86400000));
-  const tasks = [
-    {
-      title: "Add a profile picture",
-      hint: "Upload an image or video.",
-      done: !!p.media.avatar.src,
-      to: "editor?tab=media",
-    },
-    {
-      title: "Write a short bio",
-      hint: "Add a few words about yourself.",
-      done: !!p.bio,
-      to: "editor?tab=card",
-    },
-    {
-      title: "Add your first link",
-      hint: "Add a website or social account.",
-      done: p.links.length > 0,
-      to: "editor?tab=links",
-    },
-    {
-      title: "Choose a background",
-      hint: "Choose a colour, image or effect.",
-      done: p.effects.background !== "none" || !!p.media.background.src,
-      to: "editor?tab=effects",
-    },
-    {
-      title: "Add a soundtrack",
-      hint: "Upload music or add a player.",
-      done: !!(p.audio.src || p.audio.embedUrl),
-      to: "editor?tab=audio",
-    },
-    {
-      title: "Pick an avatar decoration",
-      hint: "Choose a frame for your avatar.",
-      done: !!p.effects.decoration,
-      to: "editor?tab=effects",
-    },
-    {
-      title: "Try a widget",
-      hint: "Add a Discord or TikTok widget.",
-      done: p.widgets.discord.enabled || p.widgets.tiktok.enabled,
-      to: "editor?tab=links",
-    },
-    {
-      title: "Connect Discord",
-      hint: "Link your Discord account.",
-      done: !!user.connections?.discord,
-      to: "settings",
-    },
+
+  const joined = new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric" }).format(new Date(Number(user.createdAt) || Date.now()));
+  const plan = (p.badges || []).includes("premium") ? "Premium" : "Free";
+  const stats = [
+    ["views", "Total views", number.format(Number(p.views) || 0)],
+    ["links", "Links live", number.format(p.links.length)],
+    ["badges", "Badges", number.format((p.badges || []).length)],
+    ["plan", "Plan", plan],
   ];
-  const completed = tasks.filter((t) => t.done).length;
-  const shownTasks = showAll
-    ? tasks
-    : [...tasks.filter((t) => !t.done), ...tasks.filter((t) => t.done)].slice(
-        0,
-        3,
-      );
-  const upload = async (e) => {
-    const f = e.target.files[0];
-    if (!f) return;
-    try {
-      const src = await fileToDataUrl(f, 400, "avatar");
-      updateProfile({
-        "media.avatar.src": src,
-        "media.avatar.type": f.type.startsWith("video/") ? "video" : "image",
-      });
-      toast.success("Profile picture updated.");
-    } catch (error) {
-      toast.error(error?.message || "Could not upload that picture.");
-    } finally {
-      e.target.value = "";
-    }
+
+  const tasks = [
+    { title: "Add a profile picture", done: !!p.media.avatar.src, to: "/dashboard/editor?tab=media" },
+    { title: "Write your bio", done: !!p.bio, to: "/dashboard/editor?tab=media" },
+    { title: "Add three links", done: p.links.length >= 3, to: "/dashboard/editor?tab=links" },
+    { title: "Pick a background", done: p.effects.background !== "none" || !!p.media.background.src, to: "/dashboard/editor?tab=effects" },
+    { title: "Add a song", done: !!(p.audio.src || p.audio.embedUrl), to: "/dashboard/editor?tab=audio" },
+    { title: "Choose a card look", done: p.card.material !== "glass" || p.card.layout !== "minimal", to: "/dashboard/editor?tab=card" },
+    { title: "Connect Discord", done: !!user.connections?.discord, to: "/dashboard/settings" },
+  ];
+  const left = tasks.filter((t) => !t.done).length;
+  const shownTasks = showAll ? tasks : [...tasks.filter((t) => !t.done), ...tasks.filter((t) => t.done)].slice(0, 4);
+
+  const quick = EDITOR_TABS.slice(0, 6);
+  const quickDetail = {
+    media: p.media.avatar.src ? "Picture set" : "No picture yet",
+    card: `${p.card.layout[0].toUpperCase()}${p.card.layout.slice(1)} layout`,
+    effects: p.effects.background === "none" ? "No background effect" : "Background on",
+    links: `${p.links.length} live`,
+    audio: p.audio.title || (p.audio.src || p.audio.embedUrl ? "Song added" : "No song yet"),
+    lyrics: p.audio.lyrics?.lines?.length ? `${p.audio.lyrics.lines.length} lines` : "None yet",
   };
-  const reveal = {
-    initial: reduce ? false : { opacity: 0, y: 12 },
-    animate: { opacity: 1, y: 0 },
-    transition: { duration: 0.6, ease: [0.16, 1, 0.3, 1] },
-  };
+
   return (
-    <div data-testid="overview-page" className="mx-auto max-w-[1440px]">
-      <motion.header
-        {...reveal}
-        className="mb-8 flex items-end justify-between gap-5 md:mb-10"
-      >
-        <div>
-          <p className="mb-3 text-[13px] text-zinc-500">
-            {new Intl.DateTimeFormat("en-GB", {
-              weekday: "long",
-              day: "numeric",
-              month: "long",
-              timeZone: "Europe/London",
-            }).format(new Date())}
-          </p>
-          <h1 className="font-display text-4xl font-semibold tracking-[-.05em] sm:text-[56px] sm:leading-[1.05]">
-            Account overview
-          </h1>
-          <p className="mt-4 text-sm leading-relaxed text-zinc-500">
-            Your page, your activity, and what to work on next.
-          </p>
-        </div>
-        <button
-          className={ghostCls + " hidden sm:inline-flex"}
-          onClick={() => setDetailsOpen(true)}
-        >
-          <SlidersHorizontal size={14} />
-          Edit details
-        </button>
-      </motion.header>
-      <motion.section
-        {...reveal}
-        className="overflow-hidden rounded-[24px] border border-white/10 bg-[#111113]"
-        aria-label="Your page"
-      >
-        <div className="grid gap-8 p-6 sm:p-8 lg:grid-cols-[1.3fr_1fr] lg:gap-12 lg:p-10">
-          <div className="flex min-w-0 flex-col justify-center">
-            <p className="flex items-center gap-2 text-xs text-zinc-400">
-              <span className="size-1.5 rounded-full bg-emerald-400" />
-              {isPreview ? "Your preview page" : "Your page is live"}
+    <div data-testid="overview-page" className="ws-page space-y-6">
+      <header>
+        <p className="label mb-3">{today()}</p>
+        <h1 className="font-serif text-4xl sm:text-5xl">Overview</h1>
+        <p className="mt-3 text-base text-muted-foreground">Your page at a glance, and how it did lately.</p>
+      </header>
+
+      <section className="panel overflow-hidden" aria-label="Your page">
+        <div className="grid gap-6 p-5 sm:p-8 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
+          <div className="min-w-0">
+            <p className="label flex items-center gap-2 text-success">
+              <span className="size-1.5 rounded-full bg-success" aria-hidden="true" />
+              Your page is live
             </p>
-            <h2 className="my-6 break-words font-display text-[clamp(30px,3.6vw,56px)] font-semibold leading-[1.12] tracking-[-.055em]">
-              <span className="text-zinc-600">user.pet/</span>
+            <p className="mt-4 break-all font-serif text-4xl sm:text-5xl" data-testid="overview-url">
+              <span className="text-faint">user.pet/</span>
               {user.username}
-            </h2>
-            <p
-              data-testid="overview-bio-summary"
-              className="max-w-lg text-sm leading-7 text-zinc-400"
-            >
-              {p.bio || "Add a short bio to introduce yourself."}
             </p>
-            <div className="mt-7 flex flex-wrap items-center gap-2.5">
-              <button
-                className={btnCls}
-                onClick={copy}
-                data-testid="overview-copy-link"
-              >
-                {copied ? <Check size={15} /> : <Copy size={15} />}
-                <span role="status">{copied ? "Copied" : "Copy link"}</span>
+            <div className="mt-6 flex flex-wrap gap-2">
+              <button onClick={copy} data-testid="overview-copy-link" className="inline-flex h-10 items-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90">
+                {copied ? <Check className="size-4" aria-hidden="true" /> : <Copy className="size-4" aria-hidden="true" />}
+                {copied ? "Copied" : "Copy link"}
               </button>
-              <button
-                className={ghostCls}
-                onClick={share}
-                data-testid="overview-share-btn"
-              >
-                <Share2 size={15} />
+              <button onClick={share} data-testid="overview-share-btn" className="inline-flex h-10 items-center gap-2 rounded-md border border-line-strong px-4 text-sm text-foreground hover:bg-surface-raised">
+                <Share2 className="size-4" aria-hidden="true" />
                 Share
               </button>
-              <button
-                className="ml-1 inline-flex items-center gap-2 px-2 py-2 text-[13px] text-zinc-400 hover:text-white"
-                onClick={() => nav("/dashboard/editor")}
-                data-testid="overview-edit-profile"
-              >
-                Edit profile
-                <ArrowUpRight size={14} />
-              </button>
+              <Link to="/dashboard/editor" data-testid="overview-edit-profile" className="inline-flex h-10 items-center gap-2 rounded-md px-3 text-sm text-muted-foreground hover:text-foreground">
+                Edit page <ArrowRight className="size-4" aria-hidden="true" />
+              </Link>
             </div>
           </div>
-          <button
-            onClick={() => nav(`/${user.username}`)}
-            aria-label="Open your profile"
-            data-testid="overview-profile-summary"
-            className="group flex min-w-0 flex-col justify-between rounded-[20px] border border-white/10 bg-[#18181b] p-6 text-left sm:p-7"
-          >
-            <div className="mb-7 hidden items-center justify-between sm:flex">
-              <span className="text-xs font-medium tracking-wide text-zinc-500">
-                user.pet
-              </span>
-              <ArrowUpRight className="size-4 text-zinc-500 group-hover:text-white" />
-            </div>
-            <div className="flex items-center gap-4">
-              <Avatar
-                media={p.media.avatar}
-                name={p.username}
-                size={60}
-                shape={p.card.avatarShape}
-                decoration={p.effects.decoration}
-                hue={p.effects.decoHue}
-                decoSize={p.effects.decoSize}
-              />
+          <div className="w-full rounded-lg border border-line bg-surface-sunken p-5 lg:w-72" data-testid="overview-profile-summary">
+            <div className="flex items-center gap-3">
+              <Avatar media={p.media.avatar} name={user.username} size={48} />
               <div className="min-w-0">
-                <h3
-                  data-testid="overview-owner-name"
-                  className="truncate font-display text-xl font-semibold tracking-tight"
-                >
-                  {p.displayName || user.username}
-                </h3>
-                <p className="mt-1 text-[13px] text-zinc-500">
-                  @{user.username}
-                </p>
+                <p className="truncate text-base text-foreground" data-testid="overview-owner-name">{p.displayName || user.username}</p>
+                <p className="truncate font-mono text-xs text-faint">@{user.username}</p>
               </div>
             </div>
-            <div className="mt-7 hidden items-center justify-between border-t border-white/10 pt-4 sm:flex">
-              <span className="text-xs text-zinc-500">
-                {days} days on user.pet
-              </span>
-              <span className="flex gap-1">
-                {p.shownBadges
-                  .filter((b) => p.badges.includes(b))
-                  .slice(0, 3)
-                  .map((id) => (
-                    <BadgeIcon key={id} id={id} size={12} />
-                  ))}
-              </span>
-            </div>
-          </button>
+            <p className="mt-4 line-clamp-2 text-sm text-muted-foreground" data-testid="overview-bio-summary">{p.bio || "No bio yet."}</p>
+            <p className="mt-4 border-t border-line pt-3 font-mono text-xs text-faint">Joined {joined}</p>
+          </div>
         </div>
-        <div className="grid grid-cols-2 divide-x divide-white/[.07] border-t border-white/[.07] sm:grid-cols-4">
-          {[
-            ["Total views", p.views, "profile-views"],
-            ["Links live", p.links.length, "links"],
-            ["Badges", p.badges.length, "badges"],
-            ["Days active", days, "days-active"],
-          ].map(([label, value, id]) => (
-            <div
-              key={id}
-              data-testid={`stat-${id}`}
-              className="border-b border-white/[.05] px-6 py-6 sm:border-b-0 lg:px-10"
-            >
-              <p className="text-xs text-zinc-500">{label}</p>
-              <strong className="mt-2 block font-display text-[30px] font-semibold tracking-[-.04em] tabular-nums">
-                <Count value={Number(value) || 0} />
-              </strong>
+        <dl className="grid grid-cols-2 border-t border-line sm:grid-cols-4">
+          {stats.map(([id, label, value], i) => (
+            <div key={id} data-testid={`stat-${id}`} className={`p-5 sm:p-6 ${i % 2 ? "border-l border-line" : ""} ${i > 1 ? "border-t border-line sm:border-t-0" : ""} ${i === 2 ? "sm:border-l" : ""}`}>
+              <dt className="label">{label}</dt>
+              <dd className="mt-2 font-mono text-3xl text-foreground">{value}</dd>
             </div>
           ))}
-        </div>
-      </motion.section>
-      <div className="mt-10 grid gap-10 lg:grid-cols-[1.45fr_1fr] lg:gap-12">
-        <ActivityChart
-          history={p.viewHistory || []}
-          isPreview={isPreview}
-          state={analyticsState}
-          onRetry={refresh}
-        />
-        <section
-          data-testid="overview-suggestions"
-          aria-labelledby="overview-setup-title"
-          className="min-w-0"
-        >
-          <div className="mb-6 flex items-start justify-between gap-5">
+        </dl>
+      </section>
+
+      <ActivityChart history={p.viewHistory} isPreview={isPreview} state={analyticsState} onRetry={refresh} />
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        <section className="panel p-5 sm:p-6" data-testid="overview-suggestions" aria-labelledby="setup-title">
+          <div className="flex items-start justify-between gap-4">
             <div>
-              <h2
-                id="overview-setup-title"
-                className="font-display text-xl font-semibold tracking-tight"
-              >
-                Profile setup
-              </h2>
-              <p className="mt-2 text-[13px] text-zinc-500">
-                {completed === tasks.length
-                  ? "Your profile is ready."
-                  : `${tasks.length - completed} steps left to complete your page.`}
-              </p>
+              <h2 id="setup-title" className="font-serif text-2xl">Profile setup</h2>
+              <p className="mt-1 text-sm text-muted-foreground">A few things that make a page feel finished.</p>
             </div>
-            <span className="rounded-full border border-white/10 px-3 py-1.5 text-xs tabular-nums text-zinc-400">
-              {completed}/{tasks.length}
-            </span>
+            <span className="shrink-0 rounded-sm border border-line px-2 py-1 font-mono text-xs text-muted-foreground">{left ? `${left} left` : "Done"}</span>
           </div>
-          <div
-            data-testid="overview-checklist"
-            className="divide-y divide-white/[.07] border-y border-white/[.07]"
-          >
+          <ul className="mt-5 divide-y divide-line border-y border-line" data-testid="overview-checklist">
             {shownTasks.map((task) => (
-              <button
-                key={task.title}
-                data-testid={`suggestion-${tasks.indexOf(task)}`}
-                onClick={() => nav(`/dashboard/${task.to}`)}
-                className="group flex w-full items-center gap-3.5 py-5 text-left"
-              >
-                <span
-                  className={`grid size-5 shrink-0 place-items-center rounded-full border ${task.done ? "border-white/20 bg-white/10 text-white" : "border-white/20 text-transparent"}`}
-                >
-                  <Check size={11} />
+              <li key={task.title}>
+                <Link to={task.to} data-testid={`suggestion-${tasks.indexOf(task)}`} className="group flex items-center gap-3 py-3 text-sm">
+                  <span className={`grid size-5 shrink-0 place-items-center rounded-full border ${task.done ? "border-success bg-success/15 text-success" : "border-line-strong"}`}>
+                    {task.done && <Check className="size-3" aria-hidden="true" />}
+                  </span>
+                  <span className={`flex-1 ${task.done ? "text-faint line-through" : "text-foreground"}`}>{task.title}</span>
+                  {!task.done && <ArrowRight className="size-4 text-faint group-hover:text-foreground" aria-hidden="true" />}
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <button onClick={() => setShowAll((v) => !v)} className="mt-3 text-sm text-muted-foreground hover:text-foreground">
+            {showAll ? "Show less" : `Show all ${tasks.length}`}
+          </button>
+        </section>
+
+        <section className="panel p-5 sm:p-6" aria-labelledby="quick-title">
+          <h2 id="quick-title" className="font-serif text-2xl">Quick actions</h2>
+          <p className="mt-1 text-sm text-muted-foreground">Jump straight to a part of your page.</p>
+          <div className="mt-5 grid gap-2 sm:grid-cols-2">
+            {quick.map(({ id, label, Icon }) => (
+              <Link key={id} to={`/dashboard/editor?tab=${id}`} data-testid={`overview-studio-${id}`} className="group flex items-center gap-3 rounded-md border border-line p-3 hover:border-line-strong hover:bg-surface-raised">
+                <span className="grid size-9 shrink-0 place-items-center rounded-md bg-surface-raised text-muted-foreground group-hover:text-foreground">
+                  <Icon className="size-4" aria-hidden="true" />
                 </span>
                 <span className="min-w-0 flex-1">
-                  <strong
-                    className={`block text-[13px] font-medium ${task.done ? "text-zinc-500" : "text-zinc-200"}`}
-                  >
-                    {task.title}
-                  </strong>
-                  <small className="mt-1.5 block text-xs leading-relaxed text-zinc-500">
-                    {task.hint}
-                  </small>
+                  <span className="block text-sm text-foreground">{label}</span>
+                  <span className="block truncate text-xs text-faint">{quickDetail[id]}</span>
                 </span>
-                <ArrowUpRight
-                  size={14}
-                  className="text-zinc-600 group-hover:text-white"
-                />
-              </button>
+              </Link>
             ))}
           </div>
-          <div className="mt-6 flex items-center justify-between">
-            <button
-              className="flex items-center gap-2 text-xs text-zinc-500 hover:text-white"
-              onClick={() => setShowAll((v) => !v)}
-              aria-expanded={showAll}
-            >
-              {showAll ? "Show less" : "View full checklist"}
-              <ChevronDown size={13} />
-            </button>
-            <button
-              className="text-xs text-zinc-400 hover:text-white"
-              onClick={() => setDetailsOpen(true)}
-            >
-              Edit your details
-              <ArrowUpRight className="ml-1 inline size-3" />
-            </button>
-          </div>
+          <a href={`/${user.username}`} target="_blank" rel="noreferrer" className="mt-4 inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
+            Open your page <ArrowUpRight className="size-4" aria-hidden="true" />
+          </a>
         </section>
       </div>
-      <section
-        className="mt-10 border-t border-white/10 pt-8"
-        aria-labelledby="overview-studio-title"
-      >
-        <div className="mb-6 flex items-center justify-between">
-          <div>
-            <h2
-              id="overview-studio-title"
-              className="font-display text-xl font-semibold tracking-tight"
-            >
-              Quick actions
-            </h2>
-            <p className="mt-2 text-[13px] text-zinc-500">
-              Jump to the part you want to change.
-            </p>
-          </div>
-          <button
-            className="flex items-center gap-2 text-xs text-zinc-400 hover:text-white"
-            onClick={() => nav("/dashboard/profiles")}
-          >
-            Saved looks
-            <ArrowUpRight size={13} />
-          </button>
-        </div>
-        <div className="grid divide-y divide-white/10 rounded-2xl border border-white/10 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-          {[
-            {
-              id: "card",
-              title: "Appearance",
-              detail: `${effectLabel(BACKGROUNDS, p.effects.background)} · ${p.card.material || "glass"}`,
-              Icon: Palette,
-            },
-            {
-              id: "links",
-              title: "Links & socials",
-              detail: `${p.links.length} links on your page`,
-              Icon: Link2,
-            },
-            {
-              id: "audio",
-              title: "Music & lyrics",
-              detail: p.audio.title || "Add your first track",
-              Icon: Music2,
-            },
-          ].map(({ id, title, detail, Icon }) => (
-            <button
-              key={id}
-              data-testid={`overview-studio-${id}`}
-              onClick={() => nav(`/dashboard/editor?tab=${id}`)}
-              className="group flex items-center gap-4 px-6 py-6 text-left hover:bg-white/[.025]"
-            >
-              <Icon size={19} className="shrink-0 text-zinc-500" />
-              <span className="min-w-0 flex-1">
-                <strong className="block text-sm font-medium">{title}</strong>
-                <span className="mt-1.5 block truncate text-xs text-zinc-500">
-                  {detail}
-                </span>
-              </span>
-              <ArrowUpRight
-                size={15}
-                className="shrink-0 text-zinc-600 group-hover:text-white"
-              />
-            </button>
-          ))}
-        </div>
-      </section>
-      <footer className="mt-8 flex items-center justify-between text-xs text-zinc-600">
-        <span>
-          {isPreview
-            ? "Design preview · Saved on this device"
-            : saveState === "saving"
-              ? "Saving changes…"
-              : saveState === "error"
-                ? "Could not save your latest changes"
-                : "Your changes save automatically"}
-        </span>
-        <a
-          className="flex items-center gap-2 hover:text-zinc-300"
-          href={`/${user.username}`}
-          target="_blank"
-          rel="noreferrer"
-        >
-          View page
-          <ExternalLink size={12} />
-        </a>
-      </footer>
-      <Dialog open={detailsOpen} onOpenChange={setDetailsOpen}>
-        <DialogContent
-          className="rounded-2xl border-white/10 bg-[#111113] p-6 text-zinc-100 sm:p-8"
-          data-testid="overview-basics"
-        >
-          <DialogTitle className="font-display text-2xl font-semibold tracking-tight">
-            Your details
-          </DialogTitle>
-          <DialogDescription className="text-sm text-zinc-500">
-            The introduction people see on your page.
-          </DialogDescription>
-          <div className="my-3 flex items-center gap-5">
-            <Avatar
-              media={p.media.avatar}
-              name={p.username}
-              size={64}
-              decoration={p.effects.decoration}
-              hue={p.effects.decoHue}
-              decoSize={p.effects.decoSize}
-            />
-            <input
-              ref={file}
-              type="file"
-              accept="image/*,video/mp4,video/webm,video/quicktime"
-              hidden
-              onChange={upload}
-            />
-            <button
-              className={ghostCls}
-              data-testid="overview-upload-pfp"
-              onClick={() => file.current.click()}
-            >
-              <ImagePlus size={14} />
-              Change picture
-            </button>
-          </div>
-          <Field label="Alias">
-            <input
-              data-testid="overview-alias"
-              className={inputCls}
-              value={p.alias}
-              maxLength={40}
-              onChange={(e) => setProfile("alias", e.target.value)}
-            />
-          </Field>
-          <Field label="Display name">
-            <input
-              data-testid="overview-display-name"
-              className={inputCls}
-              value={p.displayName}
-              maxLength={40}
-              onChange={(e) => setProfile("displayName", e.target.value)}
-            />
-          </Field>
-          <Field label="Bio">
-            <textarea
-              data-testid="overview-bio"
-              className={inputCls}
-              rows={3}
-              maxLength={500}
-              value={p.bio}
-              onChange={(e) => setProfile("bio", e.target.value)}
-            />
-          </Field>
-          <div className="mt-3 flex items-center justify-between gap-5 border-t border-white/10 pt-5">
-            <span role="status" className="text-xs text-zinc-500">
-              {saveState === "error"
-                ? "Could not save. Check your connection."
-                : saveState === "saving"
-                  ? "Saving…"
-                  : isPreview
-                    ? "Saved on this device"
-                    : "Changes saved automatically"}
-            </span>
-            <button className={btnCls} onClick={() => setDetailsOpen(false)}>
-              Done
-              <Check size={13} />
-            </button>
-          </div>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }

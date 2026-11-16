@@ -10,6 +10,7 @@ import {
   defaultProfile,
   sanitizeRedesignProfile,
 } from "../redesign/lib/profileModel";
+import { changedPaths } from "../redesign/lib/profileDiff";
 const Context = createContext(null);
 const KEY = "upet-workspace-preview-v1";
 // Production sanitization rejects temporary URLs. This isolated fixture additionally
@@ -124,7 +125,7 @@ const unavailable = async () => ({
     "Account changes are unavailable in this browser-local design preview.",
 });
 export function StoreProvider({ children }) {
-  const [profile, setDraft] = useState(() => {
+  const [saved, setSaved] = useState(() => {
     try {
       const raw = localStorage.getItem(KEY);
       return raw ? localProfile(JSON.parse(raw)) : fixture();
@@ -132,6 +133,7 @@ export function StoreProvider({ children }) {
       return fixture();
     }
   });
+  const [profile, setDraft] = useState(saved);
   const [storageError, setStorageError] = useState(false);
   const [theme, setTheme] = useState("dark");
   useEffect(() => {
@@ -139,14 +141,17 @@ export function StoreProvider({ children }) {
   }, [theme]);
   useEffect(() => {
     try {
-      localStorage.setItem(KEY, JSON.stringify(profile));
+      localStorage.setItem(KEY, JSON.stringify(saved));
       setStorageError(false);
     } catch {
       setStorageError(
         "Browser storage is full. This preview cannot remember your changes.",
       );
     }
-  }, [profile]);
+  }, [saved]);
+  const unsavedChanges = useMemo(() => changedPaths(saved, profile), [saved, profile]);
+  const saveChanges = useCallback(() => setSaved(profile), [profile]);
+  const revertChanges = useCallback(() => setDraft(saved), [saved]);
   const updateProfile = useCallback(
     (changes) =>
       setDraft((old) => {
@@ -184,6 +189,9 @@ export function StoreProvider({ children }) {
     needsClaim: false,
     isPreview: true,
     saveState: storageError ? "error" : "saved",
+    unsavedChanges,
+    saveChanges,
+    revertChanges,
     storageError,
     setProfile,
     updateProfile,

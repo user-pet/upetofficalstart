@@ -275,10 +275,10 @@ const LyricsSheet = ({
             <p className="text-[10px] font-semibold uppercase tracking-[.22em] opacity-40">
               Now playing
             </p>
-            <h3 className="truncate font-display text-base font-bold">
+            <h3 className="truncate profile-display text-[1rem]/[1.5rem] font-bold">
               {audio.title || "Untitled"}
             </h3>
-            <p className="truncate text-xs opacity-55">
+            <p className="truncate text-[0.75rem]/[1rem] opacity-55">
               {audio.artist || "Unknown artist"}
             </p>
           </div>
@@ -316,7 +316,7 @@ const LyricsSheet = ({
                     duration: reduce ? 0 : 0.45,
                     ease: [0.16, 1, 0.3, 1],
                   }}
-                  className="break-words text-xl font-bold leading-tight"
+                  className="break-words text-[1.25rem]/[1.75rem] font-bold leading-tight"
                   style={{
                     ...lyricStyle(audio, active, active, accent),
                     fontSize: `${Math.min(30, Math.max(20, (audio.lyrics?.textSize || 18) * 0.72))}px`,
@@ -325,7 +325,7 @@ const LyricsSheet = ({
                   {lines[active].text}
                 </motion.p>
                 {lines[active + 1] && (
-                  <p className="mt-2 truncate text-sm opacity-30">
+                  <p className="mt-2 truncate text-[0.875rem]/[1.25rem] opacity-30">
                     {lines[active + 1].text}
                   </p>
                 )}
@@ -410,7 +410,7 @@ const LyricsSheet = ({
             {waiting ? <LyricWaiting accent={accent} reducedMotion={audio.reducedMotion} /> : active >= 0 ? lines.slice(Math.max(0,active-1),active+2).map(line => {
               const index=lines.indexOf(line);
               return <motion.p key={line.id} data-active-lyric={index===active ? 'true' : 'false'} initial={false} animate={{opacity:index===active ? 1 : .35}} transition={{duration:reduce ? 0 : .3}} style={{...lyricStyle(audio,index,active,accent),fontSize:index===active ? 'clamp(20px,2.2vw,30px)' : '14px'}}>{line.text}</motion.p>;
-            }) : <p className="text-sm opacity-50">Lyrics appear with the song.</p>}
+            }) : <p className="text-[0.875rem]/[1.25rem] opacity-50">Lyrics appear with the song.</p>}
           </div>}
           {!inline && !mobile && showLyrics && lyricsInsideDesktop && (
             <div className="mt-7 border-t border-white/10 pt-5">
@@ -441,7 +441,7 @@ const LyricsSheet = ({
                   ))
                 )}
                 {!lines.length && (
-                  <p className="text-center text-sm opacity-45">
+                  <p className="text-center text-[0.875rem]/[1.25rem] opacity-45">
                     Lyrics haven’t been added yet.
                   </p>
                 )}
@@ -688,7 +688,7 @@ export const AudioBar = ({ audio, accent, cardWidth = 440, showcase = false }) =
           className={`min-w-0 flex-1 text-left ${expandedAvailable ? "cursor-pointer" : "cursor-default"}`}
           style={{ color: audio.playerTextColor || "#ffffff" }}
         >
-          <span className="flex items-center gap-1 truncate text-sm font-semibold">
+          <span className="flex items-center gap-1 truncate text-[0.875rem]/[1.25rem] font-semibold">
             <span className="truncate">{audio.title || "Untitled"}</span>
             {audio.lyrics?.enabled && (
               <Captions className="h-3.5 w-3.5 shrink-0" />
@@ -786,7 +786,7 @@ export const AudioBar = ({ audio, accent, cardWidth = 440, showcase = false }) =
               disabled={!expandedAvailable}
               className={`min-w-0 flex-1 text-left ${expandedAvailable ? "cursor-pointer" : "cursor-default"}`}
             >
-              <span className="block truncate text-xs font-semibold text-white">
+              <span className="block truncate text-[0.75rem]/[1rem] font-semibold text-white">
                 {audio.title || "Untitled"}
               </span>
               <span className="block truncate text-[11px] text-white/55">
@@ -921,7 +921,7 @@ const Links = ({ p, compact }) => {
           rel="noreferrer"
           data-testid={`profile-link-${l.id}`}
           data-analytics-feature="Profile links"
-          className="flex items-center gap-3 border border-white/10 bg-white/5 px-3 py-2.5 text-sm text-white transition-colors hover:bg-white/10"
+          className="flex items-center gap-3 border border-white/10 bg-white/5 px-3 py-2.5 text-[0.875rem]/[1.25rem] text-white transition-colors hover:bg-white/10"
           style={{ borderRadius: ls.radius }}
         >
           <LinkIcon l={l} ls={ls} accent={p.card.accent} />
@@ -958,7 +958,7 @@ const Identity = ({ p, align = "center", avatarSize = 104 }) => {
         className="mb-2"
       />
       <h2
-        className="font-display text-2xl font-extrabold"
+        className="profile-display text-[1.5rem]/[2rem] font-extrabold"
         style={{ color: p.effects.textColor || p.card.textColor }}
       >
         <FxText
@@ -975,7 +975,7 @@ const Identity = ({ p, align = "center", avatarSize = 104 }) => {
           }}
         />
       </h2>
-      <div className="text-sm opacity-60" style={{ color: p.card.textColor }}>
+      <div className="text-[0.875rem]/[1.25rem] opacity-60" style={{ color: p.card.textColor }}>
         <FxText
           fx={p.effects.handleText}
           speed={p.effects.speed}
@@ -1001,7 +1001,7 @@ const Identity = ({ p, align = "center", avatarSize = 104 }) => {
       )}
       {p.bio && (
         <p
-          className="mt-2 max-w-xs text-sm"
+          className="mt-2 max-w-xs text-[0.875rem]/[1.25rem]"
           style={{ color: hexA(p.card.textColor, 0.8) }}
         >
           <FxText
@@ -1014,7 +1014,7 @@ const Identity = ({ p, align = "center", avatarSize = 104 }) => {
       )}
       {p.location && (
         <div
-          className="mt-1 flex items-center gap-1 text-xs opacity-60"
+          className="mt-1 flex items-center gap-1 text-[0.75rem]/[1rem] opacity-60"
           style={{ color: p.card.textColor }}
         >
           <MapPin className="h-3 w-3" />
@@ -1242,7 +1242,7 @@ const Body = ({ p }) => {
         <Identity p={{ ...p, bio: "" }} align="left" avatarSize={72} />
         {p.bio && (
           <p
-            className="text-left text-sm"
+            className="text-left text-[0.875rem]/[1.25rem]"
             style={{ color: hexA(p.card.textColor, 0.8) }}
           >
             <FxText
@@ -1425,7 +1425,7 @@ export const SlideshowPage = ({ p }) => {
         >
           <DesktopFit enabled>
             <div className="w-full">
-              <div className="mb-3 text-center font-mono text-[10px] uppercase tracking-[0.35em] text-white/50">
+              <div className="mb-3 text-center profile-mono text-[10px] uppercase tracking-[0.35em] text-white/50">
                 {String(i + 1).padStart(2, "0")} / {label}
               </div>
               <Shell p={p} testid={`slide-${i}`}>

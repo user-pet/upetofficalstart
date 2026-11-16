@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ChevronDown, ExternalLink, Maximize2, Monitor, Smartphone } from 'lucide-react';
+import { ArrowUpRight, Maximize2, Monitor, Smartphone, Eye } from 'lucide-react';
 import { Dialog, DialogContent, DialogTitle } from '../../../components/ui/dialog';
 import { ProfileScene } from '../../../components/ProfileCard';
 import EntryGate from '../../../components/EntryGate';
@@ -9,49 +9,113 @@ const preventPreviewNavigation = (event) => {
   if (event.target.closest('a')) event.preventDefault();
 };
 
-export function PreviewFrame({ profile, view, onEnter, className = '', fitDesktop = true, fitPreview = false }) {
-  return <div className={`editor-preview-frame relative isolate overflow-hidden rounded-[1.35rem] border border-white/15 bg-black shadow-2xl ${className}`} onClickCapture={preventPreviewNavigation} onAuxClickCapture={preventPreviewNavigation} data-testid="editor-preview-frame">
-    {view === 'entry' ? <ProfileScene p={profile} className="h-full w-full"><EntryGate entry={profile.entry} reducedMotion={profile.effects.reducedMotion} speed={profile.effects.speed} accent={profile.card.accent} onEnter={onEnter} /></ProfileScene> : <ProfileScene p={profile} scrollable fitDesktop={fitDesktop} fitPreview={fitPreview} className="h-full w-full" />}
-  </div>;
+// Renders the visitor's real page. Links are inert inside the preview.
+export function PreviewFrame({ profile, view, onEnter, className = '', fitDesktop = false, fitPreview = false }) {
+  return (
+    <div
+      className={`editor-preview-frame relative isolate overflow-hidden ${className}`}
+      onClickCapture={preventPreviewNavigation}
+      onAuxClickCapture={preventPreviewNavigation}
+      data-testid="editor-preview-frame"
+    >
+      {view === 'entry' ? (
+        <ProfileScene p={profile} className="h-full w-full">
+          <EntryGate entry={profile.entry} reducedMotion={profile.effects.reducedMotion} speed={profile.effects.speed} accent={profile.card.accent} onEnter={onEnter} />
+        </ProfileScene>
+      ) : (
+        <ProfileScene p={profile} scrollable fitDesktop={fitDesktop} fitPreview={fitPreview} className="h-full w-full" />
+      )}
+    </div>
+  );
 }
 
-const ViewSwitch = ({ view, setView }) => <div className="inline-flex rounded-full border bg-background/60 p-1" role="group" aria-label="Preview screen">
-  {[['entry', 'Entry'], ['profile', 'Profile']].map(([id, label]) => <button key={id} type="button" data-testid={`preview-view-${id}`} onClick={() => setView(id)} aria-pressed={view === id} className={`rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${view === id ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'}`}>{label}</button>)}
-</div>;
+const Segmented = ({ value, onChange, options, label }) => (
+  <div className="inline-flex rounded-md border border-line p-0.5" role="group" aria-label={label}>
+    {options.map(([id, text, Icon]) => (
+      <button
+        key={id}
+        type="button"
+        data-testid={`preview-${label === 'Preview device' ? 'device' : 'view'}-${id}`}
+        onClick={() => onChange(id)}
+        aria-pressed={value === id}
+        aria-label={Icon ? text : undefined}
+        className={`inline-flex h-7 items-center gap-1.5 rounded-sm px-2.5 text-xs ${value === id ? 'bg-surface-raised text-foreground' : 'text-faint hover:text-foreground'}`}
+      >
+        {Icon ? <Icon className="size-4" aria-hidden="true" /> : text}
+      </button>
+    ))}
+  </div>
+);
+
+const VIEWS = [['entry', 'Entry'], ['profile', 'Page']];
+
+export function Phone({ profile, view, onEnter, className = '', style }) {
+  return (
+    <div className={`ws-phone ${className}`} style={style}>
+      <span className="ws-phone-notch" aria-hidden="true" />
+      <PreviewFrame profile={profile} view={view} onEnter={onEnter} className="h-full w-full" />
+    </div>
+  );
+}
 
 export default function EditorPreview({ tab }) {
-  const { user, saveState, isPreview } = useStore();
+  const { user, unsavedChanges = [] } = useStore();
   const [view, setView] = useState(tab === 'entry' ? 'entry' : 'profile');
   const [expanded, setExpanded] = useState(false);
   const [device, setDevice] = useState(() => (typeof window !== 'undefined' && window.innerWidth < 768 ? 'mobile' : 'desktop'));
-  const [mobileOpen, setMobileOpen] = useState(true);
   const profile = useMemo(() => ({ ...user.profile, audio: { ...user.profile.audio, autoplay: false } }), [user.profile]);
-  const sideLyrics = tab === 'lyrics' && ['left', 'right'].includes(profile.audio?.lyrics?.display);
-
   useEffect(() => { setView(tab === 'entry' ? 'entry' : 'profile'); }, [tab]);
+  const showProfile = () => setView('profile');
 
-  const status = saveState === 'saving' ? 'Saving…' : saveState === 'error' ? 'Could not save' : isPreview ? 'Saved locally' : 'All changes saved';
+  return (
+    <>
+      <aside className="ws-phone-dock" data-testid="editor-preview" aria-label="Live preview">
+        <div className="mb-3 flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="label flex items-center gap-2 text-primary"><span className="size-1.5 rounded-full bg-primary" aria-hidden="true" />Live</p>
+            <p className="mt-1 truncate font-mono text-xs text-muted-foreground">
+              {unsavedChanges.length ? `${unsavedChanges.length} unsaved, shown here` : `user.pet/${user.username}`}
+            </p>
+          </div>
+          <div className="flex items-center gap-1.5">
+            <Segmented value={view} onChange={setView} options={VIEWS} label="Preview screen" />
+            <button type="button" data-testid="preview-expand" onClick={() => setExpanded(true)} className="grid size-8 place-items-center rounded-md border border-line text-muted-foreground hover:text-foreground" aria-label="Expand preview">
+              <Maximize2 className="size-4" aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+        {!expanded && <Phone profile={profile} view={view} onEnter={showProfile} />}
+        {expanded && <div className="ws-phone grid place-items-center text-sm text-faint">Open in the larger view</div>}
+      </aside>
 
-  return <div className="order-last rounded-2xl border border-primary/15 bg-background/40 p-3 xl:fixed xl:right-8 xl:top-8 xl:z-30 xl:w-[460px] xl:border-0 xl:bg-transparent xl:p-0" data-testid="editor-preview">
-    <button type="button" onClick={() => setMobileOpen((open) => !open)} className="flex w-full items-center gap-3 text-left xl:hidden" aria-expanded={mobileOpen}>
-      <span className="min-w-0 flex-1"><span className="block text-xs font-bold uppercase tracking-[.2em]">Live preview</span><span className="mt-1 block truncate font-mono text-[11px] text-muted-foreground">user.pet/{user.username}</span></span>
-      <span role="status" className={`rounded-full px-2.5 py-1 text-[10px] font-medium ${saveState === 'error' ? 'bg-red-500/15 text-red-400' : 'bg-primary/10 text-primary'}`}>{status}</span>
-      <ChevronDown className={`h-4 w-4 text-muted-foreground transition-transform ${mobileOpen ? 'rotate-180' : ''}`} />
-    </button>
-    <div className="mb-3 hidden flex-wrap items-center justify-between gap-2 xl:flex"><div><div className="text-xs font-bold uppercase tracking-[.2em]">Live preview</div><div className="mt-1 font-mono text-[11px] text-muted-foreground">user.pet/{user.username}</div></div><span role="status" className={`rounded-full px-2.5 py-1 text-[11px] font-medium ${saveState === 'error' ? 'bg-red-500/15 text-red-400' : 'bg-primary/10 text-primary'}`}>{status}</span></div>
-    <div className={`${mobileOpen ? 'block' : 'hidden'} mt-3 xl:mt-0 xl:block`}>
-      <div className="mb-3 flex items-center justify-between gap-2"><ViewSwitch view={view} setView={setView} /><button type="button" data-testid="preview-expand" onClick={() => setExpanded(true)} className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-2 text-xs font-semibold hover:bg-primary/10 ${sideLyrics ? 'border-primary bg-primary/10 text-primary shadow-[0_0_20px_hsl(var(--primary)/.16)]' : ''}`}><Maximize2 className="h-3.5 w-3.5" />{sideLyrics ? 'Lyric placement' : 'Expand'}</button></div>
-      {sideLyrics && !expanded && <div className="mb-3 rounded-xl border border-primary/20 bg-primary/[.06] px-3 py-2 text-[11px] leading-relaxed text-muted-foreground">Side lyrics use desktop background space. Mobile visitors see them in the expanded player.</div>}
-      {expanded ? <div className="grid h-[430px] place-items-center rounded-[1.35rem] border border-dashed text-sm text-muted-foreground sm:h-[520px] xl:h-[min(620px,calc(100dvh-10rem))]">Preview open in expanded view</div> : <PreviewFrame profile={profile} view={view} onEnter={() => setView('profile')} className="h-[430px] w-full sm:h-[520px] xl:h-[min(620px,calc(100dvh-10rem))]" />}
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted-foreground"><span>{isPreview ? 'Your changes stay in this browser.' : 'Edits appear here before saving finishes.'}</span><a href={`/${user.username}`} target="_blank" rel="noreferrer" className="inline-flex shrink-0 items-center gap-1 font-semibold text-primary hover:underline">{isPreview ? 'Full preview' : 'Published page'} <ExternalLink className="h-3 w-3" /></a></div>
-    </div>
+      {/* Below the wide breakpoint the phone moves into a sheet. */}
+      <button
+        type="button"
+        onClick={() => setExpanded(true)}
+        className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] right-4 z-30 inline-flex h-10 items-center gap-2 rounded-md border border-line-strong bg-surface-raised px-4 text-sm text-foreground xl:hidden"
+        aria-label="Open live preview"
+      >
+        <Eye className="size-4" aria-hidden="true" />
+        Preview
+      </button>
 
-    <Dialog open={expanded} onOpenChange={setExpanded}>
-      <DialogContent className="grid h-[calc(100dvh-1rem)] max-h-[calc(100dvh-1rem)] w-[calc(100vw-1rem)] max-w-[1200px] grid-rows-[auto_minmax(0,1fr)] gap-3 overflow-hidden rounded-2xl p-3 sm:h-[92dvh] sm:w-[96vw] sm:p-5" data-testid="expanded-editor-preview">
-        <div className="flex flex-wrap items-center gap-2 pr-8"><DialogTitle className="mr-auto font-display text-base">Live preview</DialogTitle><ViewSwitch view={view} setView={setView} /><div className="inline-flex rounded-full border bg-background/60 p-1" role="group" aria-label="Preview device">{[['desktop', Monitor, 'Desktop'], ['mobile', Smartphone, 'Mobile']].map(([id, Icon, label]) => <button key={id} type="button" data-testid={`preview-device-${id}`} aria-label={label} aria-pressed={device === id} onClick={() => setDevice(id)} className={`rounded-full px-2.5 py-1.5 ${device === id ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'}`}><Icon className="h-4 w-4" /></button>)}</div></div>
-        <div className="flex min-h-0 items-center justify-center overflow-hidden rounded-2xl bg-black/35 p-2 sm:p-4"><PreviewFrame profile={profile} view={view} fitDesktop={device === 'desktop'} fitPreview={false} onEnter={() => setView('profile')} className={device === 'mobile' ? 'h-full w-full max-w-[390px]' : 'h-full w-full'} /></div>
-      </DialogContent>
-    </Dialog>
-    <button type="button" onClick={() => setExpanded(true)} className="glass fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] right-4 z-30 inline-flex items-center gap-1.5 rounded-full border border-primary/35 bg-background/90 px-3.5 py-2 text-xs font-semibold text-primary shadow-lg backdrop-blur-md xl:hidden" aria-label="Open live preview"><Maximize2 className="h-3.5 w-3.5" />Preview</button>
-  </div>;
+      <Dialog open={expanded} onOpenChange={setExpanded}>
+        <DialogContent className="grid h-[calc(100dvh-1rem)] max-h-[calc(100dvh-1rem)] w-[calc(100vw-1rem)] max-w-6xl grid-rows-[auto_minmax(0,1fr)] gap-4 overflow-hidden p-3 sm:h-[94dvh] sm:p-5" data-testid="expanded-editor-preview">
+          <div className="flex flex-wrap items-center gap-2 pr-10">
+            <DialogTitle className="mr-auto">Live preview</DialogTitle>
+            <Segmented value={view} onChange={setView} options={VIEWS} label="Preview screen" />
+            <Segmented value={device} onChange={setDevice} options={[['desktop', 'Desktop', Monitor], ['mobile', 'Phone', Smartphone]]} label="Preview device" />
+            <a href={`/${user.username}`} target="_blank" rel="noreferrer" className="inline-flex h-8 items-center gap-1.5 rounded-md border border-line px-2.5 text-xs text-muted-foreground hover:text-foreground">
+              Published page <ArrowUpRight className="size-3.5" aria-hidden="true" />
+            </a>
+          </div>
+          <div className="flex min-h-0 items-center justify-center overflow-hidden rounded-lg bg-surface-sunken p-2 sm:p-4">
+            {device === 'mobile'
+              ? <Phone profile={profile} view={view} onEnter={showProfile} style={{ height: '100%', maxWidth: '100%' }} />
+              : <PreviewFrame profile={profile} view={view} fitDesktop onEnter={showProfile} className="h-full w-full rounded-md border border-line" />}
+          </div>
+        </DialogContent>
+      </Dialog>
+    </>
+  );
 }

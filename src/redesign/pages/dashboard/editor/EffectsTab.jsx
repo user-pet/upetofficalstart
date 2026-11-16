@@ -67,7 +67,7 @@ const DecorationThumb = ({ item, selected }) => {
     return (
       <span className="relative flex h-full w-full flex-col items-center justify-center gap-1 text-primary/70">
         <Sparkles className="h-5 w-5" />
-        <span className="max-w-full truncate px-1 text-[9px] text-muted-foreground">
+        <span className="max-w-full truncate px-1 text-xs text-muted-foreground">
           {item.label}
         </span>
       </span>
@@ -116,17 +116,17 @@ const DecorationPicker = ({ open, onOpenChange }) => {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        className="glass h-[100dvh] max-h-[100dvh] w-screen max-w-none overflow-hidden rounded-none border-0 p-0 sm:h-[min(92dvh,760px)] sm:max-h-[92dvh] sm:w-[calc(100vw-2rem)] sm:max-w-4xl sm:rounded-[1.5rem] sm:border"
+        className="panel h-[100dvh] max-h-[100dvh] w-screen max-w-none overflow-hidden rounded-none border-0 p-0 sm:h-[min(92dvh,760px)] sm:max-h-[92dvh] sm:w-[calc(100vw-2rem)] sm:max-w-4xl sm:rounded-lg sm:border"
         data-testid="decoration-dialog"
       >
         <div className="grid h-full min-h-0 grid-rows-[minmax(0,1fr)_auto] md:grid-cols-[minmax(0,1fr)_280px] md:grid-rows-1">
           <div className="flex min-h-0 flex-col px-4 pb-3 pt-[max(1rem,env(safe-area-inset-top))] sm:p-6">
             <DialogHeader className="pr-8 text-left">
-              <DialogTitle className="font-display">
+              <DialogTitle className="font-serif">
                 Avatar decoration
               </DialogTitle>
             </DialogHeader>
-            <div className="mt-4 flex items-center gap-2 rounded-xl border bg-background/50 px-3 py-2">
+            <div className="mt-4 flex items-center gap-2 rounded-lg border bg-background px-3 py-2">
               <Search className="h-4 w-4 text-muted-foreground" />
               <input
                 data-testid="decoration-search"
@@ -142,13 +142,13 @@ const DecorationPicker = ({ open, onOpenChange }) => {
                   key={id}
                   data-testid={`decoration-section-${id}`}
                   onClick={() => setSection(id)}
-                  className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${section === id ? "bg-primary text-primary-foreground" : "bg-primary/10 hover:bg-primary/20"}`}
+                  className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${section === id ? "bg-primary text-primary-foreground" : "bg-surface-raised hover:bg-surface-raised"}`}
                 >
                   {l}
                 </button>
               ))}
             </div>
-            <p className="mt-2 text-[10px] leading-5 text-muted-foreground">
+            <p className="mt-2 text-xs leading-5 text-muted-foreground">
               Some animated thumbnails use still frames. Select a decoration to
               preview its animation.
             </p>
@@ -156,7 +156,7 @@ const DecorationPicker = ({ open, onOpenChange }) => {
               <button
                 data-testid="decoration-none"
                 onClick={() => setSel(null)}
-                className={`grid aspect-square place-items-center rounded-xl border text-xs transition-colors ${!sel ? "border-primary bg-primary/15" : "hover:bg-primary/10"}`}
+                className={`grid aspect-square place-items-center rounded-lg border text-xs transition-colors ${!sel ? "border-primary bg-surface-raised" : "hover:bg-surface-raised"}`}
               >
                 None
               </button>
@@ -179,19 +179,19 @@ const DecorationPicker = ({ open, onOpenChange }) => {
                   title={d.label}
                   data-testid={`decoration-item-${d.id}`}
                   onClick={() => setSel(d)}
-                  className={`group relative aspect-square rounded-xl border p-1 transition-colors ${sel?.id === d.id ? "border-primary bg-primary/15" : "hover:bg-primary/10"}`}
+                  className={`group relative aspect-square rounded-lg border p-1 transition-colors ${sel?.id === d.id ? "border-primary bg-surface-raised" : "hover:bg-surface-raised"}`}
                 >
-                  <div className="absolute inset-[22%] rounded-full bg-primary/20" />
+                  <div className="absolute inset-[22%] rounded-full bg-surface-raised" />
                   <DecorationThumb item={d} selected={sel?.id === d.id} />
-                  <span className="pointer-events-none absolute inset-x-1 bottom-1 rounded bg-background/85 px-1 text-center text-[8px] leading-4 text-muted-foreground">
+                  <span className="pointer-events-none absolute inset-x-1 bottom-1 rounded bg-background px-1 text-center text-xs leading-4 text-muted-foreground">
                     {d.animated ? "Animated" : "Static"}
                   </span>
                 </button>
               ))}
             </div>
           </div>
-          <div className="border-t bg-background/80 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur-xl md:flex md:flex-col md:border-l md:border-t-0 md:bg-background/30 md:p-6">
-            <div className="hidden text-xs uppercase tracking-[0.2em] text-muted-foreground md:block">
+          <div className="border-t bg-background px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 md:flex md:flex-col md:border-l md:border-t-0 md:bg-background md:p-6">
+            <div className="hidden text-xs uppercase text-muted-foreground md:block">
               Preview
             </div>
             <div className="hidden flex-1 place-items-center md:my-6 md:grid">
@@ -216,7 +216,7 @@ const DecorationPicker = ({ open, onOpenChange }) => {
                 />
               </div>
               <div className="min-w-0 flex-1 md:text-center">
-                <div className="text-[10px] uppercase tracking-[.18em] text-muted-foreground md:hidden">
+                <div className="text-xs uppercase text-muted-foreground md:hidden">
                   Selected
                 </div>
                 <div
@@ -416,7 +416,7 @@ export default function EffectsTab() {
   };
   const selected =
     category === "card"
-      ? p.card.material || "glass"
+      ? p.card.material || "panel"
       : category === "text"
         ? fx[target] || "none"
         : fx[category] || "none";
@@ -462,7 +462,7 @@ export default function EffectsTab() {
             <Sparkles size={21} />
           </span>
           <div>
-            <h3 className="font-display text-lg font-semibold">
+            <h3 className="font-serif text-lg font-semibold">
               Set the atmosphere.
             </h3>
             <p className="mt-1 text-xs text-muted-foreground">
@@ -490,7 +490,7 @@ export default function EffectsTab() {
             </button>
           ))}
         </div>
-        <div className="mb-4 flex items-center gap-2 rounded-lg border border-white/10 bg-black/20 px-3 py-2.5">
+        {category !== "card" && <div className="mb-4 flex items-center gap-2 rounded-md border border-line bg-surface-raised px-3 py-2">
           <Search size={13} className="text-muted-foreground" />
           <input
             aria-label="Search effects"
@@ -500,13 +500,13 @@ export default function EffectsTab() {
             onChange={(e) => setQuery(e.target.value)}
             className="min-w-0 flex-1 border-0 bg-transparent text-xs outline-none"
           />
-          <span className="text-[10px] text-muted-foreground">
+          <span className="font-mono text-xs text-faint">
             {lists[category].length}
           </span>
-        </div>
+        </div>}
         {category === "text" && (
           <div className="mb-5">
-            <p className="mb-2 ws-label">Choose what moves</p>
+            <p className="label mb-2">Choose what moves</p>
             <ChoiceChips
               value={target}
               options={[
@@ -519,7 +519,13 @@ export default function EffectsTab() {
           </div>
         )}
         <div data-testid={`effect-menu-${category}`}>
-          {options.length ? (
+          {category === "card" ? (
+            <p className="text-sm text-muted-foreground">
+              The card's look (Frost, Obsidian, Neon…) lives in{" "}
+              <button type="button" className="text-foreground underline underline-offset-4 hover:text-primary" onClick={() => setParams({ tab: "card" })}>Card › Look</button>.
+              Here you choose how it moves.
+            </p>
+          ) : options.length ? (
             tiles(
               options,
               selected,
@@ -532,12 +538,12 @@ export default function EffectsTab() {
             </p>
           )}
         </div>
-        <div className="effect-inspector">
-          <div className="flex items-center justify-between">
+        <div className={category === "card" ? "" : "effect-inspector"}>
+          {category !== "card" && <div className="flex items-center justify-between">
             <h4>{info?.name || "Your effect"}</h4>
-            <span className="ws-label text-[8px]">Selected</span>
-          </div>
-          <p>{info?.description}</p>
+            <span className="label">Selected</span>
+          </div>}
+          {category !== "card" && <p>{info?.description}</p>}
           {category === "background" && (
             <div className="space-y-4">
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -601,16 +607,11 @@ export default function EffectsTab() {
               on touch screens.
             </p>
           )}
-          {category === "card" && (
-            <p className="mb-0">
-              Fine-tune colour, transparency and shape in the Card tab.
-            </p>
-          )}
         </div>
         {category === "card" && (
           <>
             <div className="mb-3 mt-6">
-              <p className="ws-label">Movement</p>
+              <p className="label">Movement</p>
               <h4 className="mt-2 text-sm">Give your card a little life.</h4>
             </div>
             {tiles(
@@ -624,7 +625,7 @@ export default function EffectsTab() {
               "motion",
             )}
             <div className="mb-3 mt-7">
-              <p className="ws-label">First impressions</p>
+              <p className="label">First impressions</p>
               <h4 className="mt-2 text-sm">Choose how your card arrives.</h4>
             </div>
             {tiles(
@@ -633,13 +634,13 @@ export default function EffectsTab() {
               (id) => setProfile("card.entrance", id),
               "entrance",
             )}
-            <p className="mt-3 text-[11px] text-muted-foreground">
+            <p className="mt-3 text-xs text-muted-foreground">
               Open the entry preview, then enter again to replay the arrival.
             </p>
           </>
         )}
         {category === "background" && (
-          <div className="flex items-center gap-2 text-[10px] leading-relaxed text-muted-foreground">
+          <div className="flex items-center gap-2 text-xs leading-relaxed text-muted-foreground">
             <span className="h-1.5 w-1.5 rounded-full bg-emerald-300" />
             Only your selected background runs in the full preview.
           </div>
@@ -665,7 +666,7 @@ export default function EffectsTab() {
             onChange={set("reducedMotion")}
             testid="reduce-motion"
           />
-          <p className="text-[11px] leading-relaxed text-muted-foreground">
+          <p className="text-xs leading-relaxed text-muted-foreground">
             Your visitors’ reduced-motion preference is always respected.
           </p>
         </div>
@@ -677,7 +678,7 @@ export default function EffectsTab() {
         <button
           data-testid="open-decoration-picker"
           onClick={() => setOpen(true)}
-          className="flex w-full items-center gap-4 rounded-xl border bg-black/15 p-4 text-left"
+          className="flex w-full items-center gap-4 rounded-lg border bg-surface-sunken p-4 text-left"
         >
           <Avatar
             media={p.media.avatar}
@@ -689,7 +690,7 @@ export default function EffectsTab() {
           />
           <span className="min-w-0 flex-1">
             <strong className="block text-xs">Avatar decoration</strong>
-            <span className="mt-1 block truncate text-[11px] text-muted-foreground">
+            <span className="mt-1 block truncate text-xs text-muted-foreground">
               {fx.decoration?.label || "Find something that feels like you"}
             </span>
           </span>

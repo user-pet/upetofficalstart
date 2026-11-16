@@ -1,19 +1,25 @@
+import { Check } from "lucide-react";
 import { useStore } from "../../../lib/store";
-import { Panel, SliderRow, ColorRow, ToggleRow, Field, inputCls, ChoiceChips } from "../../../components/Controls";
+import { Panel, SliderRow, ColorRow, ToggleRow, ChoiceChips } from "../../../components/Controls";
 import { BadgeIcon, Tip } from "../../../components/ProfileBits";
+import { MATERIALS } from "../../../lib/effectRegistry";
 
 const Chips = ChoiceChips;
 
+// Mini wireframes for each layout. Neutral fills; the selected card gets the accent border.
+const Bar = ({ className = "" }) => <div className={`rounded-sm bg-foreground/25 ${className}`} />;
+const Dot = ({ className = "" }) => <div className={`rounded-full bg-foreground/40 ${className}`} />;
 const LAYOUTS = [
-  ["minimal", "Minimal", <><div className="mx-auto h-5 w-5 rounded-full bg-primary/60" /><div className="mx-auto mt-1.5 h-1.5 w-10 rounded bg-primary/40" /><div className="mx-auto mt-2 flex w-10 justify-center gap-1">{[0, 1, 2].map((i) => <div key={i} className="h-2 w-2 rounded-sm bg-primary/30" />)}</div></>],
-  ["banner", "Banner", <><div className="h-5 w-full rounded bg-primary/40" /><div className="mx-auto -mt-2.5 h-5 w-5 rounded-full border-2 border-background bg-primary/70" /><div className="mx-auto mt-1 h-1.5 w-10 rounded bg-primary/40" /></>],
-  ["compact", "Compact", <><div className="flex items-center gap-1.5"><div className="h-5 w-5 rounded-full bg-primary/60" /><div className="space-y-1"><div className="h-1.5 w-10 rounded bg-primary/40" /><div className="h-1.5 w-6 rounded bg-primary/25" /></div></div><div className="mt-2 h-2 w-full rounded bg-primary/25" /></>],
-  ["split", "Editorial", <div className="grid h-full grid-cols-2 gap-2"><div className="rounded bg-primary/25"/><div className="space-y-2">{[1,2,3].map(i=><div key={i} className="h-2 rounded bg-primary/40"/>)}</div></div>],
-  ["poster", "Portrait", <><div className="h-8 rounded bg-primary/35"/><div className="mt-2 h-2 w-12 rounded bg-primary/50"/></>],
-  ["bento", "Mosaic", <div className="grid h-full grid-cols-2 gap-1"><div className="col-span-2 rounded bg-primary/40"/><div className="rounded bg-primary/25"/><div className="rounded bg-primary/30"/></div>],
-  ["slideshow", "Slideshow", <div className="space-y-1">{[0.6, 0.4, 0.25].map((o, i) => <div key={i} className="h-3 w-full rounded" style={{ background: `hsl(var(--primary) / ${o})` }} />)}</div>],
+  ["minimal", "Minimal", <><Dot className="mx-auto size-5" /><Bar className="mx-auto mt-1.5 h-1.5 w-10" /><div className="mx-auto mt-2 flex w-10 justify-center gap-1">{[0, 1, 2].map((i) => <div key={i} className="size-2 rounded-sm bg-foreground/15" />)}</div></>],
+  ["banner", "Banner", <><div className="h-5 w-full rounded-sm bg-foreground/15" /><Dot className="mx-auto -mt-2.5 size-5 border-2 border-surface-sunken" /><Bar className="mx-auto mt-1 h-1.5 w-10" /></>],
+  ["compact", "Compact", <><div className="flex items-center gap-1.5"><Dot className="size-5" /><div className="space-y-1"><Bar className="h-1.5 w-10" /><div className="h-1.5 w-6 rounded-sm bg-foreground/15" /></div></div><div className="mt-2 h-2 w-full rounded-sm bg-foreground/15" /></>],
+  ["split", "Editorial", <div className="grid h-full grid-cols-2 gap-2"><div className="rounded-sm bg-foreground/15" /><div className="space-y-2">{[1, 2, 3].map((i) => <Bar key={i} className="h-2" />)}</div></div>],
+  ["poster", "Portrait", <><div className="h-8 rounded-sm bg-foreground/15" /><Bar className="mt-2 h-2 w-12" /></>],
+  ["bento", "Mosaic", <div className="grid h-full grid-cols-2 gap-1"><div className="col-span-2 rounded-sm bg-foreground/25" /><div className="rounded-sm bg-foreground/15" /><div className="rounded-sm bg-foreground/15" /></div>],
+  ["slideshow", "Slideshow", <div className="space-y-1">{[25, 15, 10].map((o) => <div key={o} className={`h-3 w-full rounded-sm ${o === 25 ? "bg-foreground/25" : o === 15 ? "bg-foreground/15" : "bg-foreground/10"}`} />)}</div>],
 ];
 
+// Colour palettes users can apply in one click. These are profile data, not site colours.
 const THEME_PRESETS = [
   { id: "midnight", name: "Midnight Glass", accent: "#62b5ff", cardColor: "#0e1d33", textColor: "#eaf4ff", bgColor: "#07111f", alpha: 0.72, blur: 22, radius: 28 },
   { id: "cyber", name: "Cyber Neon", accent: "#a855f7", cardColor: "#160d29", textColor: "#f5edff", bgColor: "#090414", alpha: 0.78, blur: 26, radius: 24 },
@@ -23,13 +29,43 @@ const THEME_PRESETS = [
   { id: "emerald", name: "Emerald Matrix", accent: "#34d399", cardColor: "#0b211a", textColor: "#ecfdf5", bgColor: "#040f0b", alpha: 0.74, blur: 24, radius: 24 },
 ];
 
+const hexA = (hex, alpha) => {
+  const n = parseInt(String(hex).slice(1), 16);
+  return Number.isFinite(n) ? `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})` : hex;
+};
+
+// A thumbnail of the user's own card rendered in each material.
+function LookPreview({ material, card, color2 }) {
+  const { accent, cardColor, textColor, bgColor } = card;
+  const surface = {
+    glass: { background: hexA(cardColor, 0.55), border: `1px solid ${hexA(textColor, 0.18)}`, backdropFilter: "blur(6px)" },
+    solid: { background: cardColor, border: `1px solid ${hexA(textColor, 0.08)}` },
+    clear: { background: "transparent", border: "1px solid transparent" },
+    neon: { background: hexA(cardColor, 0.8), border: `1.5px solid ${accent}`, boxShadow: `0 0 14px ${hexA(accent, 0.55)}` },
+    gradient: { background: `linear-gradient(135deg, ${accent}, ${color2})`, border: "1px solid transparent" },
+    foil: { background: `linear-gradient(120deg, ${hexA(cardColor, 0.9)} 20%, ${hexA(accent, 0.45)} 45%, ${hexA(color2, 0.45)} 60%, ${hexA(cardColor, 0.9)} 80%)`, border: `1px solid ${hexA(textColor, 0.2)}` },
+  }[material];
+  const ink = material === "gradient" ? "#ffffff" : textColor;
+  return (
+    <div className="relative grid h-28 place-items-center overflow-hidden rounded-md" style={{ background: `radial-gradient(80% 70% at 50% 0%, ${hexA(accent, 0.3)}, transparent 70%), ${bgColor}` }}>
+      <div className="flex w-3/5 flex-col items-center gap-1.5 rounded-md px-3 py-3" style={surface}>
+        <span className="size-5 rounded-full" style={{ background: hexA(ink, 0.85) }} />
+        <span className="h-1.5 w-3/4 rounded-full" style={{ background: hexA(ink, 0.8) }} />
+        <span className="h-1.5 w-full rounded-full" style={{ background: hexA(ink, 0.25) }} />
+        <span className="h-1.5 w-full rounded-full" style={{ background: hexA(ink, 0.25) }} />
+      </div>
+    </div>
+  );
+}
+
 export default function CardTab() {
   const { user, setProfile, updateProfile } = useStore();
   const p = user.profile;
   const c = p.card;
   const set = (k) => (v) => setProfile(`card.${k}`, v);
-  const applyPreset = (preset) => {
-    const patch = {
+  const material = c.material || "glass";
+  const applyPreset = (preset) =>
+    updateProfile({
       "card.accent": preset.accent,
       "card.cardColor": preset.cardColor,
       "card.textColor": preset.textColor,
@@ -37,79 +73,55 @@ export default function CardTab() {
       "card.alpha": preset.alpha,
       "card.blur": preset.blur,
       "card.radius": preset.radius,
-    };
-    if (updateProfile) updateProfile(patch);
-    else Object.entries(patch).forEach(([k, v]) => setProfile(k, v));
-  };
+    });
   const bs = p.badgeStyle;
   const tt = p.tooltips;
   const setB = (k) => (v) => setProfile(`badgeStyle.${k}`, v);
   const setT = (k) => (v) => setProfile(`tooltips.${k}`, v);
   return (
     <>
-      <Panel title="Layout" desc="Seven ways to tell your story. Every layout keeps your content, music and links." testid="card-layouts">
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-          {LAYOUTS.map(([id, label, art]) => (
-            <button key={id} data-testid={`layout-${id}`} onClick={() => updateProfile({"card.layout":id,...(id === "split" ? {"card.width":Math.max(c.width,600)} : {})})} className={`rounded-2xl border p-3 text-left transition-all hover:-translate-y-0.5 ${c.layout === id ? "border-primary bg-primary/15 ring-2 ring-primary/30" : "bg-background/40 hover:bg-primary/10"}`}>
-              <div className="h-16 rounded-xl bg-background/60 p-2.5">{art}</div>
-              <div className="mt-2 text-xs font-medium">{label}</div>
+      <Panel title="Look" desc="One look for your card and every panel under it. Previews use your own colours." testid="card-looks">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          {MATERIALS.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              data-testid={`look-${item.id}`}
+              aria-pressed={material === item.id}
+              onClick={() => setProfile("card.material", item.id)}
+              className={`rounded-lg border bg-surface p-1.5 text-left hover:border-line-strong ${material === item.id ? "border-primary" : "border-line"}`}
+            >
+              <LookPreview material={item.id} card={c} color2={p.effects.color2 || "#8875ff"} />
+              <span className="flex items-center justify-between gap-2 px-1.5 pb-1 pt-2.5 text-sm text-foreground">
+                {item.name}
+                {material === item.id && <Check className="size-4 text-primary" aria-label="Selected" />}
+              </span>
+              <span className="block px-1.5 pb-1.5 text-xs text-faint">{item.description}</span>
             </button>
           ))}
         </div>
       </Panel>
-      <Panel title="Your profile picture" desc="A frame that feels like you." testid="avatar-frame-settings"><div className="space-y-5"><Chips testid="avatar-shape" value={c.avatarShape||'round'} options={['round','soft','square']} onChange={set('avatarShape')}/><div className="grid gap-5 sm:grid-cols-2"><SliderRow label="Avatar size" value={c.avatarSize||104} min={64} max={144} unit="px" onChange={set('avatarSize')}/><SliderRow label="Accent ring" value={c.avatarRing||0} min={0} max={8} unit="px" onChange={set('avatarRing')}/></div></div></Panel>
-      <Panel title="Profile text" testid="card-text">
-        <div className="grid gap-3 md:grid-cols-2">
-          <Field label="Display name"><input data-testid="card-display-name" className={inputCls} value={p.displayName} onChange={(e) => setProfile("displayName", e.target.value)} /></Field>
-          <Field label="Location"><input data-testid="card-location" className={inputCls} value={p.location} onChange={(e) => setProfile("location", e.target.value)} /></Field>
-          <div className="md:col-span-2"><Field label="Bio"><textarea data-testid="card-bio" rows={2} className={inputCls} value={p.bio} onChange={(e) => setProfile("bio", e.target.value)} /></Field></div>
+
+      <Panel title="Layout" desc="Seven ways to arrange your page. Every layout keeps your content, music and links." testid="card-layouts">
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+          {LAYOUTS.map(([id, label, art]) => (
+            <button
+              key={id}
+              type="button"
+              data-testid={`layout-${id}`}
+              aria-pressed={c.layout === id}
+              onClick={() => updateProfile({ "card.layout": id, ...(id === "split" ? { "card.width": Math.max(c.width, 600) } : {}) })}
+              className={`rounded-lg border bg-surface p-1.5 text-left hover:border-line-strong ${c.layout === id ? "border-primary" : "border-line"}`}
+            >
+              <div className="h-16 rounded-md bg-surface-sunken p-2.5">{art}</div>
+              <div className="px-1.5 pb-1 pt-2.5 text-sm text-foreground">{label}</div>
+            </button>
+          ))}
         </div>
       </Panel>
-      <Panel title="Scrolling" desc="Keep a compact card in view, or let visitors explore it at its natural size." testid="card-scrolling"><Chips testid="card-scroll" value={c.scrollMode||'fit'} options={['fit','scroll']} onChange={set('scrollMode')}/><p className="mt-3 text-[11px] leading-relaxed text-muted-foreground">Fit scales long cards to the desktop viewport. Scroll keeps your chosen size and allows the page to scroll. Slideshow always uses its own full-screen panels.</p></Panel>
-      <Panel title="Shape & glass" testid="card-sliders">
-        <div className="grid gap-5 md:grid-cols-2">
-          <SliderRow testid="card-alpha" label="Alpha" value={c.alpha} min={0} max={1} step={0.01} onChange={set("alpha")} />
-          <SliderRow testid="card-radius" label="Rounding" value={c.radius} min={0} max={48} unit="px" onChange={set("radius")} />
-          <SliderRow testid="card-width" label="Size" value={c.width} min={300} max={620} unit="px" onChange={set("width")} />
-          <SliderRow testid="card-blur" label="Glass blur" value={c.blur} min={0} max={40} unit="px" onChange={set("blur")} />
-          <SliderRow testid="card-border" label="Border alpha" value={c.borderAlpha} min={0} max={1} step={0.01} onChange={set("borderAlpha")} />
-          <ToggleRow testid="card-tilt" label="3D tilt on hover" checked={c.tilt} onChange={value=>updateProfile({"card.tilt":value,"card.motion":value?"tilt":"none"})} />
-        </div>
-      </Panel>
-      <Panel title="Badges" desc="Style how badges look on your page." testid="badge-settings">
-        <div className="mb-4 flex items-center gap-2 rounded-xl bg-[#0b1626] p-3">{["owner", "staff", "verified", "premium", "og"].map((b) => <BadgeIcon key={b} id={b} cfg={bs} />)}</div>
-        <div className="space-y-4">
-          <Chips testid="badge-style" value={bs.style} options={["soft", "solid", "outline", "plain"]} onChange={setB("style")} />
-          <div className="grid gap-5 md:grid-cols-3">
-            <SliderRow testid="badge-bg-alpha" label="Background" value={bs.bgAlpha} min={0} max={1} step={0.01} onChange={setB("bgAlpha")} />
-            <SliderRow testid="badge-size" label="Size" value={bs.size} min={10} max={28} unit="px" onChange={setB("size")} />
-            <SliderRow testid="badge-glow" label="Glow" value={bs.glow} min={0} max={16} unit="px" onChange={setB("glow")} />
-          </div>
-          <div className="grid gap-3 md:grid-cols-2">
-            <ToggleRow testid="badge-mono" label="Single color" checked={bs.monochrome} onChange={setB("monochrome")} />
-            <ColorRow testid="badge-color" label="Badge color" value={bs.color} onChange={(value) => {
-              setProfile("badgeStyle.color", value);
-              setProfile("badgeStyle.monochrome", true);
-            }} />
-          </div>
-        </div>
-      </Panel>
-      <Panel title="Tooltips" desc="Shown when hovering badges and icon links." testid="tooltip-settings">
-        <div className="mb-4 flex justify-center rounded-xl bg-[#0b1626] p-3 pt-10"><Tip cfg={{ ...tt, enabled: true }} label="Hover tooltip"><span className="rounded-lg bg-white/10 px-3 py-1.5 text-xs text-white">Hover me</span></Tip></div>
-        <div className="space-y-4">
-          <ToggleRow testid="tooltip-enabled" label="Enable tooltips" checked={tt.enabled} onChange={setT("enabled")} />
-          <div className="flex flex-wrap gap-6">
-            <Chips testid="tooltip-style" value={tt.style} options={["glass", "solid", "minimal"]} onChange={setT("style")} />
-            <Chips testid="tooltip-position" value={tt.position} options={["top", "bottom"]} onChange={setT("position")} />
-          </div>
-          <div className="grid gap-3 md:grid-cols-2">
-            <ColorRow testid="tooltip-color" label="Background" value={tt.color} onChange={setT("color")} />
-            <ColorRow testid="tooltip-text" label="Text" value={tt.textColor} onChange={setT("textColor")} />
-          </div>
-        </div>
-      </Panel>
-      <Panel title="Theme presets" desc="Apply a curated color and glass palette in one click without changing your text or links." testid="card-theme-presets">
-        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+
+      <Panel title="Colours" desc="Start from a palette, then adjust each colour." testid="card-colors">
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3" data-testid="card-theme-presets">
           {THEME_PRESETS.map((preset) => {
             const active = c.accent.toLowerCase() === preset.accent.toLowerCase() && c.cardColor.toLowerCase() === preset.cardColor.toLowerCase();
             return (
@@ -117,28 +129,82 @@ export default function CardTab() {
                 key={preset.id}
                 type="button"
                 data-testid={`theme-preset-${preset.id}`}
+                aria-pressed={active}
                 onClick={() => applyPreset(preset)}
-                className={`flex items-center gap-3 rounded-2xl border p-3 text-left transition-all hover:-translate-y-0.5 ${active ? "border-primary bg-primary/15 ring-2 ring-primary/30" : "bg-background/40 hover:bg-primary/10"}`}
+                className={`flex items-center gap-3 rounded-md border p-2.5 text-left hover:border-line-strong ${active ? "border-primary" : "border-line"}`}
               >
-                <span className="relative h-8 w-8 shrink-0 overflow-hidden rounded-xl border border-white/15 shadow-inner" style={{ background: preset.bgColor }}>
-                  <span className="absolute inset-1 rounded-lg" style={{ background: preset.cardColor, border: `1.5px solid ${preset.accent}` }} />
-                  <span className="absolute bottom-1.5 right-1.5 h-2.5 w-2.5 rounded-full" style={{ background: preset.accent }} />
+                <span className="relative size-8 shrink-0 overflow-hidden rounded-sm" style={{ background: preset.bgColor }}>
+                  <span className="absolute inset-1 rounded-sm" style={{ background: preset.cardColor, border: `1.5px solid ${preset.accent}` }} />
                 </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-xs font-semibold">{preset.name}</span>
-                  <span className="block font-mono text-[10px] text-muted-foreground">{preset.accent}</span>
-                </span>
+                <span className="min-w-0 flex-1 truncate text-sm text-foreground">{preset.name}</span>
               </button>
             );
           })}
         </div>
-      </Panel>
-      <Panel title="Colors" testid="card-colors">
-        <div className="grid gap-3 md:grid-cols-2">
+        <div className="mt-4 grid gap-3 md:grid-cols-2">
           <ColorRow testid="color-accent" label="Accent" value={c.accent} onChange={set("accent")} />
           <ColorRow testid="color-card" label="Card" value={c.cardColor} onChange={set("cardColor")} />
           <ColorRow testid="color-text" label="Text" value={c.textColor} onChange={set("textColor")} />
           <ColorRow testid="color-bg" label="Page background" value={c.bgColor} onChange={set("bgColor")} />
+        </div>
+      </Panel>
+
+      <Panel title="Shape" desc="Transparency, rounding and size of the card." testid="card-sliders">
+        <div className="grid gap-6 md:grid-cols-2">
+          <SliderRow testid="card-alpha" label="Opacity" value={c.alpha} min={0} max={1} step={0.01} onChange={set("alpha")} />
+          <SliderRow testid="card-radius" label="Rounding" value={c.radius} min={0} max={48} unit="px" onChange={set("radius")} />
+          <SliderRow testid="card-width" label="Width" value={c.width} min={300} max={620} unit="px" onChange={set("width")} />
+          <SliderRow testid="card-blur" label="Background blur" value={c.blur} min={0} max={40} unit="px" onChange={set("blur")} />
+          <SliderRow testid="card-border" label="Border" value={c.borderAlpha} min={0} max={1} step={0.01} onChange={set("borderAlpha")} />
+        </div>
+        <div className="mt-4">
+          <ToggleRow testid="card-tilt" label="Tilt towards the pointer" checked={c.tilt} onChange={(value) => updateProfile({ "card.tilt": value, "card.motion": value ? "tilt" : "none" })} />
+        </div>
+      </Panel>
+
+      <Panel title="Picture frame" desc="The shape and size of your profile picture." testid="avatar-frame-settings">
+        <div className="space-y-6">
+          <Chips testid="avatar-shape" value={c.avatarShape || "round"} options={[["round", "Round"], ["soft", "Soft square"], ["square", "Square"]]} onChange={set("avatarShape")} />
+          <div className="grid gap-6 sm:grid-cols-2">
+            <SliderRow label="Size" value={c.avatarSize || 104} min={64} max={144} unit="px" onChange={set("avatarSize")} />
+            <SliderRow label="Accent ring" value={c.avatarRing || 0} min={0} max={8} unit="px" onChange={set("avatarRing")} />
+          </div>
+        </div>
+      </Panel>
+
+      <Panel title="Scrolling" desc="Keep a long card in view, or let visitors scroll it at full size." testid="card-scrolling">
+        <Chips testid="card-scroll" value={c.scrollMode || "fit"} options={[["fit", "Fit to screen"], ["scroll", "Scroll"]]} onChange={set("scrollMode")} />
+        <p className="mt-3 text-sm text-muted-foreground">Fit scales long cards to the desktop window. Scroll keeps your size and lets the page scroll. Slideshow always uses full-screen panels.</p>
+      </Panel>
+
+      <Panel title="Badges" desc="How your badges look on your page." testid="badge-settings">
+        <div className="mb-5 flex items-center gap-2 rounded-md border border-line bg-surface-sunken p-3">{["owner", "staff", "verified", "premium", "og"].map((b) => <BadgeIcon key={b} id={b} cfg={bs} />)}</div>
+        <div className="space-y-5">
+          <Chips testid="badge-style" value={bs.style} options={[["soft", "Soft"], ["solid", "Solid"], ["outline", "Outline"], ["plain", "Plain"]]} onChange={setB("style")} />
+          <div className="grid gap-6 md:grid-cols-3">
+            <SliderRow testid="badge-bg-alpha" label="Background" value={bs.bgAlpha} min={0} max={1} step={0.01} onChange={setB("bgAlpha")} />
+            <SliderRow testid="badge-size" label="Size" value={bs.size} min={10} max={28} unit="px" onChange={setB("size")} />
+            <SliderRow testid="badge-glow" label="Glow" value={bs.glow} min={0} max={16} unit="px" onChange={setB("glow")} />
+          </div>
+          <div className="grid items-center gap-3 md:grid-cols-2">
+            <ToggleRow testid="badge-mono" label="One colour for all badges" checked={bs.monochrome} onChange={setB("monochrome")} />
+            <ColorRow testid="badge-color" label="Badge colour" value={bs.color} onChange={(value) => updateProfile({ "badgeStyle.color": value, "badgeStyle.monochrome": true })} />
+          </div>
+        </div>
+      </Panel>
+
+      <Panel title="Tooltips" desc="Shown when someone hovers a badge or an icon link." testid="tooltip-settings">
+        <div className="mb-5 flex justify-center rounded-md border border-line bg-surface-sunken p-3 pt-10"><Tip cfg={{ ...tt, enabled: true }} label="Hover tooltip"><span className="rounded-md bg-surface-raised px-3 py-1.5 text-xs text-foreground">Hover me</span></Tip></div>
+        <div className="space-y-5">
+          <ToggleRow testid="tooltip-enabled" label="Show tooltips" checked={tt.enabled} onChange={setT("enabled")} />
+          <div className="flex flex-wrap gap-6">
+            <Chips testid="tooltip-style" value={tt.style} options={[["panel", "Panel"], ["solid", "Solid"], ["minimal", "Minimal"]]} onChange={setT("style")} />
+            <Chips testid="tooltip-position" value={tt.position} options={[["top", "Above"], ["bottom", "Below"]]} onChange={setT("position")} />
+          </div>
+          <div className="grid gap-3 md:grid-cols-2">
+            <ColorRow testid="tooltip-color" label="Background" value={tt.color} onChange={setT("color")} />
+            <ColorRow testid="tooltip-text" label="Text" value={tt.textColor} onChange={setT("textColor")} />
+          </div>
         </div>
       </Panel>
     </>

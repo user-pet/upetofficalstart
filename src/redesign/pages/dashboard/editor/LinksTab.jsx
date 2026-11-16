@@ -38,14 +38,14 @@ const DiscordWidgetPanel = () => {
   const set = (key) => (value) => setProfile(`widgets.discord.${key}`, value);
   return <Panel title="Discord widget" desc="Discord identity comes from an authorized account connection." testid="widget-panel-discord">
     {connection ? <div className="space-y-4">
-      <div className="flex items-center gap-3 rounded-xl border bg-background/40 p-3"><span className="grid h-10 w-10 place-items-center overflow-hidden rounded-xl bg-[#5865f2]/15">{connection.avatar ? <img src={connection.avatar} alt="" className="h-full w-full object-cover" /> : <img src={iconUrl('discord', '5865f2')} alt="" className="h-5 w-5" />}</span><div className="min-w-0 flex-1"><div className="truncate text-sm font-semibold">{connection.username}</div><div className="truncate text-xs text-emerald-500">@{connection.handle || connection.username} · Connected</div></div><Link to="/dashboard/settings" className="text-xs font-semibold text-primary">Manage</Link></div>
+      <div className="flex items-center gap-3 rounded-lg border bg-background p-3"><span className="grid h-10 w-10 place-items-center overflow-hidden rounded-lg bg-surface">{connection.avatar ? <img src={connection.avatar} alt="" className="h-full w-full object-cover" /> : <img src={iconUrl('discord', '5865f2')} alt="" className="h-5 w-5" />}</span><div className="min-w-0 flex-1"><div className="truncate text-sm font-semibold">{connection.username}</div><div className="truncate text-xs text-success">@{connection.handle || connection.username} · Connected</div></div><Link to="/dashboard/settings" className="text-xs font-semibold text-primary">Manage</Link></div>
       <ToggleRow testid="widget-discord-enabled" label="Show on profile" checked={widget.enabled} onChange={set("enabled")} />
       <div className="max-w-sm"><DiscordWidget cfg={widget} /></div>
       <div><p className="mb-2 text-xs text-muted-foreground">Card layout</p><ChoiceChips testid="widget-discord-layout" value={widget.layout || 'compact'} options={[["compact", "Compact"], ["expanded", "Expanded"]]} onChange={set('layout')} /></div>
       <div className="grid gap-3 md:grid-cols-2"><ToggleRow testid="widget-discord-banner" label="Show Discord banner" checked={widget.showBanner !== false} onChange={set('showBanner')} /><ToggleRow testid="widget-discord-badges" label="Show public Discord badges" checked={widget.showBadges !== false} onChange={set('showBadges')} /></div>
       <div className="grid gap-4 md:grid-cols-2"><SliderRow testid="widget-discord-alpha" label="Opacity" value={widget.alpha} min={0} max={1} step={0.01} onChange={set("alpha")} /><SliderRow testid="widget-discord-glow" label="Glow" value={widget.glow || 0} min={0} max={1} step={0.05} onChange={set('glow')} /><SliderRow testid="widget-discord-radius" label="Border radius" value={widget.radius} min={0} max={40} unit="px" onChange={set("radius")} /><ColorRow testid="widget-discord-accent" label="Accent colour" value={widget.accent} onChange={set("accent")} /></div>
       {!connection.fetchedAt && <p className="text-xs text-muted-foreground">Reconnect Discord in Settings to import your banner, avatar decoration, guild tag, and public badges.</p>}
-    </div> : <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dashed bg-background/30 p-4"><div><p className="text-sm font-semibold">Connect Discord first</p><p className="mt-1 text-xs text-muted-foreground">You’ll sign in with Discord and approve basic identity access.</p></div><Link to="/dashboard/settings" className={btnCls}>Connect Discord</Link></div>}
+    </div> : <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-dashed bg-background p-4"><div><p className="text-sm font-semibold">Connect Discord first</p><p className="mt-1 text-xs text-muted-foreground">You’ll sign in with Discord and approve basic identity access.</p></div><Link to="/dashboard/settings" className={btnCls}>Connect Discord</Link></div>}
   </Panel>;
 };
 
@@ -87,7 +87,7 @@ export default function LinksTab() {
   return (
     <>
       <Panel title="Links" desc="Platform icons are detected from the URL automatically." testid="links-panel">
-        <div className="rounded-2xl border border-primary/20 bg-primary/[.04] p-4">
+        <div className="rounded-lg border border-line bg-surface-raised p-4">
           <form onSubmit={add} className="grid gap-3 md:grid-cols-[minmax(0,1fr)_minmax(180px,.45fr)_auto] md:items-end">
             <Field label="Paste a link">
               <div className="relative">
@@ -104,7 +104,7 @@ export default function LinksTab() {
           <div className="mb-2 flex items-center justify-between gap-3"><span className="text-xs font-semibold text-muted-foreground">Quick start</span><button type="button" onClick={() => setShowAllPlatforms((value) => !value)} className="flex items-center gap-1 text-xs font-semibold text-primary">{showAllPlatforms ? "Show less" : "More platforms"}<ChevronDown className={`h-3.5 w-3.5 transition-transform ${showAllPlatforms ? "rotate-180" : ""}`} /></button></div>
           <div className="flex flex-wrap gap-2">
             {(showAllPlatforms ? PLATFORMS : PLATFORMS.slice(0, 8)).map((pl) => (
-              <button key={pl} type="button" aria-label={`Start a ${platformLabel(pl)} link`} data-testid={`link-preset-${pl}`} onClick={() => preset(pl)} className="flex h-9 items-center gap-2 rounded-full border border-border/80 bg-background/60 px-3 text-xs font-medium transition-colors hover:border-primary/50 hover:bg-primary/10">
+              <button key={pl} type="button" aria-label={`Start a ${platformLabel(pl)} link`} data-testid={`link-preset-${pl}`} onClick={() => preset(pl)} className="flex h-9 items-center gap-2 rounded-full border border-line bg-background px-3 text-xs font-medium transition-colors hover:border-line-strong hover:bg-surface-raised">
                 <PlatformIcon platform={pl} color={`#${BRAND[pl][0]}`} size={15} />{platformLabel(pl)}
               </button>
             ))}
@@ -120,15 +120,15 @@ export default function LinksTab() {
               onDragOver={(e) => e.preventDefault()}
               onDrop={() => dropAt(i)}
               onDragEnd={() => setDragIndex(null)}
-              className={`grid gap-3 rounded-2xl border bg-background/40 p-3 transition-opacity md:grid-cols-[44px_minmax(120px,.45fr)_minmax(180px,1fr)_130px_auto] md:items-center ${dragIndex === i ? "opacity-50 ring-2 ring-primary/40" : ""}`}
+              className={`grid gap-3 rounded-lg border bg-background p-3 transition-opacity md:grid-cols-[44px_minmax(120px,.45fr)_minmax(180px,1fr)_130px_auto] md:items-center ${dragIndex === i ? "opacity-50 ring-2 ring-line" : ""}`}
             >
-              <span className="grid h-11 w-11 place-items-center rounded-xl" style={{ color: `#${BRAND[l.platform]?.[0] || BRAND.website[0]}`, background: `#${BRAND[l.platform]?.[0] || BRAND.website[0]}16` }}><PlatformIcon platform={l.platform} color="currentColor" size={20} /></span>
+              <span className="grid h-11 w-11 place-items-center rounded-lg" style={{ color: `#${BRAND[l.platform]?.[0] || BRAND.website[0]}`, background: `#${BRAND[l.platform]?.[0] || BRAND.website[0]}16` }}><PlatformIcon platform={l.platform} color="currentColor" size={20} /></span>
               <Field label="Button text"><input className="w-full bg-transparent text-sm font-semibold outline-none" value={l.label} onChange={(e) => edit(i, "label", e.target.value)} /></Field>
               <Field label="Destination"><input className="w-full min-w-0 bg-transparent text-xs text-muted-foreground outline-none" value={l.url} onChange={(e) => { edit(i, "url", e.target.value); edit(i, "platform", detectPlatform(e.target.value)); }} /></Field>
-              <select aria-label="Platform icon" data-testid={`link-platform-${i}`} value={l.platform} onChange={(e) => edit(i, "platform", e.target.value)} className="h-10 min-w-0 rounded-xl border bg-background px-3 text-xs">
+              <select aria-label="Platform icon" data-testid={`link-platform-${i}`} value={l.platform} onChange={(e) => edit(i, "platform", e.target.value)} className="h-10 min-w-0 rounded-lg border bg-background px-3 text-xs">
                 {PLATFORMS.map((pl) => <option key={pl} value={pl}>{platformLabel(pl)}</option>)}
               </select>
-              <div className="flex justify-end gap-1"><button type="button" title="Move up" disabled={i === 0} onClick={() => move(i, -1)} className="grid h-9 w-9 place-items-center rounded-lg text-muted-foreground hover:bg-white/5 disabled:opacity-25"><ArrowUp className="h-4 w-4" /></button><button type="button" title="Move down" disabled={i === links.length - 1} onClick={() => move(i, 1)} className="grid h-9 w-9 place-items-center rounded-lg text-muted-foreground hover:bg-white/5 disabled:opacity-25"><ArrowDown className="h-4 w-4" /></button><button type="button" title="Delete link" data-testid={`link-delete-${i}`} onClick={() => setProfile("links", links.filter((x) => x.id !== l.id))} className="grid h-9 w-9 place-items-center rounded-lg text-red-400 hover:bg-red-500/10"><Trash2 className="h-4 w-4" /></button></div>
+              <div className="flex justify-end gap-1"><button type="button" title="Move up" disabled={i === 0} onClick={() => move(i, -1)} className="grid h-9 w-9 place-items-center rounded-lg text-muted-foreground hover:bg-surface-raised disabled:opacity-25"><ArrowUp className="h-4 w-4" /></button><button type="button" title="Move down" disabled={i === links.length - 1} onClick={() => move(i, 1)} className="grid h-9 w-9 place-items-center rounded-lg text-muted-foreground hover:bg-surface-raised disabled:opacity-25"><ArrowDown className="h-4 w-4" /></button><button type="button" title="Delete link" data-testid={`link-delete-${i}`} onClick={() => setProfile("links", links.filter((x) => x.id !== l.id))} className="grid h-9 w-9 place-items-center rounded-lg text-danger hover:bg-danger/10"><Trash2 className="h-4 w-4" /></button></div>
             </li>
           ))}
           {!links.length && <li className="text-sm text-muted-foreground">No links yet.</li>}
@@ -138,7 +138,7 @@ export default function LinksTab() {
         <div className="space-y-4">
           <div className="flex flex-wrap gap-6">
             {[["mode", ["list", "icons"]], ["iconColor", ["brand", "accent", "white"]]].map(([k, opts]) => (
-              <div key={k} className="flex gap-1.5">{opts.map((o) => <button key={o} data-testid={`link-style-${k}-${o}`} onClick={() => setL(k)(o)} className={`rounded-full px-3 py-1 text-xs font-medium capitalize transition-colors ${ls[k] === o ? "bg-primary text-primary-foreground" : "bg-primary/10 hover:bg-primary/20"}`}>{o}</button>)}</div>
+              <div key={k} className="flex gap-1.5">{opts.map((o) => <button key={o} data-testid={`link-style-${k}-${o}`} onClick={() => setL(k)(o)} className={`rounded-full px-3 py-1 text-xs font-medium capitalize transition-colors ${ls[k] === o ? "bg-primary text-primary-foreground" : "bg-surface-raised hover:bg-surface-raised"}`}>{o}</button>)}</div>
             ))}
           </div>
           <div className="grid gap-5 md:grid-cols-3">
@@ -148,7 +148,7 @@ export default function LinksTab() {
           </div>
           <div className="grid gap-3 md:grid-cols-2">
             <ColorRow testid="link-glow-color" label="Glow color (custom)" value={ls.glowColor || "#6cc4ff"} onChange={setL("glowColor")} />
-            <button data-testid="link-glow-brand" onClick={() => setL("glowColor")("")} className={`rounded-xl border px-3 py-2 text-xs ${!ls.glowColor ? "border-primary bg-primary/15" : "bg-background/40"}`}>Use brand colors for glow</button>
+            <button data-testid="link-glow-brand" onClick={() => setL("glowColor")("")} className={`rounded-lg border px-3 py-2 text-xs ${!ls.glowColor ? "border-primary bg-surface-raised" : "bg-background"}`}>Use brand colors for glow</button>
           </div>
         </div>
       </Panel>

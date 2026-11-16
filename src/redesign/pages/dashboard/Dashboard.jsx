@@ -1,37 +1,21 @@
-import {
-  NavLink,
-  Link,
-  Routes,
-  Route,
-  Navigate,
-  useNavigate,
-  useLocation,
-} from "react-router-dom";
-import { Suspense, useEffect, useLayoutEffect, useState } from "react";
+import { NavLink, Routes, Route, Navigate, useNavigate, useLocation } from "react-router-dom";
+import { Suspense, useEffect, useLayoutEffect, useMemo, useState } from "react";
 import {
   LayoutGrid,
-  PenTool,
+  PenLine,
   Award,
   Trophy,
   Settings as Cog,
   LogOut,
-  ExternalLink,
+  ArrowUpRight,
   ChartNoAxesCombined,
   Menu,
   ShieldCheck,
   X,
   GalleryVerticalEnd,
   Search,
-  ArrowUpRight,
-  SlidersHorizontal,
-  Palette,
-  Music,
-  Link2,
-  Captions,
-  Image,
+  Compass,
   Sparkles,
-  Check,
-  Circle,
 } from "lucide-react";
 import { useStore } from "../../lib/store";
 import { useHelpAuth } from "../../../help/context/HelpAuth.jsx";
@@ -40,28 +24,19 @@ import { Avatar } from "../../components/ProfileBits";
 import { lazyWithRetry } from "../../lib/lazyWithRetry";
 import { RouteLoading } from "../../components/RouteState";
 import { Dialog, DialogContent, DialogTitle } from "../../components/ui/dialog";
-const Overview = lazyWithRetry(
-  () => import("./Overview"),
-  "dashboard-overview",
-);
+import { EDITOR_TABS, EDITOR_SEARCH } from "./editorTabs";
+import UnsavedBar, { SaveStatus } from "./UnsavedBar";
+
+const Overview = lazyWithRetry(() => import("./Overview"), "dashboard-overview");
 const Editor = lazyWithRetry(() => import("./Editor"), "dashboard-editor");
 const Badges = lazyWithRetry(() => import("./Badges"), "dashboard-badges");
-const Leaderboard = lazyWithRetry(
-  () => import("./Leaderboard"),
-  "dashboard-leaderboard",
-);
-const Settings = lazyWithRetry(
-  () => import("./Settings"),
-  "dashboard-settings",
-);
-const VisitorAnalytics = lazyWithRetry(
-  () => import("./VisitorAnalytics"),
-  "dashboard-visitors",
-);
+const Leaderboard = lazyWithRetry(() => import("./Leaderboard"), "dashboard-leaderboard");
+const Settings = lazyWithRetry(() => import("./Settings"), "dashboard-settings");
+const VisitorAnalytics = lazyWithRetry(() => import("./VisitorAnalytics"), "dashboard-visitors");
 const Modview = lazyWithRetry(() => import("./Modview"), "dashboard-modview");
 const Presets = lazyWithRetry(() => import("./Presets"), "dashboard-profiles");
 
-const DASHBOARD_PAGES = {
+const PAGES = {
   overview: Overview,
   editor: Editor,
   profiles: Presets,
@@ -71,57 +46,28 @@ const DASHBOARD_PAGES = {
   visitors: VisitorAnalytics,
   modview: Modview,
 };
-const warm = (path) => DASHBOARD_PAGES[path]?.preload?.().catch(() => {});
+const warm = (id) => PAGES[id]?.preload?.().catch(() => {});
 
+// [id, label, icon, group, visibility]
 const NAV = [
-  ["overview", "Overview", LayoutGrid, "Workspace"],
-  ["editor", "Profile studio", PenTool, "Create"],
-  ["profiles", "Saved looks", GalleryVerticalEnd, "Create"],
-  ["badges", "Your badges", Award, "Community"],
+  ["overview", "Overview", LayoutGrid, "Main"],
+  ["visitors", "Visitors", ChartNoAxesCombined, "Main", "founder"],
+  ["editor", "Profile editor", PenLine, "Your page"],
+  ["profiles", "Saved looks", GalleryVerticalEnd, "Your page"],
+  ["badges", "Badges", Award, "Your page"],
   ["leaderboard", "Leaderboard", Trophy, "Community"],
+  ["explore", "Explore pages", Compass, "Community", "external"],
   ["settings", "Settings", Cog, "Account"],
-  ["visitors", "Visitors", ChartNoAxesCombined, "Account"],
+  ["modview", "Modview", ShieldCheck, "Account", "staff"],
 ];
-const STUDIO = [
-  ["media", "Identity & media", Image],
-  ["card", "Layout & appearance", Palette],
-  ["effects", "Effects & motion", Sparkles],
-  ["links", "Links & widgets", Link2],
-  ["audio", "Music & player", Music],
-  ["lyrics", "Synced lyrics", Captions],
-  ["entry", "Entry screen", SlidersHorizontal],
-];
-const SEARCH = [
-  ...NAV.filter(([id]) => id !== "visitors").map(([id, label, Icon]) => ({
-    label,
-    detail: "Workspace",
-    to: `/dashboard/${id}`,
-    Icon,
-  })),
-  ...STUDIO.map(([id, label, Icon]) => ({
-    label,
-    detail: "Profile studio",
-    to: `/dashboard/editor?tab=${id}`,
-    Icon,
-  })),
-  ...[
-    ["background", "Backgrounds · aurora, rain, silk, stars"],
-    ["text", "Text · name, handle, bio, glow"],
-    ["overlay", "Overlays · grain, scanlines, shine"],
-    ["cursor", "Cursor · halo, comet, ripple"],
-    ["card", "Card · material, tilt, entrance"],
-  ].map(([group, label]) => ({
-    label,
-    detail: "Effects & motion",
-    to: `/dashboard/editor?tab=effects&group=${group}`,
-    Icon: Sparkles,
-  })),
-];
-function WorkspaceSearch({ open, setOpen }) {
+const MOBILE_NAV = ['overview', 'editor', 'profiles', 'settings'];
+const TITLES = Object.fromEntries(NAV.map(([id, label]) => [id, label]));
+
+function WorkspaceSearch({ open, setOpen, items }) {
   const [query, setQuery] = useState("");
   const nav = useNavigate();
-  const results = SEARCH.filter((item) =>
-    `${item.label} ${item.detail}`.toLowerCase().includes(query.toLowerCase()),
+  const results = items.filter((item) =>
+    `${item.label} ${item.detail}`.toLowerCase().includes(query.trim().toLowerCase()),
   );
   const choose = (item) => {
     setOpen(false);
@@ -130,60 +76,61 @@ function WorkspaceSearch({ open, setOpen }) {
   };
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogContent className="workspace-search-dialog max-w-xl rounded-2xl p-4">
-        <DialogTitle className="text-sm">Find your next edit</DialogTitle>
-        <div className="flex items-center gap-3 border-b border-white/10 pb-3">
-          <Search size={18} />
+      <DialogContent className="max-w-xl gap-0 p-0 sm:p-0">
+        <DialogTitle className="sr-only">Find a setting</DialogTitle>
+        <div className="flex items-center gap-3 border-b border-line px-4">
+          <Search className="size-4 text-faint" aria-hidden="true" />
           <input
             autoFocus
-            aria-label="Search workspace"
+            aria-label="Find a setting"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === "Enter" && results[0]) choose(results[0]);
             }}
-            placeholder="Try background, music, glow…"
-            className="min-w-0 flex-1 py-2 text-sm outline-none"
+            placeholder="Find a setting: background, music, links…"
+            className="h-14 min-w-0 flex-1 bg-transparent text-base text-foreground outline-none"
           />
         </div>
-        <div className="max-h-[55vh] overflow-auto">
+        <div className="scroll-thin max-h-[60vh] overflow-auto p-2">
           {results.length ? (
             results.map((item) => (
-              <button
-                key={item.to}
-                className="ws-search-result"
-                onClick={() => choose(item)}
-              >
-                <item.Icon size={16} />
-                <span className="flex-1 text-sm">
+              <button key={item.to + item.label} className="ws-search-result" onClick={() => choose(item)}>
+                <item.Icon className="size-4 shrink-0 text-faint" aria-hidden="true" />
+                <span className="min-w-0 flex-1">
                   {item.label}
                   <small>{item.detail}</small>
                 </span>
-                <ArrowUpRight size={14} />
               </button>
             ))
           ) : (
-            <p className="p-6 text-center text-sm text-white/50">
-              No settings found. Try a different word.
-            </p>
+            <p className="p-8 text-center text-sm text-muted-foreground">Nothing matches. Try another word.</p>
           )}
         </div>
-        <p className="text-[10px] text-white/40">
-          Enter opens the first result · Escape closes
-        </p>
+        <p className="border-t border-line px-4 py-2.5 text-xs text-faint">Enter opens the first result · Esc closes</p>
       </DialogContent>
     </Dialog>
   );
 }
+
 export default function Dashboard() {
-  const { user, logout, saveState, isPreview } = useStore();
+  const { user, logout, isPreview } = useStore();
   const { staff } = useHelpAuth();
   const { pathname, search } = useLocation();
   const nav = useNavigate();
   const [open, setOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const current = pathname.split("/")[2] || "overview";
-  const currentTab = new URLSearchParams(search).get("tab") || "media";
+  const isFounder = user.role === "founder";
+  const canModerate = Boolean(staff?.active) || isFounder;
+  const items = NAV.filter(([, , , , only]) => only !== "founder" || isFounder).filter(([, , , , only]) => only !== "staff" || canModerate);
+
+  const searchItems = useMemo(() => [
+    ...items.filter(([id]) => id !== "explore").map(([id, label, Icon]) => ({ label, detail: "Dashboard", to: `/dashboard/${id}`, Icon })),
+    ...EDITOR_TABS.map(({ id, label, Icon }) => ({ label, detail: "Profile editor", to: `/dashboard/editor?tab=${id}`, Icon })),
+    ...EDITOR_SEARCH.map(([to, label, detail]) => ({ label, detail, to, Icon: Sparkles })),
+  ], [items]);
+
   useLayoutEffect(() => {
     window.scrollTo({ top: 0, left: 0, behavior: "instant" });
     setOpen(false);
@@ -207,163 +154,113 @@ export default function Dashboard() {
     window.addEventListener("keydown", listener);
     return () => window.removeEventListener("keydown", listener);
   }, []);
+
   const out = () => {
     logout();
     nav("/");
   };
+
   return (
     <div className="workspace">
       {open && (
         <button
-          aria-label="Close dashboard menu"
-          className="fixed inset-0 z-50 bg-black/70 md:hidden"
+          aria-label="Close menu"
+          className="fixed inset-0 z-40 bg-background/80 lg:hidden"
           onClick={() => setOpen(false)}
         />
       )}
-      <aside
-        className="workspace-sidebar"
-        data-open={open}
-        data-testid="dashboard-sidebar"
-      >
-        <NavLink to="/" className="workspace-brand" data-testid="sidebar-logo">
-          <Logo />
-        </NavLink>
-        <nav className="flex-1 overflow-y-auto scroll-thin">
-          {NAV.filter(
-            ([id]) => id !== "visitors" || user.role === "founder",
-          ).map(([id, label, Icon, group], i, rows) => (
+      <aside className="ws-rail" data-open={open} data-testid="dashboard-sidebar">
+        <div className="ws-rail-brand">
+          <NavLink to="/" data-testid="sidebar-logo" aria-label="user.pet home">
+            <Logo />
+          </NavLink>
+        </div>
+        <nav className="ws-rail-nav" aria-label="Dashboard">
+          {items.map(([id, label, Icon, group], i, rows) => (
             <div key={id}>
-              {(i === 0 || rows[i - 1][3] !== group) && (
-                <p className="workspace-nav-group ws-label">{group}</p>
-              )}
-              <NavLink
-                to={`/dashboard/${id}`}
-                onMouseEnter={() => warm(id)}
-                onFocus={() => warm(id)}
-                data-testid={`sidebar-${id}`}
-                className={({ isActive }) =>
-                  `workspace-nav-item ${isActive ? "active" : ""}`
-                }
-              >
-                <Icon />
-                {label}
-              </NavLink>
-              {id === "editor" && current === "editor" && (
-                <div className="workspace-subnav">
-                  {STUDIO.map(([tab, title]) => (
-                    <Link
-                      key={tab}
-                      to={`/dashboard/editor?tab=${tab}`}
-                      className={`workspace-nav-item ${currentTab === tab ? "active" : ""}`}
-                    >
-                      {title}
-                    </Link>
-                  ))}
-                </div>
+              {(i === 0 || rows[i - 1][3] !== group) && <p className="ws-rail-group">{group}</p>}
+              {id === "explore" ? (
+                <NavLink to="/explore" className="ws-rail-item">
+                  <Icon aria-hidden="true" />
+                  {label}
+                  <ArrowUpRight className="ml-auto text-faint" aria-hidden="true" />
+                </NavLink>
+              ) : (
+                <NavLink
+                  to={`/dashboard/${id}`}
+                  onMouseEnter={() => warm(id)}
+                  onFocus={() => warm(id)}
+                  data-testid={`sidebar-${id}`}
+                  className={({ isActive }) => `ws-rail-item ${isActive ? "active" : ""}`}
+                >
+                  <Icon aria-hidden="true" />
+                  {label}
+                </NavLink>
               )}
             </div>
           ))}
-          {(staff?.active || user.role === "founder") && (
-            <NavLink
-              to="/dashboard/modview"
-              data-testid="sidebar-modview"
-              className={({ isActive }) =>
-                `workspace-nav-item ${isActive ? "active" : ""}`
-              }
-            >
-              <ShieldCheck />
-              Modview
-            </NavLink>
-          )}
         </nav>
-        <div className="workspace-account">
-          <NavLink
-            to={`/${user.username}`}
-            className="workspace-nav-item mb-3"
+        <div className="ws-rail-foot">
+          <a
+            href={`/${user.username}`}
+            target="_blank"
+            rel="noreferrer"
+            className="ws-rail-item"
             data-testid="sidebar-view-page"
           >
-            <ExternalLink />
-            View my page
-            <ArrowUpRight className="ml-auto" />
-          </NavLink>
-          <div
-            className="workspace-account-card"
-            data-testid="sidebar-profile-box"
-          >
-            <Avatar
-              media={user.profile.media.avatar}
-              name={user.username}
-              size={32}
-            />
+            <span className="min-w-0 flex-1 truncate font-mono text-xs">user.pet/{user.username}</span>
+            <ArrowUpRight className="text-faint" aria-hidden="true" />
+          </a>
+          <div className="ws-account" data-testid="sidebar-profile-box">
+            <Avatar media={user.profile.media.avatar} name={user.username} size={32} />
             <div className="min-w-0 flex-1">
-              <p className="truncate text-xs font-semibold">
-                {user.profile.displayName || user.username}
-              </p>
-              <p className="mt-1 truncate text-[10px] text-white/40">
-                @{user.username}
-              </p>
+              <p className="truncate text-sm text-foreground">{user.profile.displayName || user.username}</p>
+              <p className="truncate font-mono text-xs text-faint">@{user.username}</p>
             </div>
             <button
               onClick={out}
               aria-label="Log out"
               data-testid="sidebar-logout"
-              className="text-white/40 hover:text-white"
+              className="grid size-8 place-items-center rounded-md text-faint hover:bg-surface-raised hover:text-foreground"
             >
-              <LogOut size={15} />
+              <LogOut className="size-4" aria-hidden="true" />
             </button>
           </div>
         </div>
       </aside>
-      <header className="workspace-topbar">
+
+      <header className="ws-topbar">
         <button
-          className="ws-mobile-toggle"
+          className="grid size-9 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-surface-raised lg:hidden"
           onClick={() => setOpen((v) => !v)}
-          aria-label="Open dashboard menu"
+          aria-label={open ? "Close menu" : "Open menu"}
           aria-expanded={open}
         >
-          {open ? <X size={20} /> : <Menu size={20} />}
+          {open ? <X className="size-5" /> : <Menu className="size-5" />}
         </button>
-        <div className="workspace-breadcrumb ws-label">
-          <span className="hidden sm:inline">Workspace</span>
-          <span className="hidden text-white/20 sm:inline">/</span>
-          <span className="text-white/80">
-            {NAV.find(([id]) => id === current)?.[1] || current}
-          </span>
-        </div>
-        <button
-          className="workspace-search"
-          onClick={() => setSearchOpen(true)}
-        >
-          <Search size={14} />
-          <span>Find a setting</span>
-          <kbd>⌘ K</kbd>
+        <p className="truncate text-sm text-foreground">{TITLES[current] || "Dashboard"}</p>
+        <button className="ws-search" onClick={() => setSearchOpen(true)} data-testid="workspace-search">
+          <Search className="size-4 shrink-0" aria-hidden="true" />
+          <span className="hidden sm:inline">Find a setting</span>
+          <kbd>Ctrl K</kbd>
         </button>
-        <span className="hidden items-center gap-1.5 text-[10px] text-white/40 lg:flex">
-          {saveState === "error" ? (
-            <Circle size={6} className="text-red-400" />
-          ) : (
-            <Check size={12} className="text-emerald-300/70" />
-          )}
-          {saveState === "saving"
-            ? "Saving…"
-            : saveState === "error"
-              ? "Save failed"
-              : "All changes saved"}
-        </span>
-        <NavLink
-          to={`/${user.username}`}
-          className="ws-button ws-button-primary"
+        <SaveStatus />
+        <a
+          href={`/${user.username}`}
+          target="_blank"
+          rel="noreferrer"
+          className="hidden h-9 shrink-0 items-center gap-2 rounded-md border border-line-strong px-3 text-sm text-foreground hover:bg-surface-raised sm:inline-flex"
         >
-          View profile
-          <ArrowUpRight />
-        </NavLink>
+          View page
+          <ArrowUpRight className="size-4" aria-hidden="true" />
+        </a>
       </header>
+
       {isPreview && (
         <div className="ws-preview-banner">
-          <Sparkles size={12} />
-          Design preview · Try every effect. Changes stay in this browser.
+          Design preview. Changes stay in this browser.
           <button
-            className="ml-2 underline underline-offset-2"
+            className="underline underline-offset-2 hover:text-foreground"
             onClick={() => {
               localStorage.removeItem("upet-workspace-preview-v1");
               window.location.reload();
@@ -373,48 +270,40 @@ export default function Dashboard() {
           </button>
         </div>
       )}
-      <main className="workspace-content">
+
+      <main className="ws-content">
         <Suspense fallback={<RouteLoading label="Opening this section…" />}>
           <Routes>
             <Route index element={<Navigate to="overview" replace />} />
             <Route path="overview" element={<Overview />} />
             <Route path="editor" element={<Editor />} />
-            <Route
-              path="shop"
-              element={<Navigate to="/dashboard/editor" replace />}
-            />
-            <Route
-              path="premium"
-              element={<Navigate to="/dashboard/editor" replace />}
-            />
-            <Route
-              path="notifications/*"
-              element={<Navigate to="/dashboard/overview" replace />}
-            />
+            <Route path="shop" element={<Navigate to="/dashboard/editor" replace />} />
+            <Route path="premium" element={<Navigate to="/dashboard/editor" replace />} />
+            <Route path="notifications/*" element={<Navigate to="/dashboard/overview" replace />} />
             <Route path="profiles" element={<Presets />} />
             <Route path="badges" element={<Badges />} />
             <Route path="leaderboard" element={<Leaderboard />} />
             <Route path="settings" element={<Settings />} />
-            <Route path="visitors" element={<VisitorAnalytics />} />
+            <Route path="visitors" element={isFounder ? <VisitorAnalytics /> : <Navigate to="/dashboard/overview" replace />} />
             <Route path="modview/*" element={<Modview />} />
           </Routes>
-        </Suspense>{" "}
+        </Suspense>
       </main>
-      <nav className="workspace-bottomnav">
-        {NAV.filter(([id]) =>
-          ["overview", "editor", "profiles", "settings"].includes(id),
-        ).map(([id, label, Icon]) => (
-          <NavLink
-            key={id}
-            to={`/dashboard/${id}`}
-            className={({ isActive }) => (isActive ? "active" : "")}
-          >
-            <Icon />
-            {id === "editor" ? "Studio" : id === "profiles" ? "Looks" : label}
-          </NavLink>
-        ))}
+
+      <UnsavedBar />
+
+      <nav className="ws-bottomnav" aria-label="Dashboard shortcuts">
+        {MOBILE_NAV.map((id) => {
+          const [, label, Icon] = NAV.find(([key]) => key === id);
+          return (
+            <NavLink key={id} to={`/dashboard/${id}`} className={({ isActive }) => (isActive ? "active" : "")}>
+              <Icon aria-hidden="true" />
+              {id === "editor" ? "Editor" : id === "profiles" ? "Looks" : label}
+            </NavLink>
+          );
+        })}
       </nav>
-      <WorkspaceSearch open={searchOpen} setOpen={setSearchOpen} />
+      <WorkspaceSearch open={searchOpen} setOpen={setSearchOpen} items={searchItems} />
     </div>
   );
 }

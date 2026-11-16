@@ -46,14 +46,14 @@ export const DiscordWidget = ({ cfg }) => {
           <span className="absolute inset-0 overflow-hidden rounded-full">{cfg.avatar ? <img src={cfg.avatar} alt={`${name}'s Discord avatar`} className="h-full w-full object-cover" /> : <img src={iconUrl("discord", "ffffff")} alt="" className="m-auto mt-4 h-7 w-7" />}</span>
           {cfg.decoration && <img src={cfg.decoration} alt="Discord avatar decoration" className="pointer-events-none absolute -inset-[13%] h-[126%] w-[126%] max-w-none object-contain" />}
         </div>
-        <div className="mt-2 min-w-0"><div className="flex min-w-0 items-center gap-2"><div className="min-w-0 truncate font-display text-lg font-bold">{name}</div>{cfg.guildTag && <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-white/10 px-1.5 py-0.5 text-[10px] font-semibold" title="Discord primary guild tag">{cfg.guildBadge && <img src={cfg.guildBadge} alt="" className="h-3.5 w-3.5" />}{cfg.guildTag}</span>}</div><div className="truncate text-sm text-white/60">{handle ? `@${handle}` : "Discord account connected"}</div></div>
+        <div className="mt-2 min-w-0"><div className="flex min-w-0 items-center gap-2"><div className="min-w-0 truncate profile-display text-[1.125rem]/[1.75rem] font-bold">{name}</div>{cfg.guildTag && <span className="inline-flex shrink-0 items-center gap-1 rounded-[14px] bg-white/10 px-1.5 py-0.5 text-[10px] font-semibold" title="Discord primary guild tag">{cfg.guildBadge && <img src={cfg.guildBadge} alt="" className="h-3.5 w-3.5" />}{cfg.guildTag}</span>}</div><div className="truncate text-[0.875rem]/[1.25rem] text-white/60">{handle ? `@${handle}` : "Discord account connected"}</div></div>
         {badges.length > 0 && <div className="mt-3 flex flex-wrap gap-1.5" aria-label="Discord public badges">{badges.map((badge) => <span key={badge} className="rounded-full border border-white/10 bg-white/[.07] px-2 py-0.5 text-[10px] font-medium text-white/75">{badge}</span>)}</div>}
         <div className="mt-4 flex min-w-0 flex-wrap items-center gap-2">
-          {userId ? <a href={`https://discord.com/users/${userId}`} target="_blank" rel="noopener noreferrer" aria-label={`Open ${handle || name}'s Discord profile to add them as a friend`} className="inline-flex min-h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl px-3 py-2 text-sm font-bold transition hover:brightness-110" style={{ background: cfg.accent || "#5865f2" }}><UserPlus className="h-4 w-4 shrink-0" />Add Friend</a> : <span className="flex-1 text-xs text-white/55">Reconnect Discord to open this profile.</span>}
-          {handle && <button type="button" onClick={() => copy(handle, "Username")} aria-label="Copy Discord username" title="Copy username" className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-white/15 bg-white/[.07] transition hover:bg-white/15"><Copy className="h-4 w-4" /></button>}
-          {userId && <button type="button" onClick={() => copy(userId, "User ID")} aria-label="Copy Discord user ID" title="Copy user ID" className="inline-flex h-10 shrink-0 items-center gap-1 rounded-xl border border-white/15 bg-white/[.07] px-2.5 text-[11px] font-semibold transition hover:bg-white/15">ID <Copy className="h-3.5 w-3.5" /></button>}
+          {userId ? <a href={`https://discord.com/users/${userId}`} target="_blank" rel="noopener noreferrer" aria-label={`Open ${handle || name}'s Discord profile to add them as a friend`} className="inline-flex min-h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-[0.75rem] px-3 py-2 text-[0.875rem]/[1.25rem] font-bold transition hover:brightness-110" style={{ background: cfg.accent || "#5865f2" }}><UserPlus className="h-4 w-4 shrink-0" />Add Friend</a> : <span className="flex-1 text-[0.75rem]/[1rem] text-white/55">Reconnect Discord to open this profile.</span>}
+          {handle && <button type="button" onClick={() => copy(handle, "Username")} aria-label="Copy Discord username" title="Copy username" className="grid h-10 w-10 shrink-0 place-items-center rounded-[0.75rem] border border-white/15 bg-white/[.07] transition hover:bg-white/15"><Copy className="h-4 w-4" /></button>}
+          {userId && <button type="button" onClick={() => copy(userId, "User ID")} aria-label="Copy Discord user ID" title="Copy user ID" className="inline-flex h-10 shrink-0 items-center gap-1 rounded-[0.75rem] border border-white/15 bg-white/[.07] px-2.5 text-[11px] font-semibold transition hover:bg-white/15">ID <Copy className="h-3.5 w-3.5" /></button>}
         </div>
-        {copyStatus && <p role="status" className="mt-2 text-xs leading-relaxed text-white/65">{copyStatus}</p>}
+        {copyStatus && <p role="status" className="mt-2 text-[0.75rem]/[1rem] leading-relaxed text-white/65">{copyStatus}</p>}
       </div>
     </div>
   );
@@ -69,10 +69,10 @@ export const TikTokWidget = ({ cfg }) => {
       <div className="flex items-center gap-3 p-3">
         <div className="grid h-11 w-11 place-items-center rounded-full bg-black"><img src={iconUrl("tiktok", "ffffff")} alt="" className="h-5 w-5" style={{ filter: `drop-shadow(1px 1px 0 #fe2c55) drop-shadow(-1px -1px 0 ${cfg.accent})` }} /></div>
         <div className="min-w-0 flex-1">
-          <div className="truncate text-sm font-semibold text-white">@{handle || "username"}</div>
-          <div className="text-xs text-white/60">TikTok</div>
+          <div className="truncate text-[0.875rem]/[1.25rem] font-semibold text-white">@{handle || "username"}</div>
+          <div className="text-[0.75rem]/[1rem] text-white/60">TikTok</div>
         </div>
-        <a href={`https://www.tiktok.com/@${handle}`} target="_blank" rel="noreferrer" className="rounded-full px-3 py-1 text-xs font-semibold text-black" style={{ background: cfg.accent }}>Follow</a>
+        <a href={`https://www.tiktok.com/@${handle}`} target="_blank" rel="noreferrer" className="rounded-full px-3 py-1 text-[0.75rem]/[1rem] font-semibold text-black" style={{ background: cfg.accent }}>Follow</a>
       </div>
       {vid && <iframe title="tiktok" src={`https://www.tiktok.com/embed/v2/${vid}`} className="h-[360px] w-full border-0 sm:h-[480px]" allow="encrypted-media" />}
     </div>

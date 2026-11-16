@@ -15,6 +15,7 @@ import {
 import { auth, firebaseConfigured, persistAuthLocally } from '../../shared/firebase.js';
 import { firestore } from '../../shared/firebase.js';
 import { deleteDoc, doc, onSnapshot } from 'firebase/firestore';
+import { changedPaths } from './profileDiff.js';
 import { isFirebaseFounder as isApprovedFounder } from '../../shared/firebaseClaims.js';
 import { getSiteAccess } from './siteAccess.js';
 import { claimUsername as claimFirebaseUsername, getAccountForUser, isUsernameAvailable } from '../../data/accountStore.js';
@@ -196,12 +197,19 @@ export function StoreProvider({ children }) {
   const [directory, setDirectory] = useState(() => (initialLocalUser ? [{ ...initialLocalUser, profile: initialLocalUser.profile }] : []));
   const [ready, setReady] = useState(() => Boolean(initialLocalUser));
   const [needsClaim, setNeedsClaim] = useState(false);
-  // Reset the previous light preference once; the new key keeps future choices.
-  const [theme, setTheme] = useState(() => localStorage.getItem('upet_theme_v2') === 'light' ? 'light' : 'dark');
+  // The site is dark-only for now; a light palette would be one more token block.
+  const theme = 'dark';
   const [storageError, setStorageError] = useState(false);
   const [saveState, setSaveState] = useState('saved');
   const dirty = useRef(false);
   const editVersion = useRef(0);
+  // Edits are held as a draft until the owner presses Save (one combined write).
+  const [baseline, setBaseline] = useState(null);
+  const baselineRef = useRef(null);
+  baselineRef.current = baseline;
+  const commitRequested = useRef(false);
+  const lastSaveAt = useRef(0);
+  const [commitTick, setCommitTick] = useState(0);
   const saveTimer = useRef(null);
   const profileSaveQueue = useRef(Promise.resolve());
   const registeringRef = useRef(false);
@@ -419,12 +427,28 @@ export function StoreProvider({ children }) {
     }, () => {});
   }, [firebaseUser?.uid, firebaseUser?.email, firebaseUser?.isLocalDev, siteRole]);
   useEffect(() => {
-    document.documentElement.classList.toggle('dark', theme === 'dark');
-    localStorage.setItem('upet_theme_v2', theme);
-  }, [theme]);
+    document.documentElement.classList.add('dark');
+  }, []);
+
+  // Whatever is on screen while nothing is pending is the saved profile.
+  useEffect(() => {
+    if (!user?.profile) { setBaseline(null); return; }
+    if (!dirty.current) setBaseline(user.profile);
+  }, [user?.profile]);
+
+  const unsavedChanges = useMemo(() => (
+    user?.profile && baseline && dirty.current ? changedPaths(baseline, user.profile) : []
+  ), [baseline, user?.profile]);
 
   useEffect(() => {
-    if (!dirty.current || !firebaseUser || !user?.username) return undefined;
+    if (!unsavedChanges.length) return undefined;
+    const warn = (event) => { event.preventDefault(); event.returnValue = ''; };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [unsavedChanges.length]);
+
+  useEffect(() => {
+    if (!dirty.current || !commitRequested.current || !firebaseUser || !user?.username) return undefined;
     clearTimeout(saveTimer.current);
     setSaveState('saving');
     saveTimer.current = setTimeout(async () => {
@@ -435,17 +459,20 @@ export function StoreProvider({ children }) {
           window.localStorage.setItem(`${LOCAL_DEV_PROFILE_KEY}_${user.username}`, JSON.stringify(nextProfile));
           window.localStorage.setItem(LOCAL_DEV_PROFILE_KEY, JSON.stringify(nextProfile));
           window.dispatchEvent(new Event('upet-local-profile-saved'));
+          commitRequested.current = false;
+          setBaseline(nextProfile);
           if (savingVersion === editVersion.current) {
             dirty.current = false;
             setSaveState('saved');
-          }
+          } else setSaveState('saved');
           setStorageError(false);
           setDirectory((rows) => rows.map((row) => row.username === user.username ? {
             ...row,
             profile: { ...nextProfile, views: Math.max(Number(nextProfile.views) || 0, Number(row.profile?.views) || 0) },
           } : row));
         } catch (error) {
-          if (savingVersion === editVersion.current) setSaveState('error');
+          commitRequested.current = false;
+          setSaveState('error');
           setStorageError(error?.message || 'Your local profile changes could not be saved.');
         }
         return;
@@ -456,6 +483,9 @@ export function StoreProvider({ children }) {
         profileSaveQueue.current = pending;
         const saved = await pending;
         const isLatest = savingVersion === editVersion.current;
+        commitRequested.current = false;
+        setBaseline(saved);
+        if (!isLatest) setSaveState('saved');
         if (isLatest) {
           dirty.current = false;
           setSaveState('saved');
@@ -474,20 +504,49 @@ export function StoreProvider({ children }) {
             const nextProfile = clone(currentUserRef.current.profile);
             window.localStorage.setItem(`${LOCAL_DEV_PROFILE_KEY}_${user.username}`, JSON.stringify(nextProfile));
             window.localStorage.setItem(LOCAL_DEV_PROFILE_KEY, JSON.stringify(nextProfile));
-            if (savingVersion === editVersion.current) {
-              dirty.current = false;
-              setSaveState('saved');
-            }
+            commitRequested.current = false;
+            setBaseline(nextProfile);
+            if (savingVersion === editVersion.current) dirty.current = false;
+            setSaveState('saved');
             setStorageError(false);
             return;
           } catch {}
         }
-        if (savingVersion === editVersion.current) setSaveState('error');
+        commitRequested.current = false;
+        setSaveState('error');
         setStorageError(error?.message || 'Your changes could not be saved.');
+      } finally {
+        lastSaveAt.current = Date.now();
       }
-    }, RATE_LIMITS.profileSaveDelayMs);
+    }, Math.max(0, lastSaveAt.current + RATE_LIMITS.profileSaveDelayMs - Date.now()));
     return () => clearTimeout(saveTimer.current);
-  }, [firebaseUser, user]);
+  }, [firebaseUser, user, commitTick]);
+
+  // Save: publish the draft in one write. Unchanged drafts are not written.
+  const saveChanges = useCallback(() => {
+    const current = currentUserRef.current;
+    if (!dirty.current || !current) return;
+    if (baselineRef.current && !changedPaths(baselineRef.current, current.profile).length) {
+      dirty.current = false;
+      setBaseline(current.profile);
+      return;
+    }
+    commitRequested.current = true;
+    setCommitTick((tick) => tick + 1);
+  }, []);
+
+  // Revert: drop the draft and show the last saved profile again.
+  const revertChanges = useCallback(() => {
+    const saved = baselineRef.current;
+    if (!saved || saveState === 'saving') return;
+    clearTimeout(saveTimer.current);
+    dirty.current = false;
+    commitRequested.current = false;
+    editVersion.current += 1;
+    setUserState((current) => current ? { ...current, profile: clone(saved), connections: saved.integrations || {} } : current);
+    setSaveState('saved');
+    setStorageError(false);
+  }, [saveState]);
 
   useEffect(() => {
     if (!firebaseUser?.uid || firebaseUser?.isLocalDev || !user?.username || !firestore) return undefined;
@@ -764,6 +823,8 @@ export function StoreProvider({ children }) {
       editVersion.current += 1;
       return { ...current, role: 'founder', profile: nextProfile };
     });
+    commitRequested.current = true;
+    setCommitTick((tick) => tick + 1);
     return { ok: true };
   }, []);
 
@@ -819,7 +880,8 @@ export function StoreProvider({ children }) {
   const session = useMemo(() => ({ current: user?.username || null, accounts: user ? [user.username] : [] }), [user]);
   const value = {
     db, user, session, theme, ready, needsClaim, saveState, storageError,
-    toggleTheme: () => setTheme((current) => current === 'dark' ? 'light' : 'dark'),
+    unsavedChanges, saveChanges, revertChanges,
+    toggleTheme: () => {},
     login,
     loginWithGoogle,
     register,

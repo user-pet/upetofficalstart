@@ -1,5 +1,4 @@
 import HomeIntro from "./components/HomeIntro";
-import "@/App.css";
 import { Suspense, lazy, useEffect, useLayoutEffect, useState } from "react";
 import { BrowserRouter, Routes, Route, useLocation, Navigate, useParams } from "react-router-dom";
 import { Toaster } from "sonner";

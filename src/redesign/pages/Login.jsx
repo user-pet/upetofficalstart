@@ -52,21 +52,21 @@ export default function Login() {
 
   return (
     <section className="flex min-h-[70vh] items-center justify-center px-6">
-      <motion.div initial={{ opacity: 0, y: 30, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.5 }} className="glass w-full max-w-sm rounded-[1.75rem] p-7 shadow-[0_30px_80px_-30px_hsl(var(--primary)/.6)]" data-testid="login-box">
-        <span className="grid h-10 w-10 place-items-center rounded-xl bg-primary/15 text-primary"><LockKeyhole className="h-5 w-5" /></span>
-        <h1 className="mt-5 font-display text-2xl font-black">{creating ? 'Create your personal account' : 'Account login'}</h1>
+      <motion.div initial={{ opacity: 0, y: 30, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.5 }} className="panel w-full max-w-sm rounded-lg p-7 " data-testid="login-box">
+        <span className="grid h-10 w-10 place-items-center rounded-lg bg-surface-raised text-primary"><LockKeyhole className="h-5 w-5" /></span>
+        <h1 className="mt-5 font-serif text-2xl font-semibold">{creating ? 'Create your personal account' : 'Account login'}</h1>
         <p className="mt-1 text-sm text-muted-foreground">{creating ? 'Create a personal account with the email a founder invited.' : 'Sign in with your personal Upet account.'}</p>
         <form onSubmit={submit} className="mt-6 space-y-3">
           <input data-testid="login-email-input" type="email" className={inputCls} placeholder="Email" value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="email" required />
           <input data-testid="login-password-input" type="password" className={inputCls} placeholder="Password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="current-password" required />
-          <button data-testid="login-submit-button" disabled={busy} className={`${btnCls} w-full rounded-xl`}>
+          <button data-testid="login-submit-button" disabled={busy} className={`${btnCls} w-full rounded-lg`}>
             {busy && <Loader2 className="h-4 w-4 animate-spin" />}{creating ? 'Create account' : 'Log in'}
           </button>
         </form>
-        {!creating && <button type="button" data-testid="google-login-button" disabled={busy} onClick={googleLogin} className={`${btnCls} mt-3 w-full rounded-xl border border-border bg-background/60`}><span aria-hidden="true" className="mr-2 font-bold text-primary">G</span>Continue with Google</button>}
+        {!creating && <button type="button" data-testid="google-login-button" disabled={busy} onClick={googleLogin} className={`${btnCls} mt-3 w-full rounded-lg border border-border bg-background`}><span aria-hidden="true" className="mr-2 font-bold text-primary">G</span>Continue with Google</button>}
         {domainHint && !creating && (
-          <div className="mt-3 rounded-xl border border-amber-500/35 bg-amber-500/10 p-3 text-xs leading-relaxed text-amber-200">
-            <strong>Why Google closed the popup:</strong> Firebase project <code className="rounded bg-black/30 px-1 py-0.5">upet-c480b</code> does not have <code className="rounded bg-black/30 px-1 py-0.5">localhost</code> in <strong>Firebase Console → Authentication → Settings → Authorized domains</strong>. Add <code className="rounded bg-black/30 px-1 py-0.5">localhost</code> there for Google popups, or sign in above with your Email &amp; Password.
+          <div className="mt-3 rounded-lg border border-warning/40 bg-warning/10 p-3 text-xs leading-relaxed text-warning">
+            <strong>Why Google closed the popup:</strong> Firebase project <code className="rounded bg-surface-sunken px-1 py-0.5">upet-c480b</code> does not have <code className="rounded bg-surface-sunken px-1 py-0.5">localhost</code> in <strong>Firebase Console → Authentication → Settings → Authorized domains</strong>. Add <code className="rounded bg-surface-sunken px-1 py-0.5">localhost</code> there for Google popups, or sign in above with your Email &amp; Password.
           </div>
         )}
         <button type="button" onClick={forgot} className="mt-4 w-full text-center text-xs text-muted-foreground transition-colors hover:text-foreground">Forgot password?</button>

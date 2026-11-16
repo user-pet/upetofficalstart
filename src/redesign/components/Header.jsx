@@ -42,7 +42,7 @@ const AccountMenu = () => {
 export const Header = () => {
   const { user } = useStore();
   return (
-    <header className="sticky top-0 z-40 border-b border-line bg-background" data-testid="site-header">
+    <header className="glass-bar sticky top-0 z-40 border-b border-line" data-testid="site-header">
       <div className="page flex h-header items-center gap-6">
         <Link to="/" data-testid="header-logo" aria-label="user.pet home"><Logo /></Link>
         <nav className="hidden flex-1 items-center gap-1 md:flex" aria-label="Main">

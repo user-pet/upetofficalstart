@@ -12,7 +12,6 @@ import {
   setDoc,
 } from 'firebase/firestore';
 import { firestore } from '../../shared/firebase.js';
-import { domeProfilePreset } from '../../shared/profileDefaults.js';
 import { redesignFromDocument, documentFromRedesign, sanitizeRedesignProfile } from './profileModel.js';
 import { applyProfileGrants } from './profileGrants.js';
 
@@ -26,9 +25,9 @@ const joinedMs = (value) => (typeof value?.toMillis === 'function' ? value.toMil
 const withJoined = (profile, createdAt) => (profile ? { ...profile, joinedAt: joinedMs(createdAt) } : profile);
 
 const publicProfileFromSnapshot = (snapshot, username, grants = []) => {
-  if (!snapshot?.exists()) return username === 'dome' ? applyProfileGrants(redesignFromDocument(domeProfilePreset, username), grants) : null;
+  if (!snapshot?.exists()) return null;
   const data = snapshot.data();
-  if (data.status === 'draft' && !data.published) return username === 'dome' ? applyProfileGrants(redesignFromDocument(domeProfilePreset, username), grants) : null;
+  if (data.status === 'draft' && !data.published) return null;
   return withJoined(applyProfileGrants(redesignFromDocument(data.published || data, username), grants), data.createdAt);
 };
 
@@ -72,15 +71,14 @@ export async function getPublicRedesign(username) {
   if (!username) return null;
   const localProfile = readLocalDevPublicProfile(username);
   if (localProfile) return localProfile;
-  if (!firestore) return username === 'dome' ? redesignFromDocument(domeProfilePreset, username) : null;
+  if (!firestore) return null;
   try {
     const [snapshot, grantsSnapshot] = await Promise.all([getDoc(profileRef(username)), getDoc(doc(firestore, 'profileBadgeGrants', username))]);
-    if (!snapshot.exists()) return username === 'dome' ? redesignFromDocument(domeProfilePreset, username) : null;
+    if (!snapshot.exists()) return null;
     const data = snapshot.data();
-    if (data.status === 'draft' && !data.published) return username === 'dome' ? redesignFromDocument(domeProfilePreset, username) : null;
+    if (data.status === 'draft' && !data.published) return null;
     return applyProfileGrants(redesignFromDocument(data.published || data, username), grantsSnapshot.data()?.badges);
   } catch (error) {
-    if (username === 'dome') return redesignFromDocument(domeProfilePreset, username);
     throw error;
   }
 }
@@ -101,7 +99,7 @@ export function subscribePublicRedesign(username, onChange, onError = () => {}) 
     };
   }
   if (!username || !firestore) {
-    onChange(username === 'dome' ? redesignFromDocument(domeProfilePreset, username) : null);
+    onChange(null);
     return () => {};
   }
   let profileSnapshot;
@@ -111,13 +109,7 @@ export function subscribePublicRedesign(username, onChange, onError = () => {}) 
   const emit = () => {
     if (profileReady && grantsReady) onChange(publicProfileFromSnapshot(profileSnapshot, username, grants));
   };
-  const handleError = (err) => {
-    if (username === 'dome') {
-      onChange(redesignFromDocument(domeProfilePreset, username));
-      return;
-    }
-    onError(err);
-  };
+  const handleError = (err) => onError(err);
   const stopProfile = onSnapshot(profileRef(username), (snapshot) => {
     profileSnapshot = snapshot;
     profileReady = true;
@@ -235,10 +227,7 @@ export async function saveRedesignProfile(user, username, profile, { publish = t
 }
 
 export async function listDirectoryProfiles() {
-  const fallbackList = () => {
-    const dome = redesignFromDocument(domeProfilePreset, 'dome');
-    return [{ username: 'dome', role: 'founder', banned: false, profile: dome }];
-  };
+  const fallbackList = () => [];
   if (!firestore) return fallbackList();
   try {
     const snapshot = await getDocs(query(collection(firestore, 'directoryProfiles'), orderBy('updatedAt', 'desc'), limit(60)));

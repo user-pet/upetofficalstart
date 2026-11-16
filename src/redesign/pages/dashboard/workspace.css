@@ -1,12 +1,12 @@
 /* Dashboard shell. Dark-only, flat, built from tokens. */
 @layer components {
   .workspace {
-    @apply min-h-screen bg-background font-sans text-foreground;
+    @apply min-h-screen font-sans text-foreground;
   }
 
   /* ── Left rail ───────────────────────────────────────────── */
   .ws-rail {
-    @apply fixed inset-y-0 left-0 z-40 hidden w-rail flex-col border-r border-line bg-background lg:flex;
+    @apply glass-bar fixed inset-y-0 left-0 z-40 hidden w-rail flex-col border-r border-line lg:flex;
   }
   .ws-rail[data-open="true"] {
     @apply z-50 flex;
@@ -40,7 +40,7 @@
 
   /* ── Top bar ─────────────────────────────────────────────── */
   .ws-topbar {
-    @apply sticky top-0 z-30 flex h-header items-center gap-3 border-b border-line bg-background px-4 lg:ml-rail lg:px-8;
+    @apply glass-bar sticky top-0 z-30 flex h-header items-center gap-3 border-b border-line px-4 lg:ml-rail lg:px-8;
   }
   .ws-search {
     @apply ml-auto flex h-9 min-w-0 items-center gap-2 rounded-md border border-line px-3 text-sm text-faint hover:border-line-strong hover:text-muted-foreground sm:w-64;
@@ -65,7 +65,7 @@
 
   /* ── Mobile bottom nav ───────────────────────────────────── */
   .ws-bottomnav {
-    @apply fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t border-line bg-background px-2 pt-1 lg:hidden;
+    @apply glass-bar fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t border-line px-2 pt-1 lg:hidden;
     padding-bottom: max(0.25rem, env(safe-area-inset-bottom));
   }
   .ws-bottomnav a {
@@ -80,7 +80,7 @@
 
   /* ── Sections (Controls Panel) ───────────────────────────── */
   .ws-section {
-    @apply rounded-lg border border-line bg-surface p-5 sm:p-6;
+    @apply glass rounded-lg p-5 sm:p-6;
   }
   .ws-section-number {
     @apply hidden;
@@ -90,7 +90,7 @@
     counter-reset: ws-section;
   }
   .editor-sections .ws-section {
-    @apply rounded-none border-0 border-t border-line bg-transparent px-0 pb-10 pt-8 sm:px-0;
+    @apply rounded-none border-0 border-t border-line bg-transparent px-0 pb-10 pt-8 shadow-none backdrop-blur-none sm:px-0;
     counter-increment: ws-section;
   }
   .editor-sections .ws-section:first-child {
@@ -129,7 +129,7 @@
 
   /* ── Unsaved changes bar ─────────────────────────────────── */
   .ws-unsaved {
-    @apply fixed inset-x-3 z-50 mx-auto flex max-w-xl items-center gap-3 rounded-lg border border-line-strong bg-surface-raised p-2 pl-4 shadow-2xl lg:left-rail;
+    @apply glass fixed inset-x-3 z-50 mx-auto flex max-w-xl items-center gap-3 rounded-lg border-line-strong p-2 pl-4 shadow-2xl lg:left-rail;
     bottom: calc(4.75rem + env(safe-area-inset-bottom));
   }
   @media (min-width: 1024px) {

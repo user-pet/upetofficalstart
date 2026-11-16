@@ -47,11 +47,18 @@
 
   /* ── Neutrals: off-black with a plum undertone, bone-white text ── */
   --upet-bg: #110f10; /* page */
-  --upet-surface: #1a1719; /* panels */
-  --upet-surface-raised: #242022; /* inputs, hovers, popovers */
-  --upet-surface-sunken: #0b0a0b; /* wells, phone screen */
-  --upet-line: #2e292c; /* hairlines, panel borders */
-  --upet-line-strong: #474044; /* input borders, hover borders */
+  /* Surfaces are frosted glass: tinted, partly see-through, blurred where
+   * they float (see .glass in index.css). Solid fallbacks for wells. */
+  --upet-surface: color-mix(in srgb, #1d191b 70%, transparent); /* panels */
+  --upet-surface-raised: color-mix(in srgb, #2a2427 78%, transparent); /* inputs, hovers, popovers */
+  --upet-surface-sunken: color-mix(in srgb, #0b0a0b 72%, transparent); /* wells, phone screen */
+  --upet-line: rgb(255 240 246 / 0.09); /* hairlines, panel borders */
+  --upet-line-strong: rgb(255 240 246 / 0.18); /* input borders, hover borders */
+
+  /* ── Glass ── */
+  --upet-glass-blur: 22px;
+  --upet-glass-sheen: rgb(255 255 255 / 0.06); /* the lit top edge */
+  --upet-chrome: color-mix(in srgb, #110f10 62%, transparent); /* rail, bars, header */
 
   /* ── Text ── */
   --upet-text: #f6eee8; /* 16.6:1 */

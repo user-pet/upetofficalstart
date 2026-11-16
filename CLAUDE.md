@@ -19,17 +19,21 @@ Shops (selling from a profile) and donations are **not live and must not be buil
 - `index.html` still has the "Under Construction" title and meta description. Fix it.
 
 ## Stack
-React 19, Vite 7, Tailwind CSS 4 (`@tailwindcss/vite`, config in `src/redesign/index.css`), Radix UI, Firebase (auth, Firestore, storage), Vercel serverless in `api/`, Discord bot in `discord-bot/`.
+React 19, Vite 7, Tailwind CSS 4 (`@tailwindcss/vite`, config in `src/redesign/index.css`), Radix UI, Liro and Magic UI components, Firebase (auth, Firestore, storage), Vercel serverless in `api/`, Discord bot in `discord-bot/`.
 Copy `.env.example` to `.env.local` and fill in the Firebase values. Run with `npm install` then `npm run dev`.
 
 ## Design system (current)
-- Tokens live in `src/redesign/styles/tokens.css`; Tailwind maps every colour, size and radius to them in the `@theme` block of `src/redesign/index.css`. Do not hard-code colours or pixel sizes in the chrome.
-- Palette: plum-tinted off-black (`--upet-bg #110f10`), bone-white text, ONE hot accent `--upet-accent #FF3D8B`. Change that one value to re-skin the site.
-- Fonts (self-hosted in `public/fonts/brand`, Fontshare licence): **Alpino** headlines (`font-display`), **Satoshi** UI (`font-sans`), **Cabinet Grotesk** for big numbers/stats only (`font-figure`).
-- Type scale 11/13/15/18/22/28/36/48/64/88px (`text-xs` … `text-6xl`); 11px minimum. Radii `rounded-sm/md/lg/xl` only.
-- Flat bordered panels (`.panel`), no glass, glow, gradients or decorative grids. Motion only inside profile previews.
-- Dark-only for now (site, dashboard and Help). A light palette would be one more token block.
-- **Public profiles keep each user's own styling.** The renderer (`ProfileCard`, `ProfileBits`, `EffectRenderer`, `EntryGate`, `Widgets`, `StreamingPlayer`, `ProfileFloatingLayer`) uses frozen values from `styles/profile-legacy.css`; never point it at site tokens.
+- Tailwind CSS 4 (`@tailwindcss/vite`). Tokens live in `src/redesign/styles/tokens.css`; the `@theme` block in `src/redesign/index.css` maps every colour, size and radius to them. Do not hard-code colours or pixel sizes in the chrome.
+- Palette: plum-tinted off-black (`--upet-bg #110f10`), bone-white text, ONE hot accent `--upet-accent #FF3D8B` used sparingly (buttons, selection, focus). Change that one value to re-skin the site.
+- Glass: surfaces are frosted (`glass` / `glass-bar` utilities, `.panel`) over a still, mostly neutral colour wash on `html`. No glows, nothing animated in the chrome.
+- Fonts (self-hosted in `public/fonts/brand`, Fontshare licence): **Alpino** headlines (`font-display`), **Satoshi** UI (`font-sans`), **Cabinet Grotesk** for big numbers only (`font-figure`).
+- Type scale 11/13/15/18/22/28/36/48/64/88px (`text-xs` … `text-6xl`); 11px minimum. Radii `rounded-sm/md/lg/xl`.
+- Components: Liro (tabs, sortable list, file upload, colour picker, accordion, field, popover) and the Magic UI iPhone frame live in `src/redesign/components/ui/`. Their shadcn variables are pointed at our tokens in `index.css`, and their enter/exit animations are switched off. Install more with the shadcn CLI (`components.json` has the @liro registry).
+- Motion only inside profile previews and public profiles.
+- Dark-only for now (site, dashboard and Help).
+- **Public profiles keep each user's own styling.** The renderer (`ProfileCard`, `ProfileBits`, `ProfileTiles`, `ProfilePages`, `EffectRenderer`, `EntryGate`, `Widgets`, `StreamingPlayer`, `ProfileFloatingLayer`) uses frozen values from `styles/profile-legacy.css`; never point it at site tokens. New profile options are opt-in, so pages that never set them render exactly as before.
+- Profile features: 36 Google fonts loaded only where used (`lib/profileFonts.js`) plus custom font upload; Wall layout with tiles; extra pages at `user.pet/name/page`; frames, entrances, pointer shapes (`lib/pointers.js`); share and QR; `name.user.pet` (`src/shared/profileHost.js`, needs the `*.user.pet` domain on Vercel).
+- Founder access comes only from the Firebase custom claim `founder: true`. Use `node scripts/founder-claim.mjs <email> [--grant]` with `FIREBASE_SERVICE_ACCOUNT_JSON` set.
 - Dashboard edits are a draft: the unsaved-changes bar offers Revert/Save, and Save writes once (`saveChanges`/`revertChanges` in the store).
 - To look at the app without touching production, run Vite with the `VITE_FIREBASE_*` variables blanked; dev mode falls back to a browser-local account.
 
@@ -44,7 +48,7 @@ Copy `.env.example` to `.env.local` and fill in the Firebase values. Run with `n
 ## Design direction (agreed, adjust with the owner)
 - Reference: noiz.bio, but a new, original design. Do NOT copy their copy, wordmark or visuals. guns.lol is a secondary reference.
 - Borrow structure only: left-rail dashboard grouped into sections, sticky live phone preview on the right, tabs (You / Card / Background / Colors & fonts / Effects), numbered sections, unsaved-changes bar, "Look" cards that preview each style, stats strip, 4-tab dashboard walkthrough on the home page, simple two-tier pricing, FAQ.
-- Our direction: warm off-black with cream text and ONE hot accent, a serif for headlines, one clean sans for UI, mono only for stats/IDs, flat bordered panels (no glass/glow), motion reserved for the profile preview.
+- Our direction: off-black with bone text and ONE hot accent, Alpino headlines, Satoshi UI, frosted glass panels (no glow), motion reserved for profiles.
 - Home hero must sell "this is you": a live profile people can customize before signing up. Not a username-claim headline.
 - Component sites (React Bits, Aceternity, Magic UI, shadcn, 21st.dev) will be used for pieces, but only inside the token system. No stacking effects.
 

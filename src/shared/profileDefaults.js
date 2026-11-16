@@ -61,38 +61,3 @@ export function createDefaultProfile({ uid = '', username = '' } = {}) {
     badges: [],
   };
 }
-
-export const domeProfilePreset = {
-  ...createDefaultProfile({
-    uid: 'JW32G72WwZUfexCbXc5C12Doren2',
-    username: 'dome',
-  }),
-  displayName: 'dome',
-  bio: 'what is disssss?',
-  avatarUrl: '/domespfp.png',
-  audioUrl: '/Juice-WRLD-Lucid-Dreams-(HipHopKit.com)_[cut_90sec].mp3',
-  trackTitle: 'Lucid Dreams',
-  trackArtist: 'Juice WRLD',
-  accentColor: '#48bcff',
-  visualizerColor: '#1ea6ff',
-  secondaryColor: '#657bff',
-  surfaceColor: '#0b152a',
-  font: 'playful',
-  layout: 'spotlight',
-  cardWidth: 560,
-  avatarShape: 'squircle',
-  enableTilt: true,
-  enableGrain: true,
-  animatedAccent: true,
-  animatedTitle: true,
-  backgroundEffect: 'aurora',
-  usernameEffect: 'gradient',
-  bioEffect: 'typewriter',
-  statusText: 'dreaming in color',
-  badges: ['founder', 'music addict', 'verified'],
-  links: [
-    { label: 'Discord', url: 'https://discord.gg/upet' },
-    { label: 'user.pet', url: 'https://user.pet' },
-  ],
-};
-

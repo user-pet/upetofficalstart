@@ -1,18 +1,22 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, ArrowUpRight, Check, Plus } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Check, RotateCcw, LayoutGrid, FileStack, Type, Globe } from "lucide-react";
 import { useStore } from "../lib/store";
 import LiveProfilePreview from "../components/LiveProfilePreview";
-import { HeroProfile, useHeroDraft, HERO_ACCENTS, HERO_LOOKS, HERO_BACKGROUNDS } from "../components/HeroStudio";
-import { BACKGROUNDS, MATERIALS, OVERLAYS, CURSORS } from "../lib/effectRegistry";
+import { HeroProfile, useHeroDraft, HERO_ACCENTS, HERO_LOOKS, HERO_BACKGROUNDS, HERO_FONTS, HERO_LAYOUTS, HERO_ENTRANCES, HERO_FRAMES } from "../components/HeroStudio";
+import { BACKGROUNDS, MATERIALS, OVERLAYS, CURSORS, LAYOUTS, FRAMES, ENTRANCES, TILE_TYPES } from "../lib/effectRegistry";
+import { PROFILE_FONTS } from "../lib/profileFonts";
+import { Iphone } from "../components/ui/iphone";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "../components/ui/tabs";
+import { Accordion, AccordionItem } from "../components/ui/accordion";
 
 // Real product facts, not vanity numbers.
 const STATS = [
-  [MATERIALS.length, "card looks"],
-  [7, "layouts"],
-  [BACKGROUNDS.length - 1, "live backgrounds"],
-  [OVERLAYS.length - 1 + CURSORS.length - 1, "overlays and cursors"],
-  [150, "synced lyric lines"],
+  [PROFILE_FONTS.length - 1, "fonts, or upload your own"],
+  [LAYOUTS.length, "layouts"],
+  [MATERIALS.length * (FRAMES.length), "card looks and frames"],
+  [ENTRANCES.length - 1, "ways to arrive"],
+  [BACKGROUNDS.length - 1 + OVERLAYS.length - 1 + CURSORS.length - 1, "backgrounds, overlays and trails"],
 ];
 
 const PEOPLE = [
@@ -21,7 +25,7 @@ const PEOPLE = [
 ];
 
 const WALKTHROUGH = [
-  { id: "look", label: "Pick a look", title: "Start with a card that feels right.", body: "Six looks and seven layouts, previewed with your own colours before you choose. Change your mind as often as you like.", image: "/homepage/walkthrough-look.webp" },
+  { id: "look", label: "Pick a look", title: "Start with a card that feels right.", body: "Six looks, nine layouts and 36 fonts, previewed with your own name and colours before you choose. Change your mind as often as you like.", image: "/homepage/walkthrough-look.webp" },
   { id: "mood", label: "Set the mood", title: "Give the page an atmosphere.", body: "Live backgrounds, overlays, cursor trails and text effects. Everything shows in a phone preview as you go.", image: "/homepage/walkthrough-mood.webp" },
   { id: "sound", label: "Add your sound", title: "Bring the song you can't stop playing.", body: "Upload a track or embed one, then tap your lyrics into time so they play along with it.", image: "/homepage/walkthrough-sound.webp" },
   { id: "share", label: "Share it", title: "One link, and you can see who came.", body: "Copy your link, share it anywhere and watch your views on the overview. Nothing goes live until you press Save.", image: "/homepage/walkthrough-share.webp" },
@@ -36,13 +40,15 @@ const EFFECTS = [
   ["matrix", "Letter Glitch"],
 ];
 
-const FREE = ["Every look, layout and colour", "All live backgrounds, overlays and cursors", "Music player and synced lyrics", "Links, widgets and an entry screen", "Page views on your overview"];
+const FREE = ["Every look, layout, font and colour", "Tiles, extra pages and your own address", "All live backgrounds, overlays and cursors", "Music player and synced lyrics", "Page views on your overview"];
 const LATER = ["Everything in Free", "A supporter badge on your page", "Early access to new effects", "Helps keep user.pet independent"];
 
 const FAQ = [
   ["Who is user.pet for?", "Anyone who wants one link that feels like them: artists, gamers, streamers, people with a lot of tabs open. Put your work, your places and your music in one page."],
   ["Can I make a page right now?", "New pages are invite-only while we finish things. You can explore public pages now, and ask for an invite in our Discord."],
-  ["How much can I change?", "Layout, card look, colours, backgrounds, overlays, cursor, text effects, links, music, lyrics and the entry screen. Save different looks and switch between them."],
+  ["How much can I change?", "Layout, card look, frame, fonts, colours, backgrounds, overlays, cursor, text effects, tiles, extra pages, links, music, lyrics and the entry screen. Save different looks and switch between them."],
+  ["Can I use my own font?", "Yes. Pick from 36 fonts in eight styles, pair a headline font with a text font, or upload your own .woff2, .ttf or .otf file."],
+  ["What's my address?", "user.pet/yourname, and yourname.user.pet works too. Extra pages live at user.pet/yourname/setup and similar."],
   ["Does it work on phones?", "Yes. Pages adapt to small screens and respect reduced-motion settings. The editor shows a phone preview the whole time."],
   ["What does it cost?", "It's free. We'll add an optional paid tier later; everything on the Free list stays free."],
 ];
@@ -65,49 +71,69 @@ function Choice({ active, onClick, children, testid }) {
   );
 }
 
+const Row = ({ label, children }) => (
+  <div>
+    <p className="label">{label}</p>
+    <div className="mt-2 flex flex-wrap gap-2">{children}</div>
+  </div>
+);
+
 function Hero({ draft, user }) {
   return (
-    <section className="page grid gap-8 pb-16 pt-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-x-16 lg:pt-16" aria-labelledby="home-title">
-      <div className="lg:self-end">
+    <section className="page grid gap-8 pb-20 pt-12 lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)] lg:gap-x-16 lg:gap-y-8 lg:pt-16" aria-labelledby="home-title">
+      <div className="min-w-0 lg:self-end">
         <p className="label">Link in bio, made by you</p>
         <h1 id="home-title" data-testid="hero-title" className="mt-4 font-display text-5xl 2xl:text-6xl">
           Make a page that looks like <span className="text-primary">you.</span>
         </h1>
         <p className="mt-5 max-w-lg text-lg text-muted-foreground">
-          Your links, your music and your colours on one page. The page you see here is real: change it before you even sign up.
+          Your links, your music, your fonts and your colours on one page. This phone shows a real page: change it before you even sign up.
         </p>
       </div>
 
-      <figure className="relative lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-center" data-testid="hero-preview">
-        <div className="overflow-hidden rounded-xl border border-line bg-surface-sunken">
-          <div className="flex h-10 items-center border-b border-line px-4 text-sm text-faint">
-            user.pet/<span className="text-foreground">{draft.handle}</span>
-          </div>
-          <HeroProfile draft={draft} className="h-[min(40rem,75vh)] min-h-[30rem] w-full" />
-        </div>
-        <figcaption className="mt-3 text-sm text-faint">Live preview, rendered the same way as a real page.</figcaption>
+      <figure className="mx-auto w-full max-w-[17rem] sm:max-w-[20rem] lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:max-w-[22rem] lg:self-center" data-testid="hero-preview">
+        <Iphone style={{ width: "100%" }}>
+          <HeroProfile draft={draft} className="h-full w-full" />
+        </Iphone>
+        <figcaption className="mt-4 text-center text-sm text-faint">user.pet/<span className="text-foreground">{draft.handle}</span> · rendered like a real page</figcaption>
       </figure>
 
-      <div className="lg:self-start">
+      <div className="min-w-0 lg:self-start">
 
-        <div className="space-y-5 rounded-lg border border-line bg-surface p-5" aria-label="Try the editor">
+        <div className="glass rounded-lg p-5" aria-label="Try the editor">
           <label className="block">
             <span className="label">Your name</span>
             <input value={draft.name} onChange={(e) => draft.setName(e.target.value.slice(0, 24))} maxLength={24} data-testid="hero-name"
               className="mt-2 h-11 w-full rounded-md border border-line bg-surface-raised px-3 text-base text-foreground outline-hidden hover:border-line-strong focus:border-primary" />
           </label>
-          <div>
-            <p className="label">Colour</p>
-            <div className="mt-2 flex flex-wrap gap-1">{HERO_ACCENTS.map(([name, value]) => <Swatch key={value} name={name} value={value} active={draft.accent === value} onClick={() => draft.setAccent(value)} />)}</div>
-          </div>
-          <div>
-            <p className="label">Look</p>
-            <div className="mt-2 flex flex-wrap gap-2">{HERO_LOOKS.map(([id, name]) => <Choice key={id} active={draft.look === id} onClick={() => draft.setLook(id)} testid={`hero-look-${id}`}>{name}</Choice>)}</div>
-          </div>
-          <div>
-            <p className="label">Background</p>
-            <div className="mt-2 flex flex-wrap gap-2">{HERO_BACKGROUNDS.slice(0, 5).map(([id, name]) => <Choice key={id} active={draft.background === id} onClick={() => draft.setBackground(id)} testid={`hero-bg-${id}`}>{name}</Choice>)}</div>
-          </div>
+          <Tabs defaultValue="style" className="mt-5">
+            <TabsList aria-label="What to change">
+              <TabsTrigger value="style">Style</TabsTrigger>
+              <TabsTrigger value="type">Type</TabsTrigger>
+              <TabsTrigger value="layout">Layout</TabsTrigger>
+              <TabsTrigger value="motion">Motion</TabsTrigger>
+            </TabsList>
+            <TabsContent value="style" className="mt-4 space-y-4">
+              <div>
+                <p className="label">Colour</p>
+                <div className="mt-2 flex flex-wrap gap-1">{HERO_ACCENTS.map(([name, value]) => <Swatch key={value} name={name} value={value} active={draft.accent === value} onClick={() => draft.setAccent(value)} />)}</div>
+              </div>
+              <Row label="Look">{HERO_LOOKS.map(([id, name]) => <Choice key={id} active={draft.look === id} onClick={() => draft.setLook(id)} testid={`hero-look-${id}`}>{name}</Choice>)}</Row>
+              <Row label="Background">{HERO_BACKGROUNDS.slice(0, 5).map(([id, name]) => <Choice key={id} active={draft.background === id} onClick={() => draft.setBackground(id)} testid={`hero-bg-${id}`}>{name}</Choice>)}</Row>
+            </TabsContent>
+            <TabsContent value="type" className="mt-4">
+              <Row label="Font pairing">{HERO_FONTS.map(([id, name]) => <Choice key={id} active={draft.font === id} onClick={() => draft.setFont(id)} testid={`hero-font-${id}`}>{name}</Choice>)}</Row>
+              <p className="mt-3 text-sm text-faint">36 fonts in the editor, or upload your own.</p>
+            </TabsContent>
+            <TabsContent value="layout" className="mt-4 space-y-4">
+              <Row label="Layout">{HERO_LAYOUTS.map(([id, name]) => <Choice key={id} active={draft.layout === id} onClick={() => draft.setLayout(id)} testid={`hero-layout-${id}`}>{name}</Choice>)}</Row>
+              <Row label="Frame">{HERO_FRAMES.map(([id, name]) => <Choice key={id} active={draft.frame === id} onClick={() => draft.setFrame(id)} testid={`hero-frame-${id}`}>{name}</Choice>)}</Row>
+            </TabsContent>
+            <TabsContent value="motion" className="mt-4">
+              <Row label="How it arrives">{HERO_ENTRANCES.map(([id, name]) => <Choice key={id} active={draft.entrance === id} onClick={() => draft.setEntrance(id)} testid={`hero-entrance-${id}`}>{name}</Choice>)}</Row>
+              <button type="button" onClick={draft.replay} className="mt-3 inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground" data-testid="hero-replay"><RotateCcw className="size-4" aria-hidden="true" />Play it again</button>
+            </TabsContent>
+          </Tabs>
         </div>
 
         <div className="mt-6 flex flex-wrap items-center gap-3">
@@ -120,7 +146,42 @@ function Hero({ draft, user }) {
         </div>
         {!user && <p className="mt-3 text-sm text-faint">New pages are invite-only for now.</p>}
       </div>
+    </section>
+  );
+}
 
+const WALL_POINTS = [
+  [LayoutGrid, "Tiles", `${TILE_TYPES.length} kinds of tile in four sizes: links, music, a clock, notes, countdowns, pictures. Drag them into any order.`],
+  [FileStack, "Pages", "Add a setup list, a gallery or a longer story behind your profile, each at its own address."],
+  [Type, "Type", "Pair a headline font with a text font, set the weight and spacing of your name, or bring your own font file."],
+  [Globe, "Your address", "user.pet/you, and you.user.pet too. Share it with a link or a QR code."],
+];
+
+function Wall() {
+  return (
+    <section id="wall" className="scroll-mt-24 border-t border-line" aria-labelledby="wall-title">
+      <div className="page grid gap-12 py-24 lg:grid-cols-[minmax(0,4fr)_minmax(0,7fr)]">
+        <div>
+          <p className="label">New: the wall</p>
+          <h2 id="wall-title" className="mt-4 font-display text-4xl sm:text-5xl">More than a list of links.</h2>
+          <p className="mt-5 max-w-md text-lg text-muted-foreground">Build a page out of tiles, add pages behind it, and set every word in the type you like.</p>
+          <dl className="mt-10 space-y-6">
+            {WALL_POINTS.map(([Icon, title, body]) => (
+              <div key={title} className="flex gap-4">
+                <Icon className="mt-1 size-5 shrink-0 text-primary" aria-hidden="true" />
+                <div>
+                  <dt className="text-base font-medium text-foreground">{title}</dt>
+                  <dd className="mt-1 text-base text-muted-foreground">{body}</dd>
+                </div>
+              </div>
+            ))}
+          </dl>
+        </div>
+        <figure className="glass min-w-0 overflow-hidden rounded-xl" data-testid="home-wall-demo">
+          <div className="flex h-10 items-center border-b border-line px-4 text-sm text-faint">user.pet/<span className="text-foreground">mika</span></div>
+          <img src="/homepage/wall.webp" alt="A user.pet wall: a header with the name mika, a clock, a countdown, link tiles and a note." width="1440" height="900" loading="lazy" className="block aspect-[16/10] w-full object-cover object-top" />
+        </figure>
+      </div>
     </section>
   );
 }
@@ -203,6 +264,8 @@ export default function Home() {
         </div>
       </section>
 
+      <Wall />
+
       <div className="border-t border-line"><Walkthrough /></div>
 
       <section id="effects" className="scroll-mt-24 border-t border-line" aria-labelledby="effects-title">
@@ -257,17 +320,13 @@ export default function Home() {
             <p className="label">FAQ</p>
             <h2 id="faq-title" className="mt-4 font-display text-4xl sm:text-5xl">Before you move in.</h2>
           </div>
-          <div className="divide-y divide-line border-y border-line">
+          <Accordion type="single" collapsible>
             {FAQ.map(([question, answer]) => (
-              <details key={question} className="group py-5">
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-lg text-foreground">
-                  {question}
-                  <Plus className="size-5 shrink-0 text-faint group-open:rotate-45" aria-hidden="true" />
-                </summary>
-                <p className="mt-3 max-w-2xl text-base text-muted-foreground">{answer}</p>
-              </details>
+              <AccordionItem key={question} value={question} title={<span className="text-lg font-normal">{question}</span>}>
+                <p className="max-w-2xl text-base text-muted-foreground">{answer}</p>
+              </AccordionItem>
             ))}
-          </div>
+          </Accordion>
         </div>
       </section>
 

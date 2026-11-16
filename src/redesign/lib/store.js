@@ -12,10 +12,10 @@ import {
   signOut,
   updatePassword,
 } from 'firebase/auth';
-import { auth, firebaseConfigured, persistAuthLocally } from '../../app/firebase.js';
-import { firestore } from '../../app/firebase.js';
+import { auth, firebaseConfigured, persistAuthLocally } from '../../shared/firebase.js';
+import { firestore } from '../../shared/firebase.js';
 import { deleteDoc, doc, onSnapshot } from 'firebase/firestore';
-import { isApprovedFounder } from '../../app/FounderGate.jsx';
+import { isFirebaseFounder as isApprovedFounder } from '../../shared/firebaseClaims.js';
 import { getSiteAccess } from './siteAccess.js';
 import { claimUsername as claimFirebaseUsername, getAccountForUser, isUsernameAvailable } from '../../data/accountStore.js';
 import { getProfileAnalytics, recordProfileEvent } from '../../data/analyticsStore.js';

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { doc, getDoc, serverTimestamp, setDoc } from 'firebase/firestore';
 import { Link } from 'react-router-dom';
-import { firestore } from '../../app/firebase';
+import { firestore } from '../../shared/firebase';
 import { useHelpAuth } from '../context/HelpAuth';
 
 const areas = [['support', 'Support'], ['trust_safety', 'Trust & safety'], ['community', 'Community'], ['operations', 'Operations']];

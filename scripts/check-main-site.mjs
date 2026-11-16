@@ -51,7 +51,7 @@ try {
     if (url.origin !== origin) return route.abort();
     if (editorMock && url.pathname === '/src/redesign/lib/store.js') return route.fulfill({ contentType: 'application/javascript', body: mockStore });
     if (url.pathname === '/cleanup-test-tone.wav') return route.fulfill({ contentType: 'audio/wav', body: wav });
-    if (url.pathname === '/src/app/firebase.js') return route.fulfill({ contentType: 'application/javascript', body: 'export const auth=null;export const firestore=null;export const firebaseConfigured=false;export const persistAuthLocally=()=>Promise.resolve();' });
+    if (url.pathname === '/src/shared/firebase.js') return route.fulfill({ contentType: 'application/javascript', body: 'export const auth=null;export const firestore=null;export const firebaseConfigured=false;export const persistAuthLocally=()=>Promise.resolve();' });
     if (url.pathname.startsWith('/api/')) return route.fulfill({ contentType: 'application/json', body: JSON.stringify(url.pathname === '/api/top-profiles' ? { profiles: [] } : { ok: true, views: 0 }) });
     return route.continue();
   });

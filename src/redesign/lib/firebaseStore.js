@@ -11,7 +11,7 @@ import {
   serverTimestamp,
   setDoc,
 } from 'firebase/firestore';
-import { firestore } from '../../app/firebase.js';
+import { firestore } from '../../shared/firebase.js';
 import { domeProfilePreset } from '../../shared/profileDefaults.js';
 import { redesignFromDocument, documentFromRedesign, sanitizeRedesignProfile } from './profileModel.js';
 import { applyProfileGrants } from './profileGrants.js';

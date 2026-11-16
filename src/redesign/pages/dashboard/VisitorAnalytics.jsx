@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { Activity, ArrowDownRight, ArrowUpRight, CalendarDays, Compass, Eye, Globe2, Laptop2, MousePointerClick, RefreshCw, Smartphone } from 'lucide-react';
-import { auth } from '../../../app/firebase';
+import { auth } from '../../../shared/firebase';
 import { PageTitle } from '../../components/Controls';
 
 const COLORS = ['#6cc4ff', '#8b7cff', '#35d399', '#f7b955', '#ff6fae', '#59e3e3'];

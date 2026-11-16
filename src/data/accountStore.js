@@ -1,5 +1,5 @@
 import { collection, doc, getDoc, getDocs, limit, query, runTransaction, serverTimestamp } from 'firebase/firestore';
-import { firestore } from '../app/firebase.js';
+import { firestore } from '../shared/firebase.js';
 import { canClaimSpecialUsername, normalizeUsername } from '../shared/username.js';
 export { normalizeUsername } from '../shared/username.js';
 

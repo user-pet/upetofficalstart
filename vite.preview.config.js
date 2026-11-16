@@ -20,7 +20,7 @@ export default mergeConfig(
             source === "../../../lib/store"
           )
             return local("./src/preview/store.jsx");
-          if (/(?:^|\/)app\/firebase(?:\.js)?$/.test(source))
+          if (/(?:^|\/)shared\/firebase(?:\.js)?$/.test(source))
             return local("./src/preview/firebase.js");
           if (/(?:^|\/)help\/context\/HelpAuth(?:\.jsx)?$/.test(source))
             return local("./src/preview/helpAuth.jsx");

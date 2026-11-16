@@ -1,5 +1,5 @@
 import { collection, getCountFromServer, getDocs, limit, orderBy, query, startAfter, where } from 'firebase/firestore';
-import { firestore } from '../app/firebase.js';
+import { firestore } from '../shared/firebase.js';
 import { RATE_LIMITS } from '../shared/rateLimits.js';
 import { boundedQueryLimit, firestorePage } from '../shared/data/queryPolicy.js';
 

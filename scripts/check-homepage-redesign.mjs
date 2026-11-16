@@ -21,7 +21,7 @@ try {
       const url=new URL(route.request().url());
       if(url.origin!==origin)return route.abort();
       if(url.pathname==='/src/redesign/lib/store.js')return route.fulfill({contentType:'text/javascript',body:mock});
-      if(url.pathname==='/src/app/firebase.js')return route.fulfill({contentType:'text/javascript',body:'export const auth=null;export const firestore=null;export const firebaseConfigured=false;export const persistAuthLocally=()=>Promise.resolve();'});
+      if(url.pathname==='/src/shared/firebase.js')return route.fulfill({contentType:'text/javascript',body:'export const auth=null;export const firestore=null;export const firebaseConfigured=false;export const persistAuthLocally=()=>Promise.resolve();'});
       if(url.pathname.startsWith('/api/')) { api.push(url.pathname); return route.fulfill({json:{profiles:[]}}); }
       return route.continue();
     });

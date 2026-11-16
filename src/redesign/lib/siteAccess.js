@@ -1,5 +1,5 @@
 import { doc, getDoc } from 'firebase/firestore';
-import { firestore } from '../../app/firebase.js';
+import { firestore } from '../../shared/firebase.js';
 import { isFirebaseFounder as isApprovedFounder, readFirebaseClaims } from '../../shared/firebaseClaims.js';
 
 const accessRequests = new Map();

@@ -23,7 +23,7 @@ try {
    }
    if(u.pathname==='/src/redesign/lib/store.js')return route.fulfill({contentType:'text/javascript',body:mockStore});
    if(u.pathname==='/src/redesign/lib/firebaseStore.js')return route.fulfill({contentType:'text/javascript',body:profiles});
-   if(u.pathname==='/src/app/firebase.js')return route.fulfill({contentType:'text/javascript',body:'export const auth=null;export const firestore=null;export const firebaseConfigured=false;export const persistAuthLocally=()=>Promise.resolve();'});
+   if(u.pathname==='/src/shared/firebase.js')return route.fulfill({contentType:'text/javascript',body:'export const auth=null;export const firestore=null;export const firebaseConfigured=false;export const persistAuthLocally=()=>Promise.resolve();'});
    if(u.pathname.startsWith('/api/'))return route.fulfill({json:{profiles:[]}});
    return route.continue();
   });

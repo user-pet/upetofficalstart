@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { GoogleAuthProvider, onAuthStateChanged, sendPasswordResetEmail, signInWithEmailAndPassword, signInWithPopup, signOut } from 'firebase/auth';
-import { auth, firebaseConfigured, persistAuthLocally } from '../../app/firebase';
+import { auth, firebaseConfigured, persistAuthLocally } from '../../shared/firebase';
 import { ensureOwnerMembership, subscribeStaffMembership } from '../lib/helpStore';
 import { getSiteAccess } from '../../redesign/lib/siteAccess.js';
 

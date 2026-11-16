@@ -1,6 +1,6 @@
 import { addDoc, collection, doc, getDoc, getDocs, limit, onSnapshot, orderBy, query, serverTimestamp, setDoc, startAfter, updateDoc, where, writeBatch } from 'firebase/firestore';
-import { firestore } from '../../app/firebase';
-import { isApprovedFounder } from '../../app/FounderGate';
+import { firestore } from '../../shared/firebase';
+import { isFirebaseFounder as isApprovedFounder } from '../../shared/firebaseClaims.js';
 import { boundedQueryLimit, firestorePage } from '../../shared/data/queryPolicy.js';
 
 const ticketRef = (id) => doc(firestore, 'supportTickets', id);

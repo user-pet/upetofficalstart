@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowRight, BookOpen, ChevronRight, CircleHelp, Clock3, FileQuestion, LifeBuoy, LockKeyhole, Search, ShieldCheck, Sparkles } from 'lucide-react';
 import { doc, getDoc } from 'firebase/firestore';
-import { firestore } from '../../app/firebase';
+import { firestore } from '../../shared/firebase';
 import { Badge } from '../../redesign/components/ui/badge';
 import { Button } from '../../redesign/components/ui/button';
 import { articleBySlug, articles, categories, categoryBySlug, searchArticles } from '../data/articles';

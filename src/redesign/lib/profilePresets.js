@@ -1,4 +1,4 @@
-import { auth } from '../../app/firebase.js';
+import { auth } from '../../shared/firebase.js';
 import { defaultProfile, sanitizeRedesignProfile } from './profileModel.js';
 
 const LOCAL_PRESETS_KEY = 'upet_local_dev_presets_v1';

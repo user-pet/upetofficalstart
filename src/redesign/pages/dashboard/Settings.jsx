@@ -5,7 +5,7 @@ import { KeyRound, AtSign, ShieldCheck, Plug, Loader2, Crown, Trash2, ArrowRight
 import { useStore } from '../../lib/store';
 import { iconUrl } from '../../lib/catalog';
 import { PageTitle, Panel, Field, inputCls, btnCls, ghostCls, dangerCls } from '../../components/Controls';
-import { auth } from '../../../app/firebase';
+import { auth } from '../../../shared/firebase';
 
 function Password() {
   const { changePassword } = useStore();

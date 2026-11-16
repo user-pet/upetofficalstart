@@ -33,7 +33,6 @@ const WALKTHROUGH = [
 
 const EFFECTS = [
   ["spotlight", "Light Rays"],
-  ["stars", "Galaxy"],
   ["rain", "Lightfall"],
   ["snow", "Pixel Snow"],
   ["topography", "Dither"],

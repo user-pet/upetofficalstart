@@ -455,7 +455,8 @@
 }
 @container upet-profile-scene (max-width: 767px) {
   .upet-page-dots {
-    top: max(0.25rem, env(safe-area-inset-top));
+    /* Below the status bar and the camera cut-out. */
+    top: max(2.75rem, calc(env(safe-area-inset-top) + 0.5rem));
     left: 50%;
     flex-direction: row;
     gap: 6px;

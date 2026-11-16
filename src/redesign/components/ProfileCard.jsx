@@ -1760,7 +1760,7 @@ export const ProfileScene = ({
           }}
         >
           <div
-            className={`flex min-h-full w-full items-start justify-center ${fitPreview ? "p-3" : "px-4 pb-[max(5.5rem,calc(env(safe-area-inset-bottom)+4.5rem))] pt-[max(1.5rem,env(safe-area-inset-top))] sm:px-6 sm:py-8"}`}
+            className={`flex min-h-full w-full items-start justify-center ${fitPreview ? "p-3 pt-[max(0.75rem,var(--preview-safe-top,0px))]" : "px-4 pb-[max(5.5rem,calc(env(safe-area-inset-bottom)+4.5rem))] pt-[max(1.5rem,env(safe-area-inset-top),var(--preview-safe-top,0px))] sm:px-6 sm:pb-8 sm:pt-[max(2rem,var(--preview-safe-top,0px))]"}`}
           >
             <DesktopFit
               enabled={fitDesktop || fitPreview}

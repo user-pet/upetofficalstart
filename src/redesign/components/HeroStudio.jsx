@@ -20,7 +20,6 @@ export const HERO_LOOKS = [
 ];
 export const HERO_BACKGROUNDS = [
   ["none", "Still"],
-  ["stars", "Galaxy"],
   ["snow", "Pixel Snow"],
   ["spotlight", "Light Rays"],
   ["rain", "Lightfall"],
@@ -63,7 +62,7 @@ export function useHeroDraft() {
   const [name, setName] = useState("you");
   const [accent, setAccent] = useState(HERO_ACCENTS[2][1]);
   const [look, setLook] = useState("glass");
-  const [background, setBackground] = useState("stars");
+  const [background, setBackground] = useState("spotlight");
   const [font, setFont] = useState("poster");
   const [layout, setLayout] = useState("minimal");
   const [entrance, setEntrance] = useState("flip");

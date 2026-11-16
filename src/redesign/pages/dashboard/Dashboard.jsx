@@ -26,6 +26,7 @@ import { RouteLoading } from "../../components/RouteState";
 import { Dialog, DialogContent, DialogTitle } from "../../components/ui/dialog";
 import { EDITOR_TABS, EDITOR_SEARCH } from "./editorTabs";
 import UnsavedBar, { SaveStatus } from "./UnsavedBar";
+import BranchedNav from "../../components/BranchedNav";
 
 const Overview = lazyWithRetry(() => import("./Overview"), "dashboard-overview");
 const Editor = lazyWithRetry(() => import("./Editor"), "dashboard-editor");
@@ -123,7 +124,19 @@ export default function Dashboard() {
   const current = pathname.split("/")[2] || "overview";
   const isFounder = user.role === "founder";
   const canModerate = Boolean(staff?.active) || isFounder;
-  const items = NAV.filter(([, , , , only]) => only !== "founder" || isFounder).filter(([, , , , only]) => only !== "staff" || canModerate);
+  const items = useMemo(() => NAV.filter(([, , , , only]) => only !== "founder" || isFounder).filter(([, , , , only]) => only !== "staff" || canModerate), [isFounder, canModerate]);
+
+  const railSections = useMemo(() => {
+    const groups = [];
+    for (const [id, label, Icon, group, only] of items) {
+      let section = groups.find((g) => g.title === group);
+      if (!section) groups.push((section = { title: group, items: [] }));
+      section.items.push(only === "external"
+        ? { id, label, Icon, to: "/explore", external: true, trailing: <ArrowUpRight className="size-4 text-faint" aria-hidden="true" /> }
+        : { id, label, Icon, to: `/dashboard/${id}`, testid: `sidebar-${id}`, onWarm: () => warm(id) });
+    }
+    return groups;
+  }, [items]);
 
   const searchItems = useMemo(() => [
     ...items.filter(([id]) => id !== "explore").map(([id, label, Icon]) => ({ label, detail: "Dashboard", to: `/dashboard/${id}`, Icon })),
@@ -176,29 +189,7 @@ export default function Dashboard() {
           </NavLink>
         </div>
         <nav className="ws-rail-nav" aria-label="Dashboard">
-          {items.map(([id, label, Icon, group], i, rows) => (
-            <div key={id}>
-              {(i === 0 || rows[i - 1][3] !== group) && <p className="ws-rail-group">{group}</p>}
-              {id === "explore" ? (
-                <NavLink to="/explore" className="ws-rail-item">
-                  <Icon aria-hidden="true" />
-                  {label}
-                  <ArrowUpRight className="ml-auto text-faint" aria-hidden="true" />
-                </NavLink>
-              ) : (
-                <NavLink
-                  to={`/dashboard/${id}`}
-                  onMouseEnter={() => warm(id)}
-                  onFocus={() => warm(id)}
-                  data-testid={`sidebar-${id}`}
-                  className={({ isActive }) => `ws-rail-item ${isActive ? "active" : ""}`}
-                >
-                  <Icon aria-hidden="true" />
-                  {label}
-                </NavLink>
-              )}
-            </div>
-          ))}
+          <BranchedNav sections={railSections} onNavigate={() => setOpen(false)} />
         </nav>
         <div className="ws-rail-foot">
           <a

@@ -204,14 +204,15 @@ function FounderAndAccount() {
   const { user, grantFounder } = useStore();
 
   const handleGrantFounder = () => {
-    grantFounder?.();
-    toast.success(`Founder role & badges granted to @${user.username}`);
+    const result = grantFounder?.();
+    if (result?.ok) toast.success(`Founder badges refreshed for @${user.username}`);
+    else toast.error(result?.error || 'Only founders can do this.');
   };
 
   return (
     <Panel
       title={<span className="flex items-center gap-2"><Crown className="h-4 w-4 text-primary" />Founder access</span>}
-      desc="Grant your signed-in account full Founder permissions and official Founder badges."
+      desc="Refresh the founder badges on your page."
       testid="settings-founder"
     >
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line bg-surface-raised p-4">
@@ -226,7 +227,7 @@ function FounderAndAccount() {
           className={btnCls}
         >
           <Crown className="h-4 w-4" />
-          {user.role === 'founder' ? 'Refresh Founder role & badges' : 'Grant myself Founder'}
+          Refresh founder badges
         </button>
       </div>
     </Panel>
@@ -306,10 +307,12 @@ function DeleteAccount() {
 }
 
 export default function Settings() {
+  const { user } = useStore();
+  const showFounderPanel = user?.role === 'founder';
   return (
     <div className="space-y-4" data-testid="settings-page">
-      <PageTitle title="Settings" sub="Security, identity, founder access and connected accounts." />
-      <FounderAndAccount />
+      <PageTitle title="Settings" sub="Security, identity and connected accounts." />
+      {showFounderPanel && <FounderAndAccount />}
       <Identity />
       <Password />
       <Panel title={<span className="flex items-center gap-2"><ShieldCheck className="h-4 w-4 text-primary" />Two-factor authentication</span>} desc="Firebase multi-factor authentication will be enabled before public accounts open." testid="settings-2fa">

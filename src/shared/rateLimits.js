@@ -12,4 +12,6 @@ export const RATE_LIMITS = Object.freeze({
   // Invite sign-up: per IP per server instance, and per email across instances.
   inviteSignupBurst: { max: 10, windowMs: 15 * 60 * 1000 },
   inviteSignupPerEmail: { max: 5, windowMs: 15 * 60 * 1000 },
+  // Account lookup fallback: per IP per server instance.
+  accountLookupBurst: { max: 30, windowMs: 5 * 60 * 1000 },
 });

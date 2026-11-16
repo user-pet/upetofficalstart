@@ -4,6 +4,7 @@
  * Our own CSS files load into the components layer so utilities still win.
  */
 @import "tailwindcss" source(none);
+@import "./styles/liro.css";
 @import "./styles/tokens.css";
 @import "./styles/profile-legacy.css" layer(components);
 @import "./pages/dashboard/workspace.css" layer(components);
@@ -14,6 +15,50 @@
 @source "../preview";
 
 @custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * Liro components read shadcn-style variables. Point every one of them at
+ * our tokens so they follow the same palette, and switch off their enter and
+ * exit animations: the chrome stays still, only profiles move.
+ */
+:root,
+.dark,
+.light {
+  --radius: var(--upet-radius-md);
+  --background: var(--upet-bg);
+  --foreground: var(--upet-text);
+  --card: var(--upet-surface);
+  --card-foreground: var(--upet-text);
+  --popover: var(--upet-surface-raised);
+  --popover-foreground: var(--upet-text);
+  --primary: var(--upet-accent);
+  --primary-foreground: var(--upet-accent-ink);
+  --secondary: var(--upet-surface-raised);
+  --secondary-foreground: var(--upet-text);
+  --muted: var(--upet-surface-raised);
+  --muted-foreground: var(--upet-text-muted);
+  --muted-foreground-2: var(--upet-text);
+  --accent: var(--upet-surface-raised);
+  --accent-foreground: var(--upet-text);
+  --border: var(--upet-line);
+  --input: var(--upet-line-strong);
+  --ring: var(--upet-accent);
+  --destructive: var(--upet-danger);
+  --destructive-foreground: var(--upet-accent-ink);
+  --destructive-soft: color-mix(in srgb, var(--upet-danger) 14%, var(--upet-surface));
+  --success: var(--upet-success);
+  --success-foreground: var(--upet-accent-ink);
+  --success-soft: color-mix(in srgb, var(--upet-success) 14%, var(--upet-surface));
+  --warning: var(--upet-warning);
+  --warning-fill: var(--upet-warning);
+  --warning-foreground: var(--upet-accent-ink);
+  --warning-soft: color-mix(in srgb, var(--upet-warning) 14%, var(--upet-surface));
+  --info: var(--upet-accent);
+  --info-foreground: var(--upet-accent-ink);
+  --info-soft: color-mix(in srgb, var(--upet-accent) 14%, var(--upet-surface));
+  --shadow-rest: 0 0 transparent;
+  color-scheme: dark;
+}
 
 @theme inline {
   --font-sans: var(--upet-font-sans);
@@ -46,6 +91,20 @@
   --text-6xl: var(--upet-text-6xl);
   --text-6xl--line-height: 5.25rem;
   --text-6xl--letter-spacing: -0.03em;
+
+  /* Liro's small type steps, held to our 11px minimum. */
+  --text-micro: var(--upet-text-xs);
+  --text-chip: var(--upet-text-xs);
+  --shadow-float: 0 0 0 1px var(--upet-line-strong);
+  --shadow-overlay: 0 0 0 1px var(--upet-line-strong);
+  --animate-fade-in: none;
+  --animate-fade-out: none;
+  --animate-pop-in: none;
+  --animate-pop-out: none;
+  --animate-dialog-in: none;
+  --animate-dialog-out: none;
+  --animate-accordion-down: none;
+  --animate-accordion-up: none;
 
   --radius-sm: var(--upet-radius-sm);
   --radius-md: var(--upet-radius-md);

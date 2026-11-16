@@ -743,7 +743,7 @@ export function StoreProvider({ children }) {
         profile: {
           ...current.profile,
           views: analytics.views,
-          viewHistory: Object.entries(analytics.byDay || {}).map(([day, count]) => ({ day, count })),
+          viewHistory: Object.entries(analytics.byDay || {}).sort(([a], [b]) => String(a).localeCompare(String(b))).map(([day, count]) => ({ day, count })),
         },
       } : current);
     })();
@@ -800,6 +800,9 @@ export function StoreProvider({ children }) {
   }, [firebaseUser, loadAccount, refreshDirectory, switchToAccount]);
 
   const grantFounder = useCallback(() => {
+    // Refreshes badges for an account that is already a founder. The role
+    // itself only ever comes from signed token claims (or local dev).
+    if (currentUserRef.current?.role !== 'founder') return { ok: false, error: 'Only founders can do this.' };
     setSiteRole('founder');
     setUserState((current) => {
       if (!current) return current;

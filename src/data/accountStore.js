@@ -1,4 +1,4 @@
-import { collection, doc, getDoc, getDocs, limit, query, runTransaction, serverTimestamp } from 'firebase/firestore';
+import { doc, getDoc, runTransaction, serverTimestamp } from 'firebase/firestore';
 import { firestore } from '../shared/firebase.js';
 import { canClaimSpecialUsername, normalizeUsername } from '../shared/username.js';
 export { normalizeUsername } from '../shared/username.js';
@@ -54,20 +54,17 @@ export async function getAccountForUser(user) {
     const snapshot = await getDoc(doc(firestore, 'users', user.uid));
     if (snapshot.exists()) return snapshot.data();
   } catch {}
-  try {
-    const dirSnap = await getDocs(query(collection(firestore, 'directoryProfiles'), limit(60)));
-    const match = dirSnap.docs.find((d) => d.data()?.ownerUid === user.uid);
-    if (match) {
-      const data = match.data();
-      return {
-        uid: user.uid,
-        username: data.username || match.id,
-        email: String(user.email || '').toLowerCase(),
-        role: 'founder',
-        createdAt: data.updatedAt || Date.now(),
-      };
-    }
-  } catch {}
+  // No users/{uid} document: ask the server, which runs one indexed query
+  // instead of scanning the public directory from the browser.
+  if (typeof user.getIdToken === 'function' && !user.isLocalDev) {
+    try {
+      const response = await fetch('/api/account', { headers: { Authorization: `Bearer ${await user.getIdToken()}` } });
+      if (response.ok) {
+        const payload = await response.json();
+        if (payload?.account?.username) return payload.account;
+      }
+    } catch {}
+  }
   return null;
 }
 

@@ -70,3 +70,14 @@ test('LRC export preserves synced timestamps and untimed text', () => {
     { time: 0, synced: false, text: 'Waiting' },
   ]), '[0:03.25]First\nWaiting');
 });
+
+import { shiftLyrics } from '../src/redesign/lib/lyrics.js';
+test('shifting moves synced lines together and never below zero', () => {
+  const lines = [{ id: 'a', time: 0.2, endTime: 3, synced: true, text: 'a' }, { id: 'b', time: 3, endTime: null, synced: true, text: 'b' }, { id: 'c', time: 0, endTime: null, synced: false, text: 'c' }];
+  const later = shiftLyrics(lines, 0.5);
+  assert.equal(later[0].time, 0.7);
+  assert.equal(later[0].endTime, 3.5);
+  assert.equal(later[1].endTime, null);
+  assert.equal(later[2].time, 0);
+  assert.equal(shiftLyrics(lines, -1)[0].time, 0);
+});

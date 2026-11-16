@@ -1,12 +1,66 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowDown, ArrowUp, Captions, ChevronDown, ChevronLeft, ChevronRight, Download, FileUp, GripVertical, Pause, Play, Plus, Redo2, RotateCcw, SkipBack, SkipForward, Trash2, Undo2, WandSparkles } from "lucide-react";
+import { ArrowDown, ArrowUp, Captions, ChevronDown, ChevronLeft, ChevronRight, Download, FileUp, GripVertical, Pause, Play, Plus, Redo2, RotateCcw, Search, SkipBack, SkipForward, Trash2, Undo2, WandSparkles } from "lucide-react";
 import { toast } from "sonner";
 import { useStore } from "../../../lib/store";
 import { ChoiceChips, ColorRow, Field, inputCls, Panel, SliderRow, ToggleRow } from "../../../components/Controls";
-import { activeLyricIndex, exportLyricsLrc, formatLyricTime as clock, latestStartedLyricIndex, lyricId as makeId, parseLyricText as parseLyrics, parseLyricTime as parseClock, withAutomaticLyricEnds } from "../../../lib/lyrics";
+import { activeLyricIndex, shiftLyrics, searchLyrics, exportLyricsLrc, formatLyricTime as clock, latestStartedLyricIndex, lyricId as makeId, parseLyricText as parseLyrics, parseLyricTime as parseClock, withAutomaticLyricEnds } from "../../../lib/lyrics";
 
 const cloneLines = (lines) => lines.map((line) => ({ ...line }));
 const sameLines = (left, right) => JSON.stringify(left) === JSON.stringify(right);
+
+// Find lyrics in LRCLIB, an open lyrics database. Synced results arrive
+// already timed; plain ones become lines to tap into time.
+function FindLyrics({ audio, duration, onUse }) {
+  const [title, setTitle] = useState(audio.title || "");
+  const [artist, setArtist] = useState(audio.artist || "");
+  const [state, setState] = useState({ busy: false, results: null, error: "" });
+  const search = async (event) => {
+    event?.preventDefault();
+    if (!title.trim()) return setState({ busy: false, results: null, error: "Type the song title first." });
+    setState({ busy: true, results: null, error: "" });
+    try {
+      const results = await searchLyrics({ title, artist });
+      // Results closest to your track's length come first.
+      if (duration) results.sort((a, b) => Math.abs(a.duration - duration) - Math.abs(b.duration - duration));
+      setState({ busy: false, results, error: results.length ? "" : "Nothing found. Check the spelling, or leave out the artist." });
+    } catch (error) {
+      setState({ busy: false, results: null, error: error.message });
+    }
+  };
+  return (
+    <Panel title="Find lyrics" desc="Search by song and artist. Most songs come back already synced, so they play along with your track straight away." testid="lyrics-find" defaultOpen>
+      <form onSubmit={search} className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end">
+        <Field label="Song"><input data-testid="lyrics-find-title" className={inputCls} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Song title" /></Field>
+        <Field label="Artist"><input data-testid="lyrics-find-artist" className={inputCls} value={artist} onChange={(e) => setArtist(e.target.value)} placeholder="Artist (optional)" /></Field>
+        <button type="submit" disabled={state.busy} data-testid="lyrics-find-search" className="inline-flex h-[2.6rem] items-center justify-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50"><Search className="h-4 w-4" />{state.busy ? "Searching…" : "Search"}</button>
+      </form>
+      {state.error && <p role="status" className="mt-3 text-sm text-muted-foreground">{state.error}</p>}
+      {state.results?.length > 0 && (
+        <ul className="mt-4 grid gap-2" data-testid="lyrics-find-results">
+          {state.results.map((result) => {
+            const close = duration > 0 && result.duration > 0 && Math.abs(result.duration - duration) <= 3;
+            return (
+              <li key={result.id} className="flex items-center gap-3 rounded-lg border border-line bg-surface p-3">
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm text-foreground">{result.title} <span className="text-muted-foreground">· {result.artist}</span></p>
+                  <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-faint">
+                    {result.album && <span className="truncate">{result.album}</span>}
+                    {result.duration > 0 && <span className="tabular-nums">{clock(result.duration)}</span>}
+                    <span className={result.synced ? "text-success" : ""}>{result.synced ? "Synced" : "Words only"}</span>
+                    {close && <span className="text-primary">Matches your track</span>}
+                  </p>
+                  <p className="mt-1 truncate text-xs text-muted-foreground">{result.text.split(/\r?\n/).map((line) => line.replace(/^\[[^\]]*\]\s*/, "")).filter(Boolean).slice(0, 2).join(" / ")}</p>
+                </div>
+                <button type="button" onClick={() => onUse(result)} className="h-9 shrink-0 rounded-md border border-line-strong px-3 text-sm text-foreground hover:bg-surface-raised" data-testid={`lyrics-use-${result.id}`}>Use these</button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      <p className="mt-3 text-xs text-faint">Lyrics come from LRCLIB, a free community database. Only show lyrics you're allowed to.</p>
+    </Panel>
+  );
+}
 
 const TimeInput = ({ line, index, end = false, onCommit }) => {
   const raw = end ? line.endTime : line.synced ? line.time : null;
@@ -298,7 +352,17 @@ export default function LyricsTab() {
     </>}
   </div>;
 
+  const useFound = (result) => {
+    const parsed = withAutomaticLyricEnds(parseLyrics(result.text));
+    if (!parsed.length) return toast.error("Those lyrics came back empty. Try another result.");
+    saveLines(parsed, `find:${result.id}`);
+    setLyrics({ enabled: true, lines: parsed });
+    toast.success(result.synced ? `${parsed.length} synced lines added and switched on. Press play to check the timing.` : `${parsed.length} lines added. Tap them into time below.`);
+  };
+  const shiftAll = (seconds) => saveLines(shiftLyrics(linesRef.current, seconds), `shift:${Date.now()}`);
+
   return <>
+    <FindLyrics audio={audio} duration={duration} onUse={useFound} />
     <Panel title="Add lyrics" desc="Paste plain lyrics or import an LRC file. Every line stays editable." testid="lyrics-setup" defaultOpen>
       <div className="mb-4 rounded-lg border border-line bg-surface-sunken p-4 text-foreground "><div className="flex items-center gap-3"><span className="grid h-11 w-11 place-items-center rounded-lg bg-surface-raised text-primary"><WandSparkles className="h-5 w-5" /></span><div className="min-w-0 flex-1"><p className="text-sm font-semibold">{lines.length ? `${lines.length} lyric lines ready` : "Build your lyric timeline"}</p><p className="text-xs text-faint">{syncedCount} synced · {lines.length - syncedCount} untimed</p></div><span className="rounded-full bg-surface-raised px-3 py-1 text-xs tabular-nums text-muted-foreground">{syncProgress}%</span></div><div className="mt-3 h-1.5 overflow-hidden rounded-full bg-surface-raised"><div className="h-full rounded-full transition-all duration-300" style={{ width: `${syncProgress}%` }} /></div></div>
       <ToggleRow testid="lyrics-enabled" label="Show lyrics on profile" checked={Boolean(lyrics.enabled)} onChange={(enabled) => setLyrics({ enabled })} />
@@ -333,7 +397,7 @@ export default function LyricsTab() {
             <span className="min-w-0 flex-1"><span className="block text-sm font-semibold">Timing table <span className="ml-1 text-xs tabular-nums text-muted-foreground">{lines.length} lines</span></span><span className="mt-0.5 block text-xs text-muted-foreground">{timingOpen ? "Edit timestamps and text below" : "Open to edit lines and timestamps"}</span></span>
             <ChevronDown className={`h-4 w-4 shrink-0 text-muted-foreground transition-transform ${timingOpen ? "rotate-180" : ""}`} />
           </button>
-          <div className="flex items-center gap-1"><button type="button" onClick={undo} disabled={!undoStack.current.length} aria-label="Undo lyric edit" className="grid h-9 w-9 place-items-center rounded-lg border border-line text-muted-foreground hover:text-foreground disabled:opacity-30"><Undo2 className="h-4 w-4" /></button><button type="button" onClick={redo} disabled={!redoStack.current.length} aria-label="Redo lyric edit" className="grid h-9 w-9 place-items-center rounded-lg border border-line text-muted-foreground hover:text-foreground disabled:opacity-30"><Redo2 className="h-4 w-4" /></button>{syncedCount > 0 && <button type="button" onClick={() => { saveLines(linesRef.current.map((line) => ({ ...line, time: 0, endTime: null, synced: false })), `clear:${Date.now()}`); setSyncIndex(null); }} className="ml-1 inline-flex h-9 items-center gap-1.5 rounded-lg px-2 text-xs text-muted-foreground hover:bg-surface-raised hover:text-foreground"><RotateCcw className="h-3.5 w-3.5" />Clear timing</button>}</div>
+          <div className="flex items-center gap-1"><button type="button" onClick={undo} disabled={!undoStack.current.length} aria-label="Undo lyric edit" className="grid h-9 w-9 place-items-center rounded-lg border border-line text-muted-foreground hover:text-foreground disabled:opacity-30"><Undo2 className="h-4 w-4" /></button><button type="button" onClick={redo} disabled={!redoStack.current.length} aria-label="Redo lyric edit" className="grid h-9 w-9 place-items-center rounded-lg border border-line text-muted-foreground hover:text-foreground disabled:opacity-30"><Redo2 className="h-4 w-4" /></button>{syncedCount > 0 && <span className="ml-1 inline-flex items-center gap-1 rounded-lg border border-line px-1" title="Move every line earlier or later" data-testid="lyrics-shift"><span className="px-1 text-xs text-faint">Shift all</span>{[[-0.5, "−.5"], [-0.1, "−.1"], [0.1, "+.1"], [0.5, "+.5"]].map(([amount, label]) => <button key={label} type="button" onClick={() => shiftAll(amount)} className="h-8 rounded-md px-1.5 text-xs tabular-nums text-muted-foreground hover:bg-surface-raised hover:text-foreground">{label}</button>)}</span>}{syncedCount > 0 && <button type="button" onClick={() => { saveLines(linesRef.current.map((line) => ({ ...line, time: 0, endTime: null, synced: false })), `clear:${Date.now()}`); setSyncIndex(null); }} className="ml-1 inline-flex h-9 items-center gap-1.5 rounded-lg px-2 text-xs text-muted-foreground hover:bg-surface-raised hover:text-foreground"><RotateCcw className="h-3.5 w-3.5" />Clear timing</button>}</div>
         </div>
         {timingOpen && <div id="lyrics-timing-lines" className="mt-3 border-t border-line pt-3">
           <p className="mb-3 text-xs text-muted-foreground">End times fill from the next synced line. Enter one manually to create a pause.</p>

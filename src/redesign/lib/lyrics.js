@@ -49,3 +49,32 @@ export const exportLyricsLrc = (lines = []) => lines.map((line) => {
   const text = String(line.text || '').replace(/[\r\n]+/g, ' ').trim();
   return line.synced ? `[${formatLyricTime(line.time, true)}]${text}` : text;
 }).filter(Boolean).join('\n');
+
+// Moves every synced line by the same amount (seconds), never before 0:00.
+export const shiftLyrics = (lines = [], seconds = 0) => lines.map((line) => {
+  if (line.synced === false) return line;
+  const time = Math.max(0, Math.round((Number(line.time || 0) + seconds) * 100) / 100);
+  const endTime = line.endTime === null || line.endTime === undefined ? line.endTime : Math.max(time + 0.01, Math.round((Number(line.endTime) + seconds) * 100) / 100);
+  return { ...line, time, endTime };
+});
+
+// Searches LRCLIB, a free, open lyrics database, for synced or plain lyrics.
+export async function searchLyrics({ title = '', artist = '' }, { signal } = {}) {
+  const params = new URLSearchParams();
+  if (title.trim()) params.set('track_name', title.trim());
+  if (artist.trim()) params.set('artist_name', artist.trim());
+  if (!params.toString()) return [];
+  const response = await fetch(`https://lrclib.net/api/search?${params}`, { signal, headers: { Accept: 'application/json' } });
+  if (response.status === 429) throw new Error('The lyrics search is busy. Try again in a minute.');
+  if (!response.ok) throw new Error('The lyrics search did not answer. Try again in a minute.');
+  const rows = await response.json();
+  return (Array.isArray(rows) ? rows : []).filter((row) => !row.instrumental && (row.syncedLyrics || row.plainLyrics)).slice(0, 12).map((row) => ({
+    id: String(row.id),
+    title: String(row.trackName || ''),
+    artist: String(row.artistName || ''),
+    album: row.albumName && row.albumName !== 'null' ? String(row.albumName) : '',
+    duration: Number(row.duration) || 0,
+    synced: Boolean(row.syncedLyrics),
+    text: String(row.syncedLyrics || row.plainLyrics || ''),
+  }));
+}

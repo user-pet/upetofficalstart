@@ -234,6 +234,29 @@ function FounderAndAccount() {
   );
 }
 
+// A copy of everything on the page, as a file the owner keeps.
+function ExportPage() {
+  const { user } = useStore();
+  const download = () => {
+    const { views, viewHistory, ...page } = user.profile;
+    const data = { exportedAt: new Date().toISOString(), site: 'user.pet', username: user.username, page };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `user.pet-${user.username}-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+  return (
+    <Panel title="Download your page" desc="Everything on your page in one file: text, links, tiles, pages and every setting. Pictures are kept as links." testid="settings-export">
+      <button type="button" className={ghostCls} onClick={download} data-testid="settings-export-button">Download .json</button>
+    </Panel>
+  );
+}
+
 function DeleteAccount() {
   const { user, deleteUser } = useStore();
   const navigate = useNavigate();
@@ -319,6 +342,7 @@ export default function Settings() {
         <span className="rounded-full bg-muted px-2.5 py-1 text-xs font-semibold text-muted-foreground">Coming soon</span>
       </Panel>
       <Connections />
+      <ExportPage />
       <DeleteAccount />
     </div>
   );

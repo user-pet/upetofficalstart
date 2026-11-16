@@ -179,6 +179,17 @@ export function ImageTile({ p, tile }) {
   );
 }
 
+// Links visitors see right now: scheduled links only inside their window,
+// pinned links first. (Scheduling hides a link; it is not a secret.)
+export function liveLinks(links = [], now = Date.now()) {
+  const open = links.filter((link) => {
+    const start = Date.parse(link.startAt || "");
+    const end = Date.parse(link.endAt || "");
+    return (!Number.isFinite(start) || start <= now) && (!Number.isFinite(end) || end > now);
+  });
+  return [...open.filter((link) => link.pinned), ...open.filter((link) => !link.pinned)];
+}
+
 // The tiles a wall shows. With nothing chosen yet, a sensible set appears.
 export function boardTiles(p) {
   if (p.tiles?.length) return p.tiles;

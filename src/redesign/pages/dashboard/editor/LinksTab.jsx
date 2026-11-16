@@ -1,7 +1,9 @@
 import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
-import { Plus, Trash2, ArrowUp, ArrowDown, ChevronDown, Link2 } from "lucide-react";
+import { Plus, Trash2, ArrowUp, ArrowDown, ChevronDown, Link2, Pin, CalendarClock } from "lucide-react";
+import { Popover, PopoverContent, PopoverTrigger } from "../../../components/ui/popover";
+import { auth } from "../../../../shared/firebase.js";
 import { useStore } from "../../../lib/store";
 import { PLATFORMS, detectPlatform, iconUrl, BRAND } from "../../../lib/catalog";
 import { Panel, SliderRow, ColorRow, ToggleRow, ChoiceChips, Field, inputCls, btnCls } from "../../../components/Controls";
@@ -29,6 +31,46 @@ const WidgetPanel = ({ id, title, fields }) => {
   );
 };
 
+// datetime-local works in local time; the profile stores ISO (UTC).
+const toLocalInput = (iso) => {
+  const time = Date.parse(iso || "");
+  if (!Number.isFinite(time)) return "";
+  const d = new Date(time - new Date(time).getTimezoneOffset() * 60000);
+  return d.toISOString().slice(0, 16);
+};
+const fromLocalInput = (value) => (value ? new Date(value).toISOString() : "");
+const scheduleText = (link) => {
+  const fmt = (iso) => new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(Date.parse(iso));
+  if (link.startAt && link.endAt) return `${fmt(link.startAt)} to ${fmt(link.endAt)}`;
+  if (link.startAt) return `From ${fmt(link.startAt)}`;
+  if (link.endAt) return `Until ${fmt(link.endAt)}`;
+  return "";
+};
+
+function Schedule({ link, onChange }) {
+  const active = Boolean(link.startAt || link.endAt);
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <button type="button" title={active ? scheduleText(link) : "Schedule"} aria-label="Schedule this link" className={`grid h-9 w-9 place-items-center rounded-lg hover:bg-surface-raised ${active ? "text-primary" : "text-muted-foreground"}`}>
+          <CalendarClock className="h-4 w-4" />
+        </button>
+      </PopoverTrigger>
+      <PopoverContent align="end" className="grid w-72 gap-3 p-4">
+        <p className="text-sm text-foreground">Show this link only between these times</p>
+        <label className="grid gap-1 text-xs text-muted-foreground">From
+          <input type="datetime-local" className={inputCls} value={toLocalInput(link.startAt)} onChange={(e) => onChange("startAt", fromLocalInput(e.target.value))} />
+        </label>
+        <label className="grid gap-1 text-xs text-muted-foreground">Until
+          <input type="datetime-local" className={inputCls} value={toLocalInput(link.endAt)} onChange={(e) => onChange("endAt", fromLocalInput(e.target.value))} />
+        </label>
+        <p className="text-xs text-faint">Hidden links are still in your saved page; this is for timing, not secrets.</p>
+        {active && <button type="button" className="justify-self-start text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground" onClick={() => { onChange("startAt", ""); onChange("endAt", ""); }}>Clear schedule</button>}
+      </PopoverContent>
+    </Popover>
+  );
+}
+
 const platformLabel = (platform) => platform === "namemc" ? "NameMC" : platform[0].toUpperCase() + platform.slice(1);
 
 const DiscordWidgetPanel = () => {
@@ -48,6 +90,41 @@ const DiscordWidgetPanel = () => {
     </div> : <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-dashed bg-background p-4"><div><p className="text-sm font-semibold">Connect Discord first</p><p className="mt-1 text-xs text-muted-foreground">You’ll sign in with Discord and approve basic identity access.</p></div><Link to="/dashboard/settings" className={btnCls}>Connect Discord</Link></div>}
   </Panel>;
 };
+
+// Bring links over from a Linktree page. Adds to the draft; nothing saves until Save.
+function ImportLinks({ links, onAdd }) {
+  const [url, setUrl] = useState("");
+  const [busy, setBusy] = useState(false);
+  const run = async (event) => {
+    event.preventDefault();
+    const token = await auth?.currentUser?.getIdToken?.().catch(() => "");
+    if (!token) return toast.error("Sign in with your user.pet account to import links.");
+    setBusy(true);
+    try {
+      const response = await fetch("/api/import-links", { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify({ url }) });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || "Those links couldn't be imported.");
+      const have = new Set(links.map((link) => link.url));
+      const fresh = data.links.filter((link) => !have.has(link.url)).slice(0, Math.max(0, 40 - links.length));
+      if (!fresh.length) return toast.success("You already have all of those links.");
+      onAdd(fresh.map((link, index) => ({ id: `${Date.now().toString(36)}${index}`, url: link.url, label: link.label || platformLabel(detectPlatform(link.url)), platform: detectPlatform(link.url) })));
+      setUrl("");
+      toast.success(`Added ${fresh.length} ${fresh.length === 1 ? "link" : "links"} from Linktree. Press Save to publish.`);
+    } catch (error) {
+      toast.error(error.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Panel title="Bring your links" desc="Moving from Linktree? Paste your address and your public links come straight in." testid="links-import">
+      <form onSubmit={run} className="flex flex-wrap items-end gap-2">
+        <div className="min-w-56 flex-1"><Field label="Linktree address"><input data-testid="links-import-url" className={inputCls} value={url} onChange={(e) => setUrl(e.target.value)} placeholder="linktr.ee/yourname" autoCapitalize="none" spellCheck={false} /></Field></div>
+        <button type="submit" disabled={busy || !url.trim()} className={btnCls} data-testid="links-import-button">{busy ? "Importing…" : "Import links"}</button>
+      </form>
+    </Panel>
+  );
+}
 
 export default function LinksTab() {
   const { user, setProfile } = useStore();
@@ -120,24 +197,26 @@ export default function LinksTab() {
               onDragOver={(e) => e.preventDefault()}
               onDrop={() => dropAt(i)}
               onDragEnd={() => setDragIndex(null)}
-              className={`grid gap-3 rounded-lg border bg-background p-3 transition-opacity md:grid-cols-[44px_minmax(120px,.45fr)_minmax(180px,1fr)_130px_96px_auto] md:items-center ${dragIndex === i ? "opacity-50 ring-2 ring-line" : ""}`}
+              className={`grid gap-3 rounded-lg border bg-background p-3 transition-opacity md:grid-cols-[44px_minmax(120px,.45fr)_minmax(180px,1fr)] md:items-center ${dragIndex === i ? "opacity-50 ring-2 ring-line" : ""}`}
             >
               <span className="grid h-11 w-11 place-items-center rounded-lg" style={{ color: `#${BRAND[l.platform]?.[0] || BRAND.website[0]}`, background: `#${BRAND[l.platform]?.[0] || BRAND.website[0]}16` }}><PlatformIcon platform={l.platform} color="currentColor" size={20} /></span>
               <Field label="Button text"><input className="w-full bg-transparent text-sm font-semibold outline-hidden" value={l.label} onChange={(e) => edit(i, "label", e.target.value)} /></Field>
               <Field label="Destination"><input className="w-full min-w-0 bg-transparent text-xs text-muted-foreground outline-hidden" value={l.url} onChange={(e) => { edit(i, "url", e.target.value); edit(i, "platform", detectPlatform(e.target.value)); }} /></Field>
-              <select aria-label="Platform icon" data-testid={`link-platform-${i}`} value={l.platform} onChange={(e) => edit(i, "platform", e.target.value)} className="h-10 min-w-0 rounded-lg border bg-background px-3 text-xs">
+              <div className="flex flex-wrap items-center gap-2 md:col-span-3 md:pl-[56px]">
+              <select aria-label="Platform icon" data-testid={`link-platform-${i}`} value={l.platform} onChange={(e) => edit(i, "platform", e.target.value)} className="h-9 min-w-0 rounded-lg border bg-background px-3 text-xs">
                 {PLATFORMS.map((pl) => <option key={pl} value={pl}>{platformLabel(pl)}</option>)}
               </select>
-              <select aria-label="Width" title="Half-width links sit two to a row" data-testid={`link-span-${i}`} value={l.span === "half" ? "half" : "full"} onChange={(e) => edit(i, "span", e.target.value)} className="h-10 min-w-0 rounded-lg border bg-background px-3 text-xs">
+              <select aria-label="Width" title="Half-width links sit two to a row" data-testid={`link-span-${i}`} value={l.span === "half" ? "half" : "full"} onChange={(e) => edit(i, "span", e.target.value)} className="h-9 min-w-0 rounded-lg border bg-background px-3 text-xs">
                 <option value="full">Full width</option>
                 <option value="half">Half width</option>
               </select>
-              <div className="flex justify-end gap-1"><button type="button" title="Move up" disabled={i === 0} onClick={() => move(i, -1)} className="grid h-9 w-9 place-items-center rounded-lg text-muted-foreground hover:bg-surface-raised disabled:opacity-25"><ArrowUp className="h-4 w-4" /></button><button type="button" title="Move down" disabled={i === links.length - 1} onClick={() => move(i, 1)} className="grid h-9 w-9 place-items-center rounded-lg text-muted-foreground hover:bg-surface-raised disabled:opacity-25"><ArrowDown className="h-4 w-4" /></button><button type="button" title="Delete link" data-testid={`link-delete-${i}`} onClick={() => setProfile("links", links.filter((x) => x.id !== l.id))} className="grid h-9 w-9 place-items-center rounded-lg text-danger hover:bg-danger/10"><Trash2 className="h-4 w-4" /></button></div>
+              <div className="ml-auto flex gap-1"><button type="button" title={l.pinned ? "Unpin" : "Pin to the top"} aria-label={l.pinned ? "Unpin" : "Pin to the top"} aria-pressed={Boolean(l.pinned)} data-testid={`link-pin-${i}`} onClick={() => edit(i, "pinned", !l.pinned)} className={`grid h-9 w-9 place-items-center rounded-lg hover:bg-surface-raised ${l.pinned ? "text-primary" : "text-muted-foreground"}`}><Pin className="h-4 w-4" /></button><Schedule link={l} onChange={(key, value) => edit(i, key, value)} /><button type="button" title="Move up" disabled={i === 0} onClick={() => move(i, -1)} className="grid h-9 w-9 place-items-center rounded-lg text-muted-foreground hover:bg-surface-raised disabled:opacity-25"><ArrowUp className="h-4 w-4" /></button><button type="button" title="Move down" disabled={i === links.length - 1} onClick={() => move(i, 1)} className="grid h-9 w-9 place-items-center rounded-lg text-muted-foreground hover:bg-surface-raised disabled:opacity-25"><ArrowDown className="h-4 w-4" /></button><button type="button" title="Delete link" data-testid={`link-delete-${i}`} onClick={() => setProfile("links", links.filter((x) => x.id !== l.id))} className="grid h-9 w-9 place-items-center rounded-lg text-danger hover:bg-danger/10"><Trash2 className="h-4 w-4" /></button></div></div>
             </li>
           ))}
           {!links.length && <li className="text-sm text-muted-foreground">No links yet.</li>}
         </ul>
       </Panel>
+      <ImportLinks links={links} onAdd={(fresh) => setProfile("links", [...links, ...fresh])} />
       <Panel title="Link style" desc="Icons, colours and glow." testid="link-style">
         <div className="space-y-4">
           <div>

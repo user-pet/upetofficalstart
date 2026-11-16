@@ -121,6 +121,9 @@ export function sanitizeRedesignProfile(source = {}, username = '') {
     url: externalUrl(item?.url),
     platform: text(item?.platform || 'website', 32).toLowerCase(),
     span: oneOf(item?.span, ['auto', 'half', 'full'], 'auto'),
+    pinned: Boolean(item?.pinned),
+    startAt: isoDate(item?.startAt),
+    endAt: isoDate(item?.endAt),
   })).filter((item) => item.url) : [];
   const linkIds = new Set(links.map((item) => item.id));
   const tiles = Array.isArray(source.tiles) ? source.tiles.slice(0, 16).map((item, index) => {

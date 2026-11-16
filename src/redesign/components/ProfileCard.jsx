@@ -40,7 +40,7 @@ import StreamingPlayer from "./StreamingPlayer";
 import ProfileFloatingLayer from "./ProfileFloatingLayer";
 import { useProfileFont, nameStyle } from "../lib/profileFonts";
 import { pointerCss } from "../lib/pointers";
-import { LinkTile, ClockTile, NoteTile, CountdownTile, ImageTile, boardTiles, tileStyle } from "./ProfileTiles";
+import { LinkTile, ClockTile, NoteTile, CountdownTile, ImageTile, boardTiles, tileStyle, liveLinks } from "./ProfileTiles";
 import { PageDots, PageView } from "./ProfilePages";
 
 const formatTime = (seconds) => {
@@ -946,6 +946,7 @@ const Links = ({ p, compact }) => {
           <LinkIcon l={l} ls={ls} accent={p.card.accent} />
           <span className="min-w-0 flex-1 truncate text-left">{l.label || l.url}</span>
           {tile && <ArrowUpRight className="upet-link-arrow size-3.5 shrink-0" style={{ color: p.card.accent }} aria-hidden="true" />}
+          {l.pinned && <span className="size-1.5 shrink-0 rounded-full" style={{ background: p.card.accent }} aria-label="Pinned" />}
         </a>
       ))}
     </div>
@@ -1525,14 +1526,16 @@ const BentoBoard = ({ p }) => {
   );
 };
 
-export const ProfileCard = ({ p }) =>
-  p.card.layout === "grid" ? (
+export const ProfileCard = ({ p: source }) => {
+  const p = { ...source, links: liveLinks(source.links) };
+  return p.card.layout === "grid" ? (
     <BentoBoard p={p} />
   ) : (
     <Shell p={p}>
       <Body p={p} />
     </Shell>
   );
+};
 
 const DesktopFit = ({
   children,
@@ -1611,7 +1614,8 @@ const DesktopFit = ({
   );
 };
 
-export const SlideshowPage = ({ p }) => {
+export const SlideshowPage = ({ p: source }) => {
+  const p = { ...source, links: liveLinks(source.links) };
   const ref = useRef(null);
   const slides = [
     ["Profile", <Identity p={p} />],

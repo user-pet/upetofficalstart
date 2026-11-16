@@ -46,7 +46,7 @@ export function HeroProfile({ draft, className = "" }) {
       ...base,
       displayName: draft.name.trim() || "you",
       alias: draft.name.trim() || "you",
-      bio: "Making things, mostly at night. This page is a sample; change it on the left.",
+      bio: "Making things, mostly at night. This is a sample page: make it yours.",
       location: "Somewhere online",
       badges: [],
       shownBadges: [],

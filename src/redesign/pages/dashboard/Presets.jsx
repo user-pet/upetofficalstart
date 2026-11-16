@@ -10,9 +10,9 @@ import { changeProfilePreset, listProfilePresets } from '../../lib/profilePreset
 import { useStore } from '../../lib/store';
 
 const PresetPreview = ({ profile, tall = false }) => (
-  <div className="pointer-events-none relative overflow-hidden rounded-lg bg-black">
-    <PreviewFrame profile={profile} view="profile" className={tall ? 'h-full min-h-[520px] w-full' : 'h-72 w-full'} />
-    {!tall && <div className="absolute inset-x-0 bottom-0 h-20 from-black/80 to-transparent" />}
+  <div className="pointer-events-none relative overflow-hidden rounded-lg bg-surface-sunken">
+    <PreviewFrame profile={profile} view="profile" className={tall ? 'h-full min-h-96 w-full' : 'h-72 w-full'} />
+    {!tall && <div className="absolute inset-x-0 bottom-0 h-20 from-background/80 to-transparent" />}
   </div>
 );
 
@@ -128,7 +128,7 @@ export default function Presets() {
     </div> : <div className="panel grid min-h-72 place-items-center rounded-lg border border-dashed p-8 text-center"><div><Sparkles className="mx-auto h-7 w-7 text-primary" /><h2 className="mt-3 font-display text-lg font-bold">Save your first profile</h2><p className="mt-1 text-sm text-muted-foreground">Your current live design will appear here as a visual preset.</p></div></div>}
 
     <Dialog open={Boolean(selected)} onOpenChange={(open) => !open && setPreviewId('')}>
-      <DialogContent className="grid h-[calc(100dvh-1rem)] max-h-[900px] w-[calc(100vw-1rem)] max-w-4xl grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden rounded-lg p-3 sm:h-[92dvh] sm:p-5">
+      <DialogContent className="grid h-[calc(100dvh-1rem)] max-h-screen w-[calc(100vw-1rem)] max-w-4xl grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden rounded-lg p-3 sm:h-[92dvh] sm:p-5">
         <DialogHeader className="pr-8 text-left"><DialogTitle className="font-display">{selected?.name || 'Profile preview'}</DialogTitle></DialogHeader>
         <div className="min-h-0 overflow-hidden rounded-lg bg-surface-sunken p-1 sm:p-3">{selected && <PresetPreview profile={selected.profile} tall />}</div>
         {selected && <div className="flex flex-wrap items-center justify-between gap-2"><span className="text-xs text-muted-foreground">This is how the saved version looks.</span><button type="button" disabled={busy || selected.id === data.activePresetId} onClick={() => run(`activate-${selected.id}`, 'activate', { id: selected.id }, `${selected.name} is now live`)} className={btnCls}>{selected.id === data.activePresetId ? 'Currently live' : 'Use this profile'}</button></div>}

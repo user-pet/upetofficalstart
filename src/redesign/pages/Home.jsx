@@ -67,17 +67,30 @@ function Choice({ active, onClick, children, testid }) {
 
 function Hero({ draft, user }) {
   return (
-    <section className="page grid gap-10 pb-16 pt-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:items-center lg:gap-16 lg:pt-16" aria-labelledby="home-title">
-      <div>
+    <section className="page grid gap-8 pb-16 pt-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-x-16 lg:pt-16" aria-labelledby="home-title">
+      <div className="lg:self-end">
         <p className="label">Link in bio, made by you</p>
         <h1 id="home-title" data-testid="hero-title" className="mt-4 font-display text-5xl 2xl:text-6xl">
           Make a page that looks like <span className="text-primary">you.</span>
         </h1>
         <p className="mt-5 max-w-lg text-lg text-muted-foreground">
-          Your links, your music and your colours on one page. The page on the right is real: change it here before you even sign up.
+          Your links, your music and your colours on one page. The page you see here is real: change it before you even sign up.
         </p>
+      </div>
 
-        <div className="mt-8 space-y-5 rounded-lg border border-line bg-surface p-5" aria-label="Try the editor">
+      <figure className="relative lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-center" data-testid="hero-preview">
+        <div className="overflow-hidden rounded-xl border border-line bg-surface-sunken">
+          <div className="flex h-10 items-center border-b border-line px-4 text-sm text-faint">
+            user.pet/<span className="text-foreground">{draft.handle}</span>
+          </div>
+          <HeroProfile draft={draft} className="h-[min(40rem,75vh)] min-h-[30rem] w-full" />
+        </div>
+        <figcaption className="mt-3 text-sm text-faint">Live preview, rendered the same way as a real page.</figcaption>
+      </figure>
+
+      <div className="lg:self-start">
+
+        <div className="space-y-5 rounded-lg border border-line bg-surface p-5" aria-label="Try the editor">
           <label className="block">
             <span className="label">Your name</span>
             <input value={draft.name} onChange={(e) => draft.setName(e.target.value.slice(0, 24))} maxLength={24} data-testid="hero-name"
@@ -108,15 +121,6 @@ function Hero({ draft, user }) {
         {!user && <p className="mt-3 text-sm text-faint">New pages are invite-only for now.</p>}
       </div>
 
-      <figure className="relative" data-testid="hero-preview">
-        <div className="overflow-hidden rounded-xl border border-line bg-surface-sunken">
-          <div className="flex h-10 items-center border-b border-line px-4 text-sm text-faint">
-            user.pet/<span className="text-foreground">{draft.handle}</span>
-          </div>
-          <HeroProfile draft={draft} className="h-[min(40rem,75vh)] min-h-[30rem] w-full" />
-        </div>
-        <figcaption className="mt-3 text-sm text-faint">Live preview, rendered the same way as a real page.</figcaption>
-      </figure>
     </section>
   );
 }

@@ -116,7 +116,7 @@ const DecorationPicker = ({ open, onOpenChange }) => {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        className="panel h-[100dvh] max-h-[100dvh] w-screen max-w-none overflow-hidden rounded-none border-0 p-0 sm:h-[min(92dvh,760px)] sm:max-h-[92dvh] sm:w-[calc(100vw-2rem)] sm:max-w-4xl sm:rounded-lg sm:border"
+        className="panel h-[100dvh] max-h-[100dvh] w-screen max-w-none overflow-hidden rounded-none border-0 p-0 sm:h-[min(92dvh,47.5rem)] sm:max-h-[92dvh] sm:w-[calc(100vw-2rem)] sm:max-w-4xl sm:rounded-lg sm:border"
         data-testid="decoration-dialog"
       >
         <div className="grid h-full min-h-0 grid-rows-[minmax(0,1fr)_auto] md:grid-cols-[minmax(0,1fr)_280px] md:grid-rows-1">
@@ -641,7 +641,7 @@ export default function EffectsTab() {
         )}
         {category === "background" && (
           <div className="flex items-center gap-2 text-xs leading-relaxed text-muted-foreground">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-300" />
+            <span className="h-1.5 w-1.5 rounded-full bg-success" />
             Only your selected background runs in the full preview.
           </div>
         )}

@@ -2,9 +2,15 @@
 
 ## What this is
 user.pet is a link-in-bio platform competing with Linktree, guns.lol, noiz.bio and GoFundMe.
-The selling point is NOT usernames or UIDs. It is **you**: deep customization of your own page,
-plus shops (users sell things from their profile) and a donations section on each profile.
+The selling point is NOT usernames or UIDs. It is **you**: deep customization of your own page.
 Public URLs are `user.pet/{username}`. The live site is currently an "Under Construction" page.
+
+## Shops and donations: PAUSED
+Shops (selling from a profile) and donations are **not live and must not be built or enabled**.
+- No pages, routes, nav items, tabs, buttons, marketing copy or checkout code for them.
+- Leftover data (`profile.shop`) is preserved but never rendered; old `/:username/shop` URLs redirect to the profile.
+- When they return, payments use **Stripe Connect**. Never handle card data or money ourselves. Plan it before writing code.
+- Keep layouts flexible so a shop/donate section can slot into the profile and the dashboard rail later.
 
 ## Source of truth
 - Trust the code. The `.md` files in the repo root are unreliable. Ignore them.
@@ -16,7 +22,18 @@ Public URLs are `user.pet/{username}`. The live site is currently an "Under Cons
 React 19, Vite 7, Tailwind 3, Radix UI, Firebase (auth, Firestore, storage), Vercel serverless in `api/`, Discord bot in `discord-bot/`.
 Copy `.env.example` to `.env.local` and fill in the Firebase values. Run with `npm install` then `npm run dev`.
 
-## Why the current design looks generic (found by reading the code)
+## Design system (current)
+- Tokens live in `src/redesign/styles/tokens.css`; Tailwind maps every colour, size and radius to them (`tailwind.config.cjs`). Do not hard-code colours or pixel sizes in the chrome.
+- Palette: plum-tinted off-black (`--upet-bg #110f10`), bone-white text, ONE hot accent `--upet-accent #FF3D8B`. Change that one value to re-skin the site.
+- Fonts (self-hosted in `public/fonts/brand`, Fontshare licence): **Alpino** headlines (`font-display`), **Satoshi** UI (`font-sans`), **Cabinet Grotesk** for big numbers/stats only (`font-figure`).
+- Type scale 11/13/15/18/22/28/36/48/64/88px (`text-xs` … `text-6xl`); 11px minimum. Radii `rounded-sm/md/lg/xl` only.
+- Flat bordered panels (`.panel`), no glass, glow, gradients or decorative grids. Motion only inside profile previews.
+- Dark-only for now (site, dashboard and Help). A light palette would be one more token block.
+- **Public profiles keep each user's own styling.** The renderer (`ProfileCard`, `ProfileBits`, `EffectRenderer`, `EntryGate`, `Widgets`, `StreamingPlayer`, `ProfileFloatingLayer`) uses frozen values from `styles/profile-legacy.css`; never point it at site tokens.
+- Dashboard edits are a draft: the unsaved-changes bar offers Revert/Save, and Save writes once (`saveChanges`/`revertChanges` in the store).
+- To look at the app without touching production, run Vite with the `VITE_FIREBASE_*` variables blanked; dev mode falls back to a browser-local account.
+
+## Why the old design looked generic (historical)
 - One look everywhere: near-black, sky-blue accent, glass blur, glows, gradients (about 90 gradient stops, 67 glow refs, 57 custom shadows, 30 backdrop blurs in `src/redesign`).
 - Design tokens exist in `src/redesign/index.css`, but components hard-code colours (e.g. `sky-400`, `#080d16` in `Header.jsx`) and bypass them.
 - Three near-identical sans fonts (Geist, Manrope, Urbanist). About 15 Google font families load twice (`index.html` and an `@import` in `index.css`).
@@ -32,12 +49,12 @@ Copy `.env.example` to `.env.local` and fill in the Firebase values. Run with `n
 - Component sites (React Bits, Aceternity, Magic UI, shadcn, 21st.dev) will be used for pieces, but only inside the token system. No stacking effects.
 
 ## Plan
-1. Delete dead code and unused dependencies.
-2. New design tokens and typography, used everywhere. No hard-coded colours.
-3. Rebuild header, home page and footer.
-4. Restyle dashboard and editor.
-5. Redesign public profile cards.
-6. Shops and donations: use Stripe Connect. Never handle card data or money ourselves. Plan this before touching those pages (`src/redesign/pages/Donate.jsx` exists).
+1. ~~Delete dead code and unused dependencies.~~ Done (branch `redesign/warm-v3`).
+2. ~~New design tokens and typography, used everywhere.~~ Done.
+3. ~~Rebuild header, home page and footer.~~ Done.
+4. ~~Restyle dashboard and editor.~~ Done.
+5. Public profile cards: keep users' styling; only the chrome around them follows the site.
+6. Shops and donations: paused (see above).
 
 ## Things to check or fix
 - The repo is public and contains founder email addresses. Suggest making it private.

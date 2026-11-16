@@ -173,13 +173,7 @@
     cursor: pointer;
   }
   html {
-    /* A still wash of colour behind the glass: one accent, never animated. */
-    background:
-      radial-gradient(60rem 40rem at 8% -10%, rgb(150 140 170 / 0.13), transparent 70%),
-      radial-gradient(50rem 36rem at 100% 30%, color-mix(in srgb, var(--upet-accent) 5%, transparent), transparent 70%),
-      radial-gradient(70rem 50rem at 40% 120%, rgb(90 110 140 / 0.12), transparent 70%),
-      var(--upet-bg);
-    background-attachment: fixed;
+    background: var(--upet-bg);
     -webkit-text-size-adjust: 100%;
   }
   body {
@@ -219,8 +213,9 @@
 
 @layer components {
   /* One label style for eyebrows and field groups. Never smaller than xs. */
+  /* Small field and group labels: sentence case, quiet. */
   .label {
-    @apply text-xs font-medium uppercase tracking-widest text-faint;
+    @apply text-sm font-medium text-muted-foreground;
   }
   /* Flat-edged frosted panel: the container style for the chrome. */
   .panel {
@@ -254,17 +249,12 @@
   position: relative;
 }
 
-/* Frosted glass: tinted, partly see-through and blurred, with a lit top edge. */
+/* A card: solid surface, soft border, no blur or glow. */
 @utility glass {
   background: var(--upet-surface);
   border: 1px solid var(--upet-line);
-  box-shadow: inset 0 1px 0 var(--upet-glass-sheen);
-  -webkit-backdrop-filter: blur(var(--upet-glass-blur)) saturate(1.3);
-  backdrop-filter: blur(var(--upet-glass-blur)) saturate(1.3);
 }
-/* Rails, top bars and the site header: darker glass that content scrolls under. */
+/* Rail, top bar and site header. */
 @utility glass-bar {
   background: var(--upet-chrome);
-  -webkit-backdrop-filter: blur(var(--upet-glass-blur)) saturate(1.3);
-  backdrop-filter: blur(var(--upet-glass-blur)) saturate(1.3);
 }

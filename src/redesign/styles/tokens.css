@@ -47,18 +47,13 @@
 
   /* ── Neutrals: off-black with a plum undertone, bone-white text ── */
   --upet-bg: #110f10; /* page */
-  /* Surfaces are frosted glass: tinted, partly see-through, blurred where
-   * they float (see .glass in index.css). Solid fallbacks for wells. */
-  --upet-surface: color-mix(in srgb, #1d191b 70%, transparent); /* panels */
-  --upet-surface-raised: color-mix(in srgb, #2a2427 78%, transparent); /* inputs, hovers, popovers */
-  --upet-surface-sunken: color-mix(in srgb, #0b0a0b 72%, transparent); /* wells, phone screen */
-  --upet-line: rgb(255 240 246 / 0.09); /* hairlines, panel borders */
-  --upet-line-strong: rgb(255 240 246 / 0.18); /* input borders, hover borders */
-
-  /* ── Glass ── */
-  --upet-glass-blur: 22px;
-  --upet-glass-sheen: rgb(255 255 255 / 0.06); /* the lit top edge */
-  --upet-chrome: color-mix(in srgb, #110f10 62%, transparent); /* rail, bars, header */
+  /* Solid, softly separated surfaces: a clean product dashboard. */
+  --upet-surface: #181516; /* cards */
+  --upet-surface-raised: #221e20; /* inputs, hovers, menus */
+  --upet-surface-sunken: #0c0b0b; /* wells, phone screen */
+  --upet-line: rgb(255 240 246 / 0.07); /* card borders, dividers */
+  --upet-line-strong: rgb(255 240 246 / 0.14); /* input borders, hover borders */
+  --upet-chrome: #131112; /* rail, top bar, site header */
 
   /* ── Text ── */
   --upet-text: #f6eee8; /* 16.6:1 */
@@ -88,10 +83,10 @@
   --upet-text-6xl: 5.5rem;
 
   /* ── Shape ── */
-  --upet-radius-sm: 0.375rem; /* chips, kbd */
-  --upet-radius-md: 0.625rem; /* buttons, inputs */
-  --upet-radius-lg: 0.875rem; /* panels, cards */
-  --upet-radius-xl: 1.5rem; /* phone frame, hero stage */
+  --upet-radius-sm: 0.5rem; /* chips, kbd */
+  --upet-radius-md: 0.75rem; /* buttons, inputs */
+  --upet-radius-lg: 1rem; /* cards */
+  --upet-radius-xl: 1.5rem; /* large stages */
 
   /* ── Layout ── */
   --upet-page-max: 76rem;

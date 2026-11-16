@@ -89,18 +89,18 @@
   .editor-sections {
     counter-reset: ws-section;
   }
+  /* In the editor, each panel is its own card with a small step number. */
+  .editor-sections {
+    @apply grid gap-4;
+  }
   .editor-sections .ws-section {
-    @apply rounded-none border-0 border-t border-line bg-transparent px-0 pb-10 pt-8 shadow-none backdrop-blur-none sm:px-0;
     counter-increment: ws-section;
   }
-  .editor-sections .ws-section:first-child {
-    @apply border-t-0 pt-2;
-  }
   .editor-sections .ws-section-number {
-    @apply text-xs font-medium uppercase tracking-widest text-faint mb-3 block text-primary;
+    @apply mb-1 block text-xs font-medium tabular-nums text-faint;
   }
   .editor-sections .ws-section-number::before {
-    content: counter(ws-section, decimal-leading-zero);
+    content: "Step " counter(ws-section);
   }
 
   /* ── Editor ──────────────────────────────────────────────── */
@@ -251,10 +251,8 @@
   justify-content: space-between;
   padding: 0.625rem 0.5rem 0.375rem 0;
   color: var(--upet-text-faint);
-  font-size: var(--upet-text-xs);
+  font-size: var(--upet-text-sm);
   font-weight: 500;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
   text-align: left;
   transition: color 200ms ease;
 }

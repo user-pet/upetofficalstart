@@ -27,7 +27,7 @@ export const Panel = ({
           <span className="ws-section-number" aria-hidden="true" />
           <div className="flex items-start gap-4">
             <div className="min-w-0 flex-1">
-              <h3 className="font-display text-2xl text-foreground">
+              <h3 className="text-lg font-semibold text-foreground">
                 <button
                   type="button"
                   onClick={() => setMobileOpen((open) => !open)}
@@ -151,11 +151,11 @@ export const dangerCls =
   "inline-flex h-10 items-center justify-center gap-2 rounded-md border border-danger/40 bg-transparent px-4 text-sm font-medium text-danger hover:bg-danger/10 disabled:opacity-50";
 
 export const PageTitle = ({ title, sub, eyebrow }) => (
-  <div className="mb-8">
-    {eyebrow && <p className="label mb-3">{eyebrow}</p>}
-    <h1 className="font-display text-4xl text-foreground sm:text-5xl">{title}</h1>
+  <div className="mb-6">
+    {eyebrow && <p className="mb-2 text-sm text-faint">{eyebrow}</p>}
+    <h1 className="font-display text-3xl text-foreground sm:text-4xl">{title}</h1>
     {sub && (
-      <p className="mt-3 max-w-2xl text-base text-muted-foreground">{sub}</p>
+      <p className="mt-2 max-w-2xl text-sm text-muted-foreground">{sub}</p>
     )}
   </div>
 );

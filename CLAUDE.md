@@ -25,7 +25,7 @@ Copy `.env.example` to `.env.local` and fill in the Firebase values. Run with `n
 ## Design system (current)
 - Tailwind CSS 4 (`@tailwindcss/vite`). Tokens live in `src/redesign/styles/tokens.css`; the `@theme` block in `src/redesign/index.css` maps every colour, size and radius to them. Do not hard-code colours or pixel sizes in the chrome.
 - Palette: plum-tinted off-black (`--upet-bg #110f10`), bone-white text, ONE hot accent `--upet-accent #FF3D8B` used sparingly (buttons, selection, focus). Change that one value to re-skin the site.
-- Glass: surfaces are frosted (`glass` / `glass-bar` utilities, `.panel`) over a still, mostly neutral colour wash on `html`. No glows, nothing animated in the chrome.
+- Look: a clean product dashboard (think guns.lol, Linktree, GoFundMe). Solid cards with soft borders and soft corners (`.panel`, `glass` utility = card, `glass-bar` = rail/top bar), sentence-case labels, no blur, glow, chunky/retro styling or decorative patterns. Nothing animated in the chrome.
 - Fonts (self-hosted in `public/fonts/brand`, Fontshare licence): **Alpino** headlines (`font-display`), **Satoshi** UI (`font-sans`), **Cabinet Grotesk** for big numbers only (`font-figure`).
 - Type scale 11/13/15/18/22/28/36/48/64/88px (`text-xs` … `text-6xl`); 11px minimum. Radii `rounded-sm/md/lg/xl`.
 - Components: Liro (tabs, sortable list, file upload, colour picker, accordion, field, popover) and the Magic UI iPhone frame live in `src/redesign/components/ui/`. Their shadcn variables are pointed at our tokens in `index.css`, and their enter/exit animations are switched off. Install more with the shadcn CLI (`components.json` has the @liro registry).
@@ -48,7 +48,7 @@ Copy `.env.example` to `.env.local` and fill in the Firebase values. Run with `n
 ## Design direction (agreed, adjust with the owner)
 - Reference: noiz.bio, but a new, original design. Do NOT copy their copy, wordmark or visuals. guns.lol is a secondary reference.
 - Borrow structure only: left-rail dashboard grouped into sections, sticky live phone preview on the right, tabs (You / Card / Background / Colors & fonts / Effects), numbered sections, unsaved-changes bar, "Look" cards that preview each style, stats strip, 4-tab dashboard walkthrough on the home page, simple two-tier pricing, FAQ.
-- Our direction: off-black with bone text and ONE hot accent, Alpino headlines, Satoshi UI, frosted glass panels (no glow), motion reserved for profiles.
+- Our direction: off-black with bone text and ONE hot accent, Alpino headlines, Satoshi UI, clean solid cards (no glass, no glow, not retro), motion reserved for profiles.
 - Home hero must sell "this is you": a live profile people can customize before signing up. Not a username-claim headline.
 - Component sites (React Bits, Aceternity, Magic UI, shadcn, 21st.dev) will be used for pieces, but only inside the token system. No stacking effects.
 
@@ -69,3 +69,7 @@ Copy `.env.example` to `.env.local` and fill in the Firebase values. Run with `n
 - Don't deploy or push without being asked. Show diffs and explain changes briefly.
 - Look at the app in a browser after UI changes. Don't trust the code alone.
 - Keep copy short and human. No buzzwords.
+## Owner preferences (2026-11-16)
+- Not "AI template": avoid uppercase eyebrow labels everywhere, glass, glows, numbered "01" headers, identical card grids with captions.
+- Keep the background shaders (owner loves them) but never use Galaxy for demos or defaults; it reads as chaotic.
+- The iPhone frame appears only in the editor preview and the home hero.

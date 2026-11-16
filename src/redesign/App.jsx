@@ -1,5 +1,6 @@
 import { Suspense, useEffect, useLayoutEffect } from "react";
 import { BrowserRouter, Routes, Route, useLocation, Navigate, useParams } from "react-router-dom";
+import { profileFromHost } from '../shared/profileHost.js';
 import { Toaster } from "sonner";
 import { StoreProvider, useStore } from "./lib/store";
 import { Header } from "./components/Header";
@@ -113,7 +114,28 @@ const Themed = () => {
   return <Toaster theme={theme} position="bottom-right" richColors />;
 };
 
+// name.user.pet: the whole app is that one profile and its pages.
+const hostProfile = typeof window !== 'undefined' ? profileFromHost(window.location.hostname) : '';
+
+function HostProfileApp() {
+  return (
+    <StoreProvider>
+      <div className="App">
+        <BrowserRouter>
+          <RouteErrorBoundary><Suspense fallback={<RouteLoading />}><Routes>
+            <Route path="/" element={<ProfilePage hostUsername={hostProfile} />} />
+            <Route path="/:page" element={<ProfilePage hostUsername={hostProfile} />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes></Suspense></RouteErrorBoundary>
+        </BrowserRouter>
+        <Themed />
+      </div>
+    </StoreProvider>
+  );
+}
+
 function App() {
+  if (hostProfile) return <HostProfileApp />;
   return (
     <StoreProvider>
       <div className="App">
@@ -140,6 +162,7 @@ function App() {
             <Route path="/biz/:id" element={<Navigate to="/" replace />} />
             <Route path="/:username/shop/chat/:threadId" element={<RetiredProfilePage />} />
             <Route path="/:username/shop" element={<RetiredProfilePage />} />
+            <Route path="/:username/:page" element={<ProfilePage />} />
             <Route path="/:username" element={<ProfilePage />} />
           </Routes></Suspense></RouteErrorBoundary>
         </BrowserRouter>

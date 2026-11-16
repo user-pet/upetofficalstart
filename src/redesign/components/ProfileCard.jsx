@@ -18,6 +18,10 @@ import {
   Captions,
   SkipBack,
   SkipForward,
+  ArrowUpRight,
+  Eye,
+  Languages,
+  CalendarDays,
 } from "lucide-react";
 import {
   Avatar,
@@ -34,6 +38,10 @@ import { BRAND, BADGES } from "../lib/catalog";
 import { activeLyricIndex, waitingForLyric } from "../lib/lyrics";
 import StreamingPlayer from "./StreamingPlayer";
 import ProfileFloatingLayer from "./ProfileFloatingLayer";
+import { useProfileFont } from "../lib/profileFonts";
+import { pointerCss } from "../lib/pointers";
+import { LinkTile, ClockTile, NoteTile, CountdownTile, ImageTile, boardTiles, tileStyle } from "./ProfileTiles";
+import { PageDots, PageView } from "./ProfilePages";
 
 const formatTime = (seconds) => {
   const safe = Math.max(0, Number(seconds) || 0);
@@ -911,8 +919,11 @@ const Links = ({ p, compact }) => {
         ))}
       </div>
     );
+  // Half-width links opt a list into two columns; everything else is full width.
+  const columns = p.links.some((l) => l.span === "half");
+  const tile = ls.look === "tile";
   return (
-    <div className="space-y-2">
+    <div className={columns ? "grid grid-cols-2 gap-2" : "space-y-2"}>
       {p.links.map((l) => (
         <a
           key={l.id}
@@ -921,11 +932,20 @@ const Links = ({ p, compact }) => {
           rel="noreferrer"
           data-testid={`profile-link-${l.id}`}
           data-analytics-feature="Profile links"
-          className="flex items-center gap-3 border border-white/10 bg-white/5 px-3 py-2.5 text-[0.875rem]/[1.25rem] text-white transition-colors hover:bg-white/10"
-          style={{ borderRadius: ls.radius }}
+          className={`${
+            tile
+              ? "upet-link-tile flex items-center gap-3 border px-3.5 py-3 text-[0.875rem]/[1.25rem] font-medium"
+              : "flex items-center gap-3 border border-white/10 bg-white/5 px-3 py-2.5 text-[0.875rem]/[1.25rem] text-white transition-colors hover:bg-white/10"
+          } ${columns && l.span !== "half" ? "col-span-2" : ""}`}
+          style={
+            tile
+              ? { borderRadius: ls.radius, color: p.card.textColor, "--link-line": hexA(p.card.textColor, 0.12), background: hexA(p.card.textColor, 0.045), "--link-accent": p.card.accent }
+              : { borderRadius: ls.radius }
+          }
         >
           <LinkIcon l={l} ls={ls} accent={p.card.accent} />
-          <span className="flex-1 truncate text-left">{l.label || l.url}</span>
+          <span className="min-w-0 flex-1 truncate text-left">{l.label || l.url}</span>
+          {tile && <ArrowUpRight className="upet-link-arrow size-3.5 shrink-0" style={{ color: p.card.accent }} aria-hidden="true" />}
         </a>
       ))}
     </div>
@@ -939,13 +959,36 @@ const Widgets = ({ widgets }) => (
   </>
 );
 
-const Identity = ({ p, align = "center", avatarSize = 104 }) => {
+const NAME_SIZES = {
+  sm: "text-[1.25rem]/[1.75rem]",
+  md: "text-[1.5rem]/[2rem]",
+  lg: "text-[1.875rem]/[2.25rem]",
+  xl: "text-[2.25rem]/[2.5rem]",
+};
+// The wall header sets the name as a headline, one step up from each size.
+const HEADLINE_SIZES = {
+  sm: "text-[2rem]/[2.25rem]",
+  md: "text-[2.75rem]/[3rem]",
+  lg: "text-[3.5rem]/[3.75rem]",
+  xl: "text-[4.5rem]/[4.5rem]",
+};
+const joinedText = (time) => (Number(time) > 0 ? `Joined ${new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric" }).format(Number(time))}` : "");
+
+const Identity = ({ p, align = "center", avatarSize = 104, hideAvatar = false, headline = false }) => {
   const shown = (p.shownBadges || []).filter((b) => p.badges.includes(b));
+  const nameSize = (headline ? HEADLINE_SIZES : NAME_SIZES)[p.card.nameSize || "md"];
+  const bioStyle = p.card.bioStyle || "normal";
+  const joined = p.card.showJoined ? joinedText(p.joinedAt) : "";
+  const meta = [
+    p.languages && [Languages, p.languages],
+    joined && [CalendarDays, joined],
+    p.card.showViews && [Eye, `${Number(p.views || 0).toLocaleString("en-GB")} views`],
+  ].filter(Boolean);
   return (
     <div
       className={`flex flex-col gap-1 ${align === "center" ? "items-center text-center" : "items-start text-left"}`}
     >
-      <Avatar
+      {!hideAvatar && <Avatar
         media={p.media.avatar}
         name={p.username}
         size={Math.round(avatarSize * ((p.card.avatarSize || 104) / 104))}
@@ -956,9 +999,9 @@ const Identity = ({ p, align = "center", avatarSize = 104 }) => {
         hue={p.effects.decoHue}
         decoSize={p.effects.decoSize}
         className="mb-2"
-      />
+      />}
       <h2
-        className="profile-display text-[1.5rem]/[2rem] font-extrabold"
+        className={`profile-display ${nameSize} font-extrabold`}
         style={{ color: p.effects.textColor || p.card.textColor }}
       >
         <FxText
@@ -1001,14 +1044,14 @@ const Identity = ({ p, align = "center", avatarSize = 104 }) => {
       )}
       {p.bio && (
         <p
-          className="mt-2 max-w-xs text-[0.875rem]/[1.25rem]"
+          className={`mt-2 ${headline ? "max-w-md" : "max-w-xs"} text-[0.875rem]/[1.25rem] ${bioStyle === "normal" ? "" : "italic"}`}
           style={{ color: hexA(p.card.textColor, 0.8) }}
         >
           <FxText
             fx={p.effects.bioText}
             speed={p.effects.speed}
             reducedMotion={p.effects.reducedMotion}
-            text={p.bio}
+            text={bioStyle === "quote" ? `\u201c${p.bio}\u201d` : p.bio}
           />
         </p>
       )}
@@ -1021,6 +1064,31 @@ const Identity = ({ p, align = "center", avatarSize = 104 }) => {
           {p.location}
         </div>
       )}
+      {meta.map(([Icon, label]) => (
+        <div
+          key={label}
+          className="flex items-center gap-1 text-[0.75rem]/[1rem] opacity-60"
+          style={{ color: p.card.textColor }}
+        >
+          <Icon className="h-3 w-3" aria-hidden="true" />
+          {label}
+        </div>
+      ))}
+    </div>
+  );
+};
+
+// A moving edge around the card, in the profile's own two colours.
+const CardFrame = ({ kind, p }) => {
+  if (!kind || kind === "none") return null;
+  return (
+    <div
+      aria-hidden="true"
+      className={`upet-frame upet-frame-${kind}`}
+      style={{ borderRadius: p.card.radius, "--frame-a": p.card.accent, "--frame-b": p.effects.color2 || p.card.textColor }}
+    >
+      {(kind === "corners" || kind === "blueprint") && <><i /><i /><i /><i /></>}
+      {kind === "blueprint" && <b />}
     </div>
   );
 };
@@ -1102,15 +1170,26 @@ const Shell = ({ p, children, testid = "profile-card" }) => {
     rise: { opacity: 0, y: 24 },
     zoom: { opacity: 0, scale: 0.92 },
     blur: { opacity: 0, filter: "blur(12px)" },
+    flip: { opacity: 0, rotateY: -78, y: 18 },
+    sweep: { opacity: 0, x: -56, skewX: 5 },
+    snap: { opacity: 0, scale: 1.08 },
+    ripple: { opacity: 0, scale: 0.9 },
   }[entrance];
+  // Extra transform channels only exist for the entrances that use them, so
+  // the older entrances animate exactly as they always have.
+  const settle = {
+    flip: { rotateY: 0 },
+    sweep: { x: 0, skewX: 0 },
+  }[entrance];
+  const frame = reduce ? "none" : p.card.frame || "none";
   return (
     <motion.div
       key={entrance}
-      className="mx-auto w-full"
-      style={{ maxWidth: p.card.width }}
+      className={`mx-auto w-full ${p.card.layout === "crest" ? "pt-14" : ""}`}
+      style={{ maxWidth: p.card.width, ...(entrance === "flip" ? { transformPerspective: 1200 } : {}) }}
       initial={from || false}
-      animate={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }}
-      transition={{ duration: reduce ? 0 : 0.85, ease: [0.16, 1, 0.3, 1] }}
+      animate={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)", ...settle }}
+      transition={{ duration: reduce ? 0 : entrance === "snap" ? 0.38 : 0.85, ease: [0.16, 1, 0.3, 1] }}
     >
       <motion.div
         ref={ref}
@@ -1142,6 +1221,9 @@ const Shell = ({ p, children, testid = "profile-card" }) => {
         {(activeMotion === "tilt" || material === "foil") && (
           <div className="upet-card-glare" />
         )}
+        <CardFrame kind={frame} p={p} />
+        {entrance === "sweep" && <span aria-hidden="true" className="upet-enter-sweep" style={{ borderRadius: p.card.radius, "--frame-a": p.card.accent }} />}
+        {entrance === "ripple" && <span aria-hidden="true" className="upet-enter-ripple" style={{ borderRadius: p.card.radius, "--frame-a": p.card.accent }} />}
         <div
           className="pointer-events-none absolute inset-0 overflow-hidden"
           style={{ borderRadius: p.card.radius }}
@@ -1236,6 +1318,34 @@ const Body = ({ p }) => {
         <Widgets widgets={p.widgets} />
       </div>
     );
+  if (layout === "crest")
+    return (
+      <div data-profile-layout="crest" className="space-y-4">
+        <div className="-mt-[76px] flex justify-center">
+          <div className="rounded-full p-1.5" style={{ background: p.card.material === "clear" ? "transparent" : p.card.cardColor, boxShadow: `0 0 0 1px ${hexA(accent, p.card.borderAlpha)}` }}>
+            <Avatar
+              media={p.media.avatar}
+              name={p.username}
+              size={Math.round(100 * ((p.card.avatarSize || 104) / 104))}
+              shape={p.card.avatarShape}
+              ring={p.card.avatarRing}
+              ringColor={accent}
+              decoration={p.effects.decoration}
+              hue={p.effects.decoHue}
+              decoSize={p.effects.decoSize}
+            />
+          </div>
+        </div>
+        <Identity p={p} hideAvatar />
+        <Links p={p} compact={p.linkStyle.mode !== "list"} />
+        <AudioBar
+          audio={{ ...p.audio, reducedMotion: p.effects.reducedMotion }}
+          accent={accent}
+          cardWidth={p.card.width}
+        />
+        <Widgets widgets={p.widgets} />
+      </div>
+    );
   if (layout === "compact")
     return (
       <div className="space-y-4">
@@ -1296,11 +1406,133 @@ const Body = ({ p }) => {
   );
 };
 
-export const ProfileCard = ({ p }) => (
-  <Shell p={p}>
-    <Body p={p} />
-  </Shell>
-);
+// Wall: a wide header strip over a mosaic of tiles the owner arranges.
+const BoardTile = ({ p, tile }) => {
+  if (tile.type === "link") {
+    const link = p.links.find((item) => item.id === tile.ref);
+    return link ? <LinkTile p={p} link={link} size={tile.size} /> : null;
+  }
+  if (tile.type === "clock") return <ClockTile p={p} tile={tile} />;
+  if (tile.type === "note") return <NoteTile p={p} tile={tile} />;
+  if (tile.type === "countdown") return <CountdownTile p={p} tile={tile} />;
+  if (tile.type === "image") return <ImageTile p={p} tile={tile} />;
+  if (tile.type === "music") {
+    if (!p.audio.src && !p.audio.embedUrl) return null;
+    const lyrics = p.audio.lyrics || {};
+    return (
+      <div className="upet-tile justify-center" data-testid="tile-music" style={tileStyle(p)}>
+        <AudioBar
+          audio={{ ...p.audio, reducedMotion: p.effects.reducedMotion, playerPlacement: "card", lyrics: { ...lyrics, display: ["left", "right"].includes(lyrics.display) ? "player" : lyrics.display } }}
+          accent={p.card.accent}
+          cardWidth={p.card.width}
+        />
+      </div>
+    );
+  }
+  if (tile.type === "discord") return p.widgets.discord.enabled ? <div className="upet-tile-bare" data-testid="tile-discord"><DiscordWidget cfg={p.widgets.discord} /></div> : null;
+  if (tile.type === "tiktok") return p.widgets.tiktok.enabled ? <div className="upet-tile-bare" data-testid="tile-tiktok"><TikTokWidget cfg={p.widgets.tiktok} /></div> : null;
+  return null;
+};
+// Widgets size themselves, so they take a full row instead of a fixed cell.
+const tileSpan = (tile) => (["discord", "tiktok"].includes(tile.type) ? "row" : tile.type === "music" && tile.size === "small" ? "wide" : tile.size);
+
+const useWide = (min) => {
+  const ref = useRef(null);
+  const [wide, setWide] = useState(false);
+  useLayoutEffect(() => {
+    const node = ref.current;
+    if (!node) return undefined;
+    const measure = () => setWide(node.clientWidth >= min);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [min]);
+  return [ref, wide];
+};
+
+const BentoBoard = ({ p }) => {
+  const reduce = useMotionPreference() || p.effects.reducedMotion;
+  const tiles = boardTiles(p);
+  const animate = !reduce && (p.card.entrance || "none") !== "none";
+  const side = p.card.board === "side";
+  const [ref, wide] = useWide(side ? 900 : 640);
+  const cardWidth = side ? Math.min(p.card.width, 440) : 1040;
+  // The header is too wide to tilt; other motion and the frame still apply.
+  const head = { ...p, card: { ...p.card, width: cardWidth, ...(side ? {} : { tilt: false, motion: p.card.motion === "tilt" ? "none" : p.card.motion }) } };
+  const banner = p.media.banner.src;
+  return (
+    <div
+      ref={ref}
+      data-profile-layout="grid"
+      data-arrange={side ? "side" : "wall"}
+      data-tiles={tiles.length ? "" : undefined}
+      className="upet-board"
+      style={{ "--board-card": `${cardWidth}px`, maxWidth: side ? (tiles.length ? cardWidth + 620 : cardWidth) : 1040 }}
+    >
+      <Shell p={head}>
+        {side ? (
+          <div className="space-y-4">
+            <Identity p={p} />
+            <Links p={p} compact />
+          </div>
+        ) : (
+          <div className={`upet-board-head ${wide ? "is-wide" : ""}`}>
+            {banner && (
+              <div className="upet-board-cover" style={{ borderRadius: p.card.radius, "--cover-fade": p.card.cardColor }}>
+                <MediaLayer media={p.media.banner} className="h-full w-full" />
+              </div>
+            )}
+            <Avatar
+              media={p.media.avatar}
+              name={p.username}
+              size={Math.round((wide ? 132 : 104) * ((p.card.avatarSize || 104) / 104))}
+              shape={p.card.avatarShape}
+              ring={p.card.avatarRing}
+              ringColor={p.card.accent}
+              decoration={p.effects.decoration}
+              hue={p.effects.decoHue}
+              decoSize={p.effects.decoSize}
+              className="relative"
+            />
+            <div className="relative min-w-0">
+              <Identity p={p} hideAvatar align={wide ? "left" : "center"} headline={wide} />
+            </div>
+            {p.links.length > 0 && (
+              <div className="upet-board-links relative">
+                <Links p={p} compact />
+              </div>
+            )}
+          </div>
+        )}
+      </Shell>
+      {tiles.length > 0 && (
+        <div className="upet-board-tiles" data-testid="profile-tiles">
+          {tiles.map((tile, index) => (
+            <motion.div
+              key={`${tile.id}-${p.card.entrance}`}
+              data-size={tileSpan(tile)}
+              initial={animate ? { opacity: 0, y: 18 } : false}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: animate ? 0.6 : 0, delay: animate ? 0.12 + index * 0.05 : 0, ease: [0.16, 1, 0.3, 1] }}
+            >
+              <BoardTile p={p} tile={tile} />
+            </motion.div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+};
+
+export const ProfileCard = ({ p }) =>
+  p.card.layout === "grid" ? (
+    <BentoBoard p={p} />
+  ) : (
+    <Shell p={p}>
+      <Body p={p} />
+    </Shell>
+  );
 
 const DesktopFit = ({
   children,
@@ -1455,19 +1687,35 @@ export const ProfileScene = ({
   scrollable = false,
   fitDesktop = false,
   fitPreview = false,
+  activePage,
+  onPageChange,
+  pageNav = true,
 }) => {
   const slideshow = p.card.layout === "slideshow";
-  fitDesktop = fitDesktop && p.card.scrollMode !== "scroll";
-  fitPreview = fitPreview && p.card.scrollMode !== "scroll";
+  // A board is shown at full size and scrolls; scaling it would soften the text.
+  const board = p.card.layout === "grid";
+  fitDesktop = fitDesktop && p.card.scrollMode !== "scroll" && !board;
+  fitPreview = fitPreview && p.card.scrollMode !== "scroll" && !board;
+  const [localPage, setLocalPage] = useState("");
+  const pages = slideshow ? [] : p.pages || [];
+  const pageSlug = activePage ?? localPage;
+  const page = pages.find((item) => item.slug === pageSlug);
   const content =
-    children || (slideshow ? <SlideshowPage p={p} /> : <ProfileCard p={p} />);
+    children || (page ? <PageView p={p} page={page} /> : slideshow ? <SlideshowPage p={p} /> : <ProfileCard p={p} />);
   const bg = p.media.background;
+  const fontFamily = useProfileFont(p.card.font, p.card.customFontUrl);
+  const pointer = pointerCss(p.effects.cursorPreset, p.effects.cursorColor || p.card.accent, p.media.cursor?.src);
   return (
     <div
       data-profile-scene
+      data-profile-font={fontFamily ? "" : undefined}
       data-reduce-motion={p.effects.reducedMotion || undefined}
-      className={`upet-profile-scene relative overflow-hidden ${className}`}
-      style={{ background: p.card.bgColor }}
+      className={`upet-profile-scene relative overflow-hidden ${pointer ? "upet-custom-cursor" : ""} ${className}`}
+      style={{
+        background: p.card.bgColor,
+        ...(fontFamily ? { "--profile-font": fontFamily } : {}),
+        ...(pointer ? { "--upet-custom-cursor": pointer } : {}),
+      }}
     >
       {bg.src && (
         <MediaLayer
@@ -1530,6 +1778,9 @@ export const ProfileScene = ({
         data-profile-overlay-root
         className="pointer-events-none absolute inset-0 z-20 overflow-hidden"
       />
+      {pageNav && pages.length > 0 && (
+        <PageDots p={p} active={page ? page.slug : ""} onChange={onPageChange || setLocalPage} />
+      )}
     </div>
   );
 };

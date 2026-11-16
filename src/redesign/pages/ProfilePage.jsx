@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Eye, Loader2 } from 'lucide-react';
 import { useStore } from '../lib/store';
@@ -7,9 +7,16 @@ import { subscribePublicRedesign } from '../lib/firebaseStore';
 import { ProfileScene, ProfileCard } from '../components/ProfileCard';
 import EntryGate from '../components/EntryGate';
 import { Logo } from '../components/Logo';
+import ProfileShare from '../components/ProfileShare';
+import { PageView } from '../components/ProfilePages';
+import { mainSiteUrl, profileFromHost } from '../../shared/profileHost.js';
 
-export default function ProfilePage() {
-  const { username = '' } = useParams();
+// `hostUsername` is set when the page is opened as name.user.pet.
+export default function ProfilePage({ hostUsername = '' }) {
+  const params = useParams();
+  const navigate = useNavigate();
+  const username = hostUsername || params.username || '';
+  const pageSlug = (params.page || '').toLowerCase();
   const normalized = username.toLowerCase();
   const { db, recordView } = useStore();
   const [profile, setProfile] = useState(() => db.users[normalized]?.profile || null);
@@ -51,9 +58,10 @@ export default function ProfilePage() {
   useEffect(() => {
     if (!profile) return undefined;
     const locked = !entered && profile.entry?.mode === 'password' && Boolean(profile.entry?.passwordHash && profile.entry?.passwordSalt);
+    const pageTitle = !locked && profile.pages?.find((item) => item.slug === pageSlug)?.title;
     const title = locked
       ? `@${profile.username} · user.pet`
-      : `${profile.displayName || profile.username} (@${profile.username}) · user.pet`;
+      : `${pageTitle ? `${pageTitle} · ` : ''}${profile.displayName || profile.username} (@${profile.username}) · user.pet`;
     const desc = locked
       ? `Protected profile for @${profile.username} on user.pet.`
       : (profile.bio || `Check out ${profile.displayName || `@${profile.username}`}'s links, music, and profile on user.pet.`);
@@ -72,7 +80,7 @@ export default function ProfilePage() {
     setMeta('property', 'og:description', desc);
     setMeta('name', 'theme-color', profile.card?.accent || '#07111f');
     return undefined;
-  }, [profile, entered]);
+  }, [profile, entered, pageSlug]);
 
   const cursorSrc = profile?.media.cursor?.src;
 
@@ -84,8 +92,8 @@ export default function ProfilePage() {
         <h1 className="mt-4 break-all font-display text-5xl"><span className="text-faint">user.pet/</span>{username}</h1>
         <p className="mt-4 text-lg text-muted-foreground">This name is free. It could be yours.</p>
         <div className="mt-8 flex flex-wrap justify-center gap-3">
-          <Link to="/login?mode=signup" className="inline-flex h-11 items-center rounded-md bg-primary px-5 text-base font-medium text-primary-foreground hover:bg-primary/90">Make yours</Link>
-          <Link to="/" className="inline-flex h-11 items-center rounded-md border border-line-strong px-5 text-base text-foreground hover:bg-surface-raised">Go home</Link>
+          <a href={mainSiteUrl('/login?mode=signup')} className="inline-flex h-11 items-center rounded-md bg-primary px-5 text-base font-medium text-primary-foreground hover:bg-primary/90">Make yours</a>
+          <a href={mainSiteUrl('/')} className="inline-flex h-11 items-center rounded-md border border-line-strong px-5 text-base text-foreground hover:bg-surface-raised">Go home</a>
         </div>
       </div>
     </div>
@@ -120,21 +128,35 @@ export default function ProfilePage() {
       }
     : profile;
 
+  const page = entered ? profile.pages?.find((item) => item.slug === pageSlug) : null;
+  const base = hostUsername ? '' : `/${normalized}`;
+  const openPage = (slug) => navigate(`${base}${slug ? `/${slug}` : ''}` || '/');
+  const address = `${window.location.origin}${base}${page ? `/${page.slug}` : ''}`;
+  // A chosen entrance replaces the default arrival, so the two never stack.
+  const ownEntrance = (profile.card.entrance || 'none') !== 'none';
+
   return (
     <div className={`fixed inset-x-0 top-0 z-0 h-[100dvh] ${cursorSrc ? 'upet-custom-cursor' : ''}`} data-testid="profile-page" onMouseMove={onMove} onMouseLeave={() => setTilt({ x: 0, y: 0 })} style={cursorSrc ? { '--upet-custom-cursor': `url("${cursorSrc.replace(/["'()\\\r\n]/g, '')}") 16 16, auto` } : undefined}>
-      {entered && profile.card.layout === 'slideshow' ? <ProfileScene p={profile} fitDesktop className="h-full w-full" /> : <ProfileScene p={sceneProfile} scrollable={entered} fitDesktop={entered} className="h-full w-full">
+      {entered && profile.card.layout === 'slideshow' ? <ProfileScene p={profile} fitDesktop className="h-full w-full" /> : <ProfileScene p={sceneProfile} scrollable={entered} fitDesktop={entered && !page} pageNav={entered} activePage={page ? page.slug : ''} onPageChange={openPage} className="h-full w-full">
         {!entered ? (
           <EntryGate key={normalized} entry={profile.entry} reducedMotion={profile.effects.reducedMotion} speed={profile.effects.speed} accent={profile.card.accent} onEnter={() => setEntered(true)} />
+        ) : page ? (
+          <motion.div key={page.slug} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }} className="w-full">
+            <PageView p={profile} page={page} />
+          </motion.div>
         ) : (
-          <motion.div initial={{ opacity: 0, y: 30, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.6 }} className="w-full" style={{ perspective: 1000 }}>
+          <motion.div initial={ownEntrance ? false : { opacity: 0, y: 30, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.6 }} className="w-full" style={{ perspective: 1000 }}>
             <div style={{ transform: `rotateX(${tilt.x}deg) rotateY(${tilt.y}deg)`, transition: 'transform .15s ease-out' }}>
               <ProfileCard p={profile} />
             </div>
           </motion.div>
         )}
       </ProfileScene>}
-      <div className="absolute bottom-[max(1rem,env(safe-area-inset-bottom))] left-4 z-20 flex items-center gap-1.5 text-xs text-white/60"><Eye className="h-3.5 w-3.5" />{views ?? db.users[normalized]?.profile.views ?? 0}</div>
-      <Link to="/" className="absolute bottom-[max(.75rem,env(safe-area-inset-bottom))] right-4 z-20 text-white/70"><Logo className="scale-75" /></Link>
+      <div className="absolute bottom-[max(.75rem,env(safe-area-inset-bottom))] left-3 z-20 flex items-center gap-2">
+        {entered && <ProfileShare url={address} name={profile.displayName || profile.username} />}
+        <span className="flex items-center gap-1.5 pl-1 text-xs text-white/60"><Eye className="h-3.5 w-3.5" />{views ?? db.users[normalized]?.profile.views ?? 0}</span>
+      </div>
+      <a href={mainSiteUrl('/')} className="absolute bottom-[max(.75rem,env(safe-area-inset-bottom))] right-4 z-20 text-white/70"><Logo className="scale-75" /></a>
     </div>
   );
 }

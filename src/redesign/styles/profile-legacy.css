@@ -117,3 +117,357 @@
   opacity: 1;
   transform: translate(-50%, 0) scale(1);
 }
+
+/* ---- Owner-chosen font ------------------------------------------------- */
+.upet-profile-scene[data-profile-font] {
+  font-family: var(--profile-font);
+}
+.upet-profile-scene[data-profile-font] .profile-display {
+  font-family: var(--profile-font);
+}
+
+/* ---- Links in the "tile" look ------------------------------------------ */
+.upet-link-tile {
+  border-color: var(--link-line);
+  transition: transform 0.2s ease, border-color 0.2s ease;
+}
+.upet-link-tile:hover {
+  transform: translateY(-2px);
+  border-color: var(--link-accent);
+}
+.upet-link-arrow,
+.upet-tile-arrow {
+  opacity: 0.5;
+  transition: transform 0.2s ease, opacity 0.2s ease;
+}
+.upet-link-tile:hover .upet-link-arrow,
+.upet-tile-link:hover .upet-tile-arrow {
+  opacity: 1;
+  transform: translate(2px, -2px);
+}
+
+/* ---- Wall: a header over a mosaic of tiles ------------------------------ */
+.upet-board {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  width: 100%;
+  margin-inline: auto;
+  align-items: start;
+}
+.upet-board-head {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+.upet-board-head.is-wide {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 28px;
+  padding: 12px 8px;
+}
+.upet-board-head.is-wide .upet-board-links {
+  max-width: 200px;
+}
+.upet-board-head.is-wide .upet-board-links > div {
+  justify-content: flex-end;
+}
+.upet-board-cover {
+  position: absolute;
+  inset: -24px;
+  overflow: hidden;
+  opacity: 0.45;
+  -webkit-mask-image: linear-gradient(100deg, transparent 30%, #000 100%);
+  mask-image: linear-gradient(100deg, transparent 30%, #000 100%);
+}
+.upet-board-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: minmax(148px, auto);
+  grid-auto-flow: dense;
+  gap: 12px;
+}
+.upet-board-tiles > * {
+  display: flex;
+  min-width: 0;
+}
+.upet-board-tiles > :empty {
+  display: none;
+}
+.upet-board-tiles > [data-size="wide"],
+.upet-board-tiles > [data-size="large"] {
+  grid-column: span 2;
+}
+.upet-board-tiles > [data-size="tall"],
+.upet-board-tiles > [data-size="large"] {
+  grid-row: span 2;
+}
+.upet-board-tiles > [data-size="row"] {
+  grid-column: 1 / -1;
+}
+.upet-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding: 16px;
+  overflow: hidden;
+  text-decoration: none;
+}
+.upet-tile-bare {
+  width: 100%;
+}
+.upet-tile-mark {
+  position: absolute;
+  right: -22px;
+  bottom: -26px;
+  opacity: 0.1;
+  transform: rotate(-12deg);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+  pointer-events: none;
+}
+.upet-tile-spine {
+  position: absolute;
+  top: 16px;
+  bottom: 16px;
+  left: 0;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--tile-accent);
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+.upet-tile-link:hover .upet-tile-mark {
+  opacity: 0.2;
+  transform: rotate(-6deg) scale(1.05);
+}
+.upet-tile-link:hover .upet-tile-spine {
+  opacity: 1;
+}
+@container upet-profile-scene (min-width: 700px) {
+  .upet-board[data-arrange="wall"] .upet-board-tiles {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@container upet-profile-scene (min-width: 900px) {
+  .upet-board[data-arrange="side"][data-tiles] {
+    grid-template-columns: var(--board-card) minmax(0, 1fr);
+  }
+}
+
+/* ---- Card frames ------------------------------------------------------- */
+@property --upet-frame-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+@keyframes upet-frame-spin {
+  to {
+    --upet-frame-angle: 360deg;
+  }
+}
+@keyframes upet-frame-signal {
+  0%, 92%, 100% { transform: translate(-3px, -2px); }
+  94% { transform: translate(-5px, -1px); }
+  97% { transform: translate(-2px, -3px); }
+}
+@keyframes upet-corner-in {
+  from { opacity: 0; transform: translate(var(--fx), var(--fy)); }
+}
+@keyframes upet-blueprint-scan {
+  0%, 100% { top: 10px; opacity: 0.2; }
+  50% { top: calc(100% - 10px); opacity: 0.9; }
+}
+.upet-frame {
+  position: absolute;
+  inset: -1px;
+  z-index: 15;
+  pointer-events: none;
+}
+.upet-frame-trace,
+.upet-frame-circuit {
+  padding: 2px;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  animation: upet-frame-spin calc(5s / var(--motion-speed, 1)) linear infinite;
+}
+.upet-frame-trace {
+  background: conic-gradient(from var(--upet-frame-angle), transparent 0 62%, var(--frame-a) 88%, #fff 96%, transparent 100%);
+}
+.upet-frame-circuit {
+  background: conic-gradient(from var(--upet-frame-angle), transparent 0 30%, var(--frame-b) 44%, #fff 48%, transparent 50% 80%, var(--frame-a) 94%, #fff 98%, transparent 100%);
+  animation-duration: calc(3.4s / var(--motion-speed, 1));
+}
+.upet-frame-signal {
+  border: 1.5px solid var(--frame-a);
+  opacity: 0.75;
+  transform: translate(-3px, -2px);
+  animation: upet-frame-signal calc(3.2s / var(--motion-speed, 1)) steps(1) infinite;
+}
+.upet-frame-signal::after {
+  content: "";
+  position: absolute;
+  inset: -1.5px;
+  border: 1.5px solid var(--frame-b);
+  border-radius: inherit;
+  transform: translate(6px, 4px);
+}
+.upet-frame-corners {
+  inset: -7px;
+}
+.upet-frame-corners i {
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  border: 2px solid var(--frame-a);
+  animation: upet-corner-in 0.7s cubic-bezier(0.16, 1, 0.3, 1) 0.2s both;
+}
+.upet-frame-corners i:nth-child(1) { top: 0; left: 0; border-right: 0; border-bottom: 0; border-top-left-radius: 8px; --fx: -12px; --fy: -12px; }
+.upet-frame-corners i:nth-child(2) { top: 0; right: 0; border-left: 0; border-bottom: 0; border-top-right-radius: 8px; border-color: var(--frame-b); --fx: 12px; --fy: -12px; }
+.upet-frame-corners i:nth-child(3) { bottom: 0; left: 0; border-right: 0; border-top: 0; border-bottom-left-radius: 8px; border-color: var(--frame-b); --fx: -12px; --fy: 12px; }
+.upet-frame-corners i:nth-child(4) { bottom: 0; right: 0; border-left: 0; border-top: 0; border-bottom-right-radius: 8px; --fx: 12px; --fy: 12px; }
+.upet-frame-blueprint {
+  inset: -10px;
+}
+.upet-frame-blueprint i {
+  position: absolute;
+  opacity: 0.7;
+}
+.upet-frame-blueprint i:nth-child(1),
+.upet-frame-blueprint i:nth-child(2) {
+  left: -14px;
+  right: -14px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--frame-a), transparent);
+}
+.upet-frame-blueprint i:nth-child(1) { top: 10px; }
+.upet-frame-blueprint i:nth-child(2) { bottom: 10px; background: linear-gradient(90deg, transparent, var(--frame-b), transparent); }
+.upet-frame-blueprint i:nth-child(3),
+.upet-frame-blueprint i:nth-child(4) {
+  top: -14px;
+  bottom: -14px;
+  width: 1px;
+  background: linear-gradient(180deg, transparent, var(--frame-a), transparent);
+}
+.upet-frame-blueprint i:nth-child(3) { left: 10px; }
+.upet-frame-blueprint i:nth-child(4) { right: 10px; background: linear-gradient(180deg, transparent, var(--frame-b), transparent); }
+.upet-frame-blueprint b {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  height: 1px;
+  background: var(--frame-a);
+  box-shadow: 0 0 10px var(--frame-a);
+  animation: upet-blueprint-scan calc(4.2s / var(--motion-speed, 1)) ease-in-out infinite;
+}
+
+/* ---- One-shot entrance extras ------------------------------------------ */
+@keyframes upet-enter-sweep {
+  to { left: 130%; }
+}
+@keyframes upet-enter-ripple {
+  from { opacity: 0.9; transform: scale(1); }
+  to { opacity: 0; transform: scale(1.14); }
+}
+.upet-enter-sweep {
+  position: absolute;
+  inset: 0;
+  z-index: 16;
+  overflow: hidden;
+  pointer-events: none;
+}
+.upet-enter-sweep::before {
+  content: "";
+  position: absolute;
+  top: -20%;
+  bottom: -20%;
+  left: -60%;
+  width: 45%;
+  background: linear-gradient(100deg, transparent, color-mix(in srgb, var(--frame-a) 45%, transparent), rgb(255 255 255 / 0.5), transparent);
+  transform: skewX(-18deg);
+  animation: upet-enter-sweep 1.1s 0.25s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.upet-enter-ripple {
+  position: absolute;
+  inset: 0;
+  z-index: 16;
+  pointer-events: none;
+  border: 1.5px solid var(--frame-a);
+  animation: upet-enter-ripple 1.1s 0.15s ease-out both;
+}
+
+/* ---- Page rail --------------------------------------------------------- */
+.upet-page-dots {
+  position: absolute;
+  top: 50%;
+  left: 14px;
+  z-index: 25;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  transform: translateY(-50%);
+}
+.upet-page-dots button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--dot);
+  cursor: pointer;
+}
+.upet-page-dots button::before {
+  content: "";
+  width: 14px;
+  height: 3px;
+  border-radius: 2px;
+  background: currentColor;
+  opacity: 0.35;
+  transition: width 0.2s ease, opacity 0.2s ease;
+}
+.upet-page-dots button[aria-current]::before {
+  width: 26px;
+  opacity: 1;
+}
+.upet-page-dots button span {
+  font-size: 0.6875rem;
+  line-height: 1rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  opacity: 0;
+  text-shadow: 0 1px 8px rgb(0 0 0 / 0.6);
+  transition: opacity 0.2s ease;
+}
+.upet-page-dots:hover button span,
+.upet-page-dots button:focus-visible span,
+.upet-page-dots button[aria-current] span {
+  opacity: 0.85;
+}
+@container upet-profile-scene (max-width: 767px) {
+  .upet-page-dots {
+    top: max(0.25rem, env(safe-area-inset-top));
+    left: 50%;
+    flex-direction: row;
+    gap: 6px;
+    transform: translateX(-50%);
+  }
+  .upet-page-dots button span {
+    display: none;
+  }
+  .upet-page-dots button::before {
+    width: 18px;
+  }
+}
+.upet-profile-scene[data-reduce-motion] .upet-frame,
+.upet-profile-scene[data-reduce-motion] .upet-frame *,
+.upet-profile-scene[data-reduce-motion] .upet-enter-sweep,
+.upet-profile-scene[data-reduce-motion] .upet-enter-ripple {
+  animation: none;
+}

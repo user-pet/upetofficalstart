@@ -1,6 +1,7 @@
 import { useId, useState } from "react";
 import { FxText } from "./ProfileBits";
 import { verifyEntryPassword } from "../lib/entryPassword";
+import { useProfileFont } from "../lib/profileFonts";
 
 export default function EntryGate({
   entry,
@@ -10,6 +11,7 @@ export default function EntryGate({
   speed = 1,
 }) {
   const passwordId = useId();
+  const fontFamily = useProfileFont(entry?.font);
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [checking, setChecking] = useState(false);
@@ -53,6 +55,7 @@ export default function EntryGate({
     <div
       data-testid="profile-entry-screen"
       className={`absolute inset-0 flex flex-col items-center justify-center gap-5 px-6 text-center ${directEntry ? "cursor-pointer" : ""}`}
+      style={fontFamily ? { fontFamily } : undefined}
       onClick={directEntry ? onEnter : undefined}
       onKeyDown={
         directEntry

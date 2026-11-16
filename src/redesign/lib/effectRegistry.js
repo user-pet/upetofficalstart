@@ -52,6 +52,46 @@ export const ENTRANCES = entries([
   ["rise", "Rise", "Float gently into place."],
   ["zoom", "Focus", "Settle into your final size."],
   ["blur", "Unveil", "Resolve from a soft blur."],
+  ["flip", "Deal", "Flips in like a card dealt onto the table."],
+  ["sweep", "Sweep", "Slides in from the side with a light sweep."],
+  ["snap", "Snap", "A quick, crisp pop into place."],
+  ["ripple", "Ripple", "Arrives with a pulse ring."],
+]);
+// A moving edge around the card. Drawn in the profile's own two colours.
+export const FRAMES = entries([
+  ["none", "None", "Just your card."],
+  ["trace", "Glow wire", "One light circles the edge."],
+  ["circuit", "Circuit", "Two lights chase each other round."],
+  ["corners", "Corners", "Brackets hold each corner."],
+  ["blueprint", "Blueprint", "Drafting lines and a slow scan."],
+  ["signal", "Signal", "A doubled, offset outline."],
+]);
+// What a profile is built from. "grid" is the wall: a header over tiles.
+export const LAYOUTS = entries([
+  ["minimal", "Centre", "One centred card."],
+  ["grid", "Wall", "A wide header over a mosaic of tiles."],
+  ["banner", "Cover", "A cover picture across the top."],
+  ["crest", "Crest", "Your picture breaks over the top edge."],
+  ["split", "Side by side", "You on the left, links on the right."],
+  ["poster", "Poster", "A tall cover with you underneath."],
+  ["bento", "Stack", "Separate panels in one column."],
+  ["compact", "Compact", "A small left-aligned header."],
+  ["slideshow", "Slideshow", "Full-screen pages you scroll through."],
+]);
+export const TILE_TYPES = entries([
+  ["link", "Link", "One of your links as a big tile."],
+  ["music", "Music", "Your track with play controls."],
+  ["discord", "Discord", "Your Discord card."],
+  ["tiktok", "TikTok", "Your TikTok card."],
+  ["clock", "Clock", "The time where you are."],
+  ["note", "Note", "A status, quote or short text."],
+  ["countdown", "Countdown", "Days until something."],
+  ["image", "Picture", "A picture with a caption."],
+]);
+export const PAGE_TYPES = entries([
+  ["specs", "List", "Labelled rows: a setup, favourites, details."],
+  ["gallery", "Gallery", "Pictures to flick through."],
+  ["text", "Text", "A longer piece of writing."],
 ]);
 export const effectLabel = (list, id) =>
   list.find((item) => item.id === id)?.name || id || "None";

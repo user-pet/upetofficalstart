@@ -1,5 +1,7 @@
 import { sanitizeBackgroundSettings } from './backgroundSettings.js';
-import { CURSORS, MATERIALS, MOTIONS, ENTRANCES, effectChoice } from './effectRegistry.js';
+import { CURSORS, MATERIALS, MOTIONS, ENTRANCES, FRAMES, LAYOUTS, TILE_TYPES, PAGE_TYPES, effectChoice } from './effectRegistry.js';
+import { PROFILE_FONT_IDS } from './profileFonts.js';
+import { POINTER_IDS } from './pointers.js';
 import { migrateProfile, toRendererProfile } from '../../shared/profileSchema.js';
 import { profileName } from '../../shared/profileIdentity.js';
 import { BADGE_ORDER, OFFICIAL_BADGES, orderBadges } from './profileGrants.js';
@@ -24,6 +26,30 @@ const assetUrl = (value) => {
     return '';
   }
 };
+// A profile's own font: a web address or an uploaded file kept as a data URL.
+const fontUrl = (value) => {
+  const url = String(value || '').trim();
+  if (/^data:(font\/(ttf|otf|woff2?)|application\/(x-font-(ttf|opentype)|font-woff2?|octet-stream));base64,[a-z0-9+/=]+$/i.test(url)) return url.length <= 360_000 ? url : '';
+  return /^https:\/\//i.test(url) ? assetUrl(url) : '';
+};
+// Names kept from an earlier editor build, mapped onto the current options.
+const LAYOUT_ALIASES = { stereo: 'split', portrait: 'poster' };
+const ENTRANCE_ALIASES = { condense: 'zoom', origin: 'rise', deal: 'flip', trace: 'rise', signal: 'rise', circuit: 'rise', blueprint: 'rise', lock: 'rise' };
+const FRAME_FROM_ENTRANCE = { trace: 'trace', signal: 'signal', circuit: 'circuit', blueprint: 'blueprint', lock: 'corners' };
+const CURSOR_ALIASES = { splash: 'ripple', blob: 'dot', spotlight: 'dot', pixel: 'trail' };
+const TILE_SIZE_ALIASES = { half: 'small', full: 'wide' };
+const RESERVED_PAGE_SLUGS = ['shop', 'donate', 'chat', 'api', 'edit'];
+const slug = (value) => String(value || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 24);
+const timeZone = (value) => {
+  const zone = text(value, 64);
+  if (!zone) return '';
+  try { new Intl.DateTimeFormat('en', { timeZone: zone }); return zone; } catch { return ''; }
+};
+const isoDate = (value) => {
+  const time = Date.parse(String(value || ''));
+  return Number.isFinite(time) ? new Date(time).toISOString() : '';
+};
+
 const externalUrl = (value) => {
   const url = assetUrl(value);
   return /^https?:\/\//i.test(url) ? url : '';
@@ -50,15 +76,18 @@ export const defaultProfile = (username = '') => ({
   displayName: username,
   bio: '',
   location: '',
+  languages: '',
+  tiles: [],
+  pages: [],
   views: 0,
   viewHistory: [],
   badges: [],
   shownBadges: [],
   badgeOrder: [],
   media: { avatar: media(), banner: media(), background: media(), cursor: media() },
-  effects: { backgroundSettings: {}, speed: 1, color2: '#8875ff', handleText: 'none', bioText: 'none', cursor: 'none', glow: 0, overlayAmount: 50, reducedMotion: false, text: 'none', textColor: '#6cc4ff', background: 'none', backgroundAmount: 50, backgroundColor: '#ffffff', overlay: 'none', decoration: null, decoHue: 0, decoSize: 120 },
-  entry: { mode: 'button', title: 'click to enter', subtitle: '', textEffect: 'none', passwordSalt: '', passwordHash: '' },
-  card: { scrollMode: 'fit', avatarShape: 'round', avatarSize: 104, avatarRing: 0, material: 'glass', motion: 'tilt', entrance: 'none', layout: 'minimal', alpha: 0.6, radius: 24, width: 440, blur: 14, accent: '#6cc4ff', cardColor: '#0b1626', textColor: '#ffffff', bgColor: '#07111f', borderAlpha: 0.15, tilt: true },
+  effects: { backgroundSettings: {}, speed: 1, color2: '#8875ff', handleText: 'none', bioText: 'none', cursor: 'none', cursorPreset: 'default', cursorColor: '', glow: 0, overlayAmount: 50, reducedMotion: false, text: 'none', textColor: '#6cc4ff', background: 'none', backgroundAmount: 50, backgroundColor: '#ffffff', overlay: 'none', decoration: null, decoHue: 0, decoSize: 120 },
+  entry: { mode: 'button', title: 'click to enter', subtitle: '', textEffect: 'none', font: '', passwordSalt: '', passwordHash: '' },
+  card: { scrollMode: 'fit', avatarShape: 'round', avatarSize: 104, avatarRing: 0, material: 'glass', motion: 'tilt', entrance: 'none', frame: 'none', font: '', customFontUrl: '', customFontName: '', nameSize: '', bioStyle: 'normal', showViews: false, showJoined: false, board: 'wall', layout: 'minimal', alpha: 0.6, radius: 24, width: 440, blur: 14, accent: '#6cc4ff', cardColor: '#0b1626', textColor: '#ffffff', bgColor: '#07111f', borderAlpha: 0.15, tilt: true },
   links: [],
   widgets: {
     discord: { enabled: false, userId: '', username: '', handle: '', avatar: '', banner: '', decoration: '', guildTag: '', guildBadge: '', publicFlags: 0, layout: 'compact', showBanner: true, showBadges: true, glow: 0, alpha: 0.5, radius: 16, accent: '#5865f2' },
@@ -68,7 +97,7 @@ export const defaultProfile = (username = '') => ({
   tooltips: { enabled: true, style: 'glass', color: '#0b1626', textColor: '#ffffff', position: 'top' },
   badgeStyle: { style: 'soft', bgAlpha: 0.15, size: 14, glow: 0, monochrome: false, color: '#6cc4ff' },
   shop: { enabled: false, private: true, name: '', description: '', contactUrl: '', currency: 'GBP', design: {}, products: [] },
-  linkStyle: { mode: 'list', iconColor: 'brand', glow: 0.6, glowColor: '', size: 18, radius: 12 },
+  linkStyle: { mode: 'list', look: 'classic', iconColor: 'brand', glow: 0.6, glowColor: '', size: 18, radius: 12 },
   integrations: {},
 });
 
@@ -91,7 +120,39 @@ export function sanitizeRedesignProfile(source = {}, username = '') {
     label: text(item?.label, 80),
     url: externalUrl(item?.url),
     platform: text(item?.platform || 'website', 32).toLowerCase(),
+    span: oneOf(item?.span, ['auto', 'half', 'full'], 'auto'),
   })).filter((item) => item.url) : [];
+  const linkIds = new Set(links.map((item) => item.id));
+  const tiles = Array.isArray(source.tiles) ? source.tiles.slice(0, 16).map((item, index) => {
+    const type = effectChoice(TILE_TYPES, item?.type, '');
+    if (!type) return null;
+    const tile = { id: text(item?.id || `tile-${index}`, 32), type, size: oneOf(TILE_SIZE_ALIASES[item?.size] || item?.size, ['small', 'wide', 'tall', 'large'], 'small') };
+    if (type === 'link') { tile.ref = text(item?.ref, 80); if (!linkIds.has(tile.ref)) return null; }
+    if (type === 'clock') { tile.title = text(item?.title, 40); tile.timezone = timeZone(item?.timezone); tile.hour12 = Boolean(item?.hour12); }
+    if (type === 'note') { tile.title = text(item?.title, 40); tile.text = text(item?.text, 280); }
+    if (type === 'countdown') { tile.title = text(item?.title, 60); tile.date = isoDate(item?.date); }
+    if (type === 'image') { tile.title = text(item?.title, 80); tile.src = assetUrl(item?.src); tile.url = externalUrl(item?.url); }
+    return tile;
+  }).filter(Boolean) : [];
+  const usedSlugs = new Set();
+  const pages = Array.isArray(source.pages) ? source.pages.slice(0, 6).map((item, index) => {
+    const type = effectChoice(PAGE_TYPES, item?.type, 'specs');
+    const title = text(item?.title, 40) || `Page ${index + 1}`;
+    let pageSlug = slug(item?.slug || title) || `page-${index + 1}`;
+    if (RESERVED_PAGE_SLUGS.includes(pageSlug) || usedSlugs.has(pageSlug)) pageSlug = `${pageSlug}-${index + 1}`.slice(0, 24);
+    usedSlugs.add(pageSlug);
+    return {
+      id: text(item?.id || `page-${index}`, 32),
+      slug: pageSlug,
+      type,
+      title,
+      eyebrow: text(item?.eyebrow, 40),
+      heading: text(item?.heading, 40),
+      body: text(String(item?.body ?? '').replace(/\r/g, ''), 2000),
+      rows: Array.isArray(item?.rows) ? item.rows.slice(0, 24).map((row) => ({ label: text(row?.label, 40), value: text(row?.value, 120) })).filter((row) => row.label || row.value) : [],
+      items: Array.isArray(item?.items) ? item.items.slice(0, 16).map((entry, entryIndex) => ({ id: text(entry?.id || `item-${entryIndex}`, 32), src: assetUrl(entry?.src), title: text(entry?.title, 80), url: externalUrl(entry?.url) })).filter((entry) => entry.src) : [],
+    };
+  }) : [];
   const lyricLines = Array.isArray(source.audio?.lyrics?.lines) ? source.audio.lyrics.lines.slice(0, 150).map((line, index) => ({
     id: text(line?.id || `lyric-${index}`, 80),
     time: clamp(line?.time, 0, 86_400, 0),
@@ -130,6 +191,9 @@ export function sanitizeRedesignProfile(source = {}, username = '') {
     displayName: text(profileName(source.displayName, normalizedUsername) || fallback.displayName, 40),
     bio: text(source.bio, 500),
     location: text(source.location, 80),
+    languages: text(source.languages, 60),
+    tiles,
+    pages,
     views: clamp(source.views, 0, Number.MAX_SAFE_INTEGER, 0),
     viewHistory: Array.isArray(source.viewHistory) ? source.viewHistory.slice(-30).map((row) => ({ day: text(row?.day, 10), count: clamp(row?.count, 0, 1000000, 0) })) : [],
     badges,
@@ -148,7 +212,9 @@ export function sanitizeRedesignProfile(source = {}, username = '') {
       color2: color(source.effects?.color2, '#8875ff'),
       handleText: text(source.effects?.handleText || 'none', 32),
       bioText: text(source.effects?.bioText || 'none', 32),
-      cursor: effectChoice(CURSORS, source.effects?.cursor),
+      cursor: effectChoice(CURSORS, CURSOR_ALIASES[source.effects?.cursor] || source.effects?.cursor),
+      cursorPreset: oneOf(source.effects?.cursorPreset, POINTER_IDS, 'default'),
+      cursorColor: color(source.effects?.cursorColor, ''),
       glow: clamp(source.effects?.glow, 0, 30, 0),
       overlayAmount: clamp(source.effects?.overlayAmount, 0, 100, 50),
       reducedMotion: Boolean(source.effects?.reducedMotion),
@@ -171,6 +237,7 @@ export function sanitizeRedesignProfile(source = {}, username = '') {
       title: text(source.entry?.title ?? 'click to enter', 80),
       subtitle: text(source.entry?.subtitle, 160),
       textEffect: oneOf(source.entry?.textEffect, ['none', 'glitch', 'typewriter', 'flicker', 'rainbow', 'neon', 'wave', 'bounce', 'shake', 'gradient', 'blurin', 'scramble', 'rgb', 'outline', 'pulse', 'fire', 'ice', 'sparkle', 'float', 'chroma', '3d', 'swing', 'morph'], 'none'),
+      font: oneOf(source.entry?.font, PROFILE_FONT_IDS.filter((id) => id !== 'custom'), ''),
       passwordSalt: /^[a-f0-9]{32}$/i.test(source.entry?.passwordSalt || '') ? source.entry.passwordSalt : '',
       passwordHash: /^[a-f0-9]{64}$/i.test(source.entry?.passwordHash || '') ? source.entry.passwordHash : '',
     },
@@ -181,8 +248,17 @@ export function sanitizeRedesignProfile(source = {}, username = '') {
       avatarRing: clamp(source.card?.avatarRing, 0, 8, 0),
       material: effectChoice(MATERIALS, source.card?.material, 'glass'),
       motion: effectChoice(MOTIONS, source.card?.motion, source.card?.tilt ? 'tilt' : 'none'),
-      entrance: effectChoice(ENTRANCES, source.card?.entrance),
-      layout: oneOf(source.card?.layout, ['minimal', 'compact', 'banner', 'slideshow', 'split', 'poster', 'bento'], 'minimal'),
+      entrance: effectChoice(ENTRANCES, ENTRANCE_ALIASES[source.card?.entrance] || source.card?.entrance),
+      frame: effectChoice(FRAMES, source.card?.frame || FRAME_FROM_ENTRANCE[source.card?.entrance]),
+      font: source.card?.font === 'custom' && !fontUrl(source.card?.customFontUrl) ? '' : oneOf(source.card?.font, PROFILE_FONT_IDS, ''),
+      customFontUrl: fontUrl(source.card?.customFontUrl),
+      customFontName: text(source.card?.customFontName, 60),
+      nameSize: oneOf(source.card?.nameSize, ['', 'sm', 'md', 'lg', 'xl'], ''),
+      bioStyle: oneOf(source.card?.bioStyle, ['normal', 'italic', 'quote'], 'normal'),
+      showViews: Boolean(source.card?.showViews),
+      showJoined: Boolean(source.card?.showJoined),
+      board: oneOf(source.card?.board, ['wall', 'side'], 'wall'),
+      layout: effectChoice(LAYOUTS, LAYOUT_ALIASES[source.card?.layout] || source.card?.layout, 'minimal'),
       alpha: clamp(source.card?.alpha, 0, 1, 0.6),
       radius: clamp(source.card?.radius, 0, 64, 24),
       width: clamp(source.card?.width, 280, 900, 440),
@@ -306,6 +382,7 @@ export function sanitizeRedesignProfile(source = {}, username = '') {
       : { ...fallback.shop },
     linkStyle: {
       mode: oneOf(source.linkStyle?.mode, ['list', 'icons'], 'list'),
+      look: oneOf(source.linkStyle?.look, ['classic', 'tile'], 'classic'),
       iconColor: text(source.linkStyle?.iconColor || 'brand', 16),
       glow: clamp(source.linkStyle?.glow, 0, 2, 0.6),
       glowColor: source.linkStyle?.glowColor ? color(source.linkStyle.glowColor, '') : '',

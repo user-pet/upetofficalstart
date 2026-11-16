@@ -1,167 +1,136 @@
-import { useEffect, useState } from 'react';
+import ScrollStack, { ScrollStackItem } from '../components/ScrollStack';
+import RevealHeading from '../components/RevealHeading';
+import LiveProfilePreview from '../components/LiveProfilePreview';
+import LiveMusicPreview from '../components/LiveMusicPreview';
+import { BackgroundFx } from '../components/EffectRenderer';
+import useSectionActivity from '../hooks/useSectionActivity';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, ArrowUpRight, BarChart3, Check, Copy, Crown, Eye, LayoutTemplate, Link2, MessageCircle, Palette, Sparkles } from 'lucide-react';
+import { ArrowDown, ArrowRight, ArrowUpRight, Check, Copy, Plus } from 'lucide-react';
 import { useStore } from '../lib/store';
-import { Avatar, BadgeIcon, isVideoMedia } from '../components/ProfileBits';
+import FadeContent from '../components/FadeContent';
+import SpotlightCard from '../components/SpotlightCard';
+import TiltedCard from '../components/TiltedCard';
+import ShapeGrid from '../components/ShapeGrid';
 import styles from './Home.module.css';
-import { BrowserChrome, SiteAction, SiteKicker } from '../components/SitePrimitives';
 
-const previewImage = (media, width) => media?.src && !isVideoMedia(media)
-  ? `/api/media-preview?url=${encodeURIComponent(media.src)}&w=${width}`
-  : '';
-
-const TopProfile = ({ entry, slot }) => {
-  const accent = entry.card.accent;
-  const image = (entry.card.layout === 'banner' ? previewImage(entry.banner, 520) : '') || previewImage(entry.background, 520);
-  return <Link to={`/${entry.username}`} data-testid={`top-profile-${slot}`} aria-label={`View ${entry.displayName}'s profile`} className={styles.profileCard} style={{ '--profile-accent': accent, '--profile-bg': entry.card.bgColor }}>
-    <div className={styles.profileImage} aria-hidden="true">{image && <img src={image} alt="" loading="lazy" decoding="async" onError={(event) => { event.currentTarget.hidden = true; }} />}</div>
-    <div className={styles.profileContent}>
-      <div className={styles.profileTopline}><span><Crown size={13} /> Community pick</span><ArrowUpRight size={17} /></div>
-      <div className={styles.profileAvatar}><Avatar media={entry.avatar} name={entry.username} size={76} /></div>
-      <h3>{entry.displayName}</h3>
-      <p className={styles.profileHandle}>@{entry.username}{entry.alias && entry.alias !== entry.username ? ` · ${entry.alias}` : ''}</p>
-      <div className={styles.profileBadges}>{entry.badges.slice(0, 2).map((badge) => <BadgeIcon key={badge} id={badge} size={11} />)}</div>
-      <p className={styles.profileBio}>{entry.bio || 'Take a look at this page.'}</p>
-      <div className={styles.profileBottom}><span><Eye size={14} />{entry.views.toLocaleString()} views</span><span><Link2 size={14} />{entry.linkCount} links</span></div>
-    </div>
-  </Link>;
-};
-
-const ProfilePlaceholder = () => <div className={styles.profilePlaceholder} aria-hidden="true"><span>Featured profile</span><div className={styles.placeholderAvatar} /><div className={styles.placeholderLine} /><div className={styles.placeholderLineShort} /><div className={styles.placeholderButton} /></div>;
-
-const rotationDelay = () => 180000 + Math.floor(Math.random() * 120001);
-const pickProfiles = (profiles) => {
-  const pool = [...profiles];
-  for (let index = pool.length - 1; index > 0; index -= 1) {
-    const next = Math.floor(Math.random() * (index + 1));
-    [pool[index], pool[next]] = [pool[next], pool[index]];
-  }
-  return pool.slice(0, 3);
-};
-
-export const HeroPreview = ({ user }) => {
-  const profile = user?.profile;
-  const banner = (profile?.card?.layout === 'banner' ? previewImage(profile?.media?.banner, 640) : '') || previewImage(profile?.media?.background, 640);
-  const links = profile?.links?.slice(0, 3) || [];
-  const rows = links.slice(0, 3);
-  const previewStyle = profile ? {
-    '--preview-accent': profile.card?.accent || '#6cc4ff',
-    '--preview-background': profile.card?.bgColor || '#07111f',
-    '--preview-surface': profile.card?.cardColor || '#0b1626',
-    '--preview-text': profile.card?.textColor || '#ffffff',
-  } : undefined;
-
-  return <div className={styles.heroVisual} aria-label={profile ? `Preview of ${user.username}'s profile` : 'Illustrative user.pet profile preview'} data-testid="hero-profile-preview" style={previewStyle}>
-  <div className={styles.previewHalo} />
-  {profile ? <Link to={`/${user.username}`} className={`${styles.previewWindow} ${styles.userPreviewWindow}`} aria-label={`Open your profile at user.pet/${user.username}`}>
-    <BrowserChrome className={styles.previewBar} address={`user.pet/${user.username}`}/>
-    <div className={`${styles.previewBanner} ${styles.userPreviewBanner}`} aria-hidden="true">{banner && <img src={banner} alt="" decoding="async" fetchPriority="low" onError={(event) => { event.currentTarget.hidden = true; }} />}</div>
-    <div className={styles.previewBody}>
-      <div className={styles.userPreviewAvatar}><Avatar media={profile.media?.avatar} name={user.username} size={76} /></div>
-      <div className={styles.previewName}>{profile.displayName || user.username}</div>
-      <div className={styles.userPreviewHandle}>@{user.username}</div>
-      {profile.bio && <p className={styles.userPreviewBio}>{profile.bio}</p>}
-      <div className={styles.userPreviewRows}>
-        {rows.map((link) => <div className={styles.previewLink} key={link.id || link.url}><Link2 size={17} /><span>{link.label || link.platform || 'Link'}</span><ArrowUpRight size={16} /></div>)}
-        {!rows.length && <div className={styles.userPreviewEmpty}>Add your first link to bring your page to life.</div>}
-      </div>
-    </div>
-  </Link> : <div className={styles.previewWindow}>
-    <BrowserChrome className={styles.previewBar} address="user.pet/yourname"/>
-    <div className={styles.previewBanner}><span className={styles.previewBannerMark}>make it yours</span></div>
-    <div className={styles.previewBody}>
-      <div className={styles.previewAvatar}>U</div>
-      <div className={styles.previewName}>Your name <span>✦</span></div>
-      <p>One place for everything you want people to find.</p>
-      <div className={styles.previewLink}><Link2 size={17} /><span>Your links</span><ArrowUpRight size={16} /></div>
-      <div className={styles.previewLink}><Palette size={17} /><span>Your creativity</span><ArrowUpRight size={16} /></div>
-      <div className={styles.previewLink}><MessageCircle size={17} /><span>Get in touch</span><ArrowUpRight size={16} /></div>
-    </div>
-  </div>}
-  <div className={styles.previewNote}><Sparkles size={16} /><span>{profile ? 'Your page, your way.' : 'One link. A whole world behind it.'}</span></div>
-</div>;
-};
-
-const FEATURES = [
-  { icon: Palette, number: '01', title: 'Look like you', body: 'Make the first impression yours with a profile that has room for your style, story and personality.', route: 'editor', action: 'Shape your page' },
-  { icon: Link2, number: '02', title: 'Keep every link together', body: 'Put the places that matter in one easy-to-share address, so nobody has to search for the next step.', route: 'editor', action: 'Manage your links' },
-  { icon: Sparkles, number: '03', title: 'Share your personality', body: 'Bring your page to life with music, custom backgrounds and the details that make it unmistakably yours.', route: 'editor', action: 'Make it yours' },
-  { icon: BarChart3, number: '04', title: 'Know what gets noticed', body: 'See page views and link activity in your workspace, then make your page better over time.', route: 'overview', action: 'View your insights' },
+const PEOPLE = [
+  { username: 'lamp', image: '/homepage/lamp-profile.jpg', note: 'A little after dark.', tone: 'blue' },
+  { username: 'meow', image: '/homepage/meow-profile.jpg', note: 'A world of their own.', tone: 'pink' },
+];
+const EFFECTS = [
+  ['spotlight', 'Light Rays', 'A softer spotlight.'], ['stars', 'Galaxy', 'Your own patch of the universe.'],
+  ['rain', 'Lightfall', 'Light with a little momentum.'], ['snow', 'Pixel Snow', 'A little digital winter.'],
+  ['topography', 'Dither', 'Texture with a different rhythm.'], ['matrix', 'Letter Glitch', 'Perfectly imperfect.'],
+];
+const FAQ = [
+  ['Who is user.pet for?', 'Anyone who wants a place of their own online. Put your work, your favourite places, your music, or simply yourself on your page.'],
+  ['Can I make a page right now?', 'Page creation is currently limited to invited accounts. You can explore public profiles now, and join our Discord for updates about access.'],
+  ['How much can I customise?', 'Change your layout, colours, backgrounds, typography, links, music, and entry screen. Save different looks and choose which one is live.'],
+  ['Does it work on phones?', 'Yes. Pages adapt to smaller screens, and motion respects reduced-motion preferences. Some effects and desktop lyric placements use a simpler mobile presentation.'],
 ];
 
+export const HeroPreview = () => {
+  const [selected, setSelected] = useState('lamp');
+  return <div className={styles.profileTheatre} data-testid="hero-preview" data-person={selected}>
+    <div className={styles.theatreTop}><span><i /> REAL PAGES. LIVE ATMOSPHERES.</span><div className={styles.previewSelector} role="group" aria-label="Preview a real profile">{PEOPLE.map(person => <button key={person.username} type="button" aria-pressed={selected === person.username} onClick={() => setSelected(person.username)}>@{person.username}</button>)}</div></div>
+    <div className={styles.profileStage}>
+      <span className={styles.stageWord} aria-hidden="true">your world.</span>
+      <div key={selected} className={`${styles.profileSlide} ${styles.profileSlideActive}`}>
+        <TiltedCard containerWidth="100%" containerHeight="100%" imageWidth="100%" imageHeight="100%" rotateAmplitude={2} scaleOnHover={1} glare={0.04} shadow={0.12} radius={14} parallax={0} showTooltip={false} gyroscope={false} intro={false}>
+          <div className={styles.profileImageLink} data-testid={`featured-profile-${selected}`}><LiveProfilePreview key={selected} username={selected} /></div>
+        </TiltedCard>
+      </div>
+      <div className={styles.stageAnnotation}><span>01 / YOUR SPACE</span><p>Different people.<br />Different corners of the internet.</p></div>
+    </div>
+    <div className={styles.theatreBottom}><span>Made by <Link to={`/${selected}`}>@{selected}</Link></span><Link to={`/${selected}`}>Open the real page <ArrowUpRight size={15} /></Link></div>
+  </div>;
+};
+
+function EffectPlayground() {
+  const [selected, setSelected] = useState('spotlight');
+  const host = useRef(null);
+  const active = useSectionActivity(host);
+  const current = EFFECTS.find(([id]) => id === selected);
+  return <div ref={host} className={styles.effectPlayground} data-testid="home-effect-playground">
+    <div className={styles.effectScreen}>
+      <picture key={selected}><img src={`/effect-previews/${selected}.jpg`} alt={`${current[1]} background effect preview`} width="280" height="160" loading="lazy" decoding="async" /></picture>
+      {active && <BackgroundFx key={selected} kind={selected} amount={80} preview />}
+      <div className={styles.effectScreenLabel}><span>IN YOUR ATMOSPHERE</span><strong>{current[1]}</strong><p>{current[2]}</p></div>
+      <span className={styles.livePill}><i /> EFFECT PREVIEW</span>
+    </div>
+    <div className={styles.effectChoices} role="group" aria-label="Try a background effect">{EFFECTS.map(([id, name]) => <button key={id} aria-pressed={selected === id} type="button" onClick={() => setSelected(id)}><img src={`/effect-previews/${id}.jpg`} width="280" height="160" alt="" loading="lazy" /><span>{name}</span></button>)}</div>
+    <p className={styles.imageNote}>Live effects. Try one. Make it yours.</p>
+  </div>;
+}
+
 export default function Home() {
-  const { user } = useStore();
-  const [topProfiles, setTopProfiles] = useState(null);
+  const { user, theme } = useStore();
+  const [gridVisible, setGridVisible] = useState(false);
   const [copied, setCopied] = useState(false);
-
+  const copyTimer = useRef(null);
   useEffect(() => {
-    let active = true;
-    let timer;
-    let pool = [];
-    const refresh = async () => {
-      try {
-        const response = await fetch('/api/top-profiles');
-        if (!response.ok) throw new Error('Top profiles unavailable');
-        const data = await response.json();
-        if (Array.isArray(data.profiles)) pool = data.profiles.slice(0, 100);
-      } catch { /* Keep the previous ranking when a refresh fails. */ }
-      if (!active) return;
-      if (pool.length) setTopProfiles((current) => {
-        let next = pickProfiles(pool);
-        const previous = new Set((current || []).map((profile) => profile.username));
-        if (pool.length > 3 && next.every((profile) => previous.has(profile.username))) next = pickProfiles(pool);
-        return next;
-      });
-      timer = window.setTimeout(refresh, rotationDelay());
-    };
-    refresh();
-    return () => { active = false; clearTimeout(timer); };
+    const intro = document.getElementById('home-intro');
+    if (!intro) { setGridVisible(true); return; }
+    const observer = new IntersectionObserver(([entry]) => setGridVisible(entry.intersectionRatio <= .01), { threshold: [0, .01] });
+    observer.observe(intro);
+    return () => observer.disconnect();
   }, []);
-
+  useEffect(() => () => clearTimeout(copyTimer.current), []);
   const copyPage = async () => {
     if (!user?.username) return;
-    try { await navigator.clipboard.writeText(`${window.location.origin}/${user.username}`); setCopied(true); window.setTimeout(() => setCopied(false), 2200); }
+    try { await navigator.clipboard.writeText(`${window.location.origin}/${user.username}`); setCopied(true); clearTimeout(copyTimer.current); copyTimer.current = setTimeout(() => setCopied(false), 2200); }
     catch { setCopied(false); }
   };
-  const slots = topProfiles || [null, null, null];
-
   return <div className={styles.home}>
-    <section className={styles.hero}>
-      <div className={styles.heroCopy}>
-        <SiteKicker className={styles.eyebrow}>Your corner of the internet</SiteKicker>
-        <h1 data-testid="hero-title">One link.<br /><em>Everything you do.</em></h1>
-        <p className={styles.heroDescription}>Your link-in-bio page should do more than list URLs. Put your profile, links and music together in a place people actually want to open.</p>
-        <div className={styles.heroActions}>
-          {user ? <>
-            <SiteAction to="/dashboard" data-testid="hero-cta" className={styles.primaryButton}>Open your workspace <ArrowRight size={17} /></SiteAction>
-            <SiteAction to={`/${user.username}`} data-testid="hero-explore" className={styles.secondaryButton} variant="secondary">View your page <ArrowUpRight size={17} /></SiteAction>
-          </> : <>
-            <SiteAction to="/explore" data-testid="hero-cta" className={styles.primaryButton}>Explore pages <ArrowRight size={17} /></SiteAction>
-            <SiteAction to="/login" data-testid="hero-explore" className={styles.secondaryButton} variant="secondary">Sign in <ArrowUpRight size={17} /></SiteAction>
-          </>}
-        </div>
-        <div className={styles.heroAside}>{user ? <span>Your page is live at <strong>user.pet/{user.username}</strong></span> : <span>Creating a page is currently limited to invited accounts. <a href="https://discord.gg/upet" target="_blank" rel="noreferrer">Join the community for updates <ArrowUpRight size={13} /></a></span>}</div>
+    <section className={styles.hero} aria-labelledby="home-title">
+      <div className={styles.heroEyebrow}><span><i /> A LITTLE MORE YOU.</span><span>YOUR SPACE ON THE INTERNET</span></div>
+      <h1 id="home-title" data-testid="hero-title">Make yourself<br /><span>at home.</span></h1>
+      <div className={styles.heroFoot}><p>Your links. Your music. Your whole thing.<br />A page that feels like someone, not everyone.</p><div className={styles.heroActions}><Link to={user ? '/dashboard' : '/explore'} className={styles.primaryButton} data-testid="hero-cta">{user ? 'Open your workspace' : 'Find your people'}<ArrowUpRight size={20} /></Link><Link to={user ? `/${user.username}` : '/login'} className={styles.quietLink} data-testid="hero-explore">{user ? 'View your page' : 'Already here? Sign in'} <ArrowRight size={15} /></Link></div></div>
+      <p className={styles.inviteNote}>{user ? `Your address: user.pet/${user.username}` : <>Creating a page is currently invite-only. <a href="https://discord.gg/upet" target="_blank" rel="noreferrer">Join the community <ArrowUpRight size={12} /></a></>}</p>
+      <div className={styles.heroRule}><span>EXPRESS YOURSELF. LEAVE A LINK.</span><a href="#real-pages" aria-label="Discover real user.pet pages"><ArrowDown size={20} /></a></div>
+    </section>
+
+    <section id="real-pages" className={styles.showcase} aria-label="Real pages made on user.pet"><HeroPreview /></section>
+
+    <FadeContent as="section" className={styles.manifesto} duration={.6} once>
+      <p className={styles.eyebrow}>THERE'S A PERSON BEHIND THE LINK.</p>
+      <RevealHeading className={styles.manifestoReveal}>The internet is full of places. This one is yours.</RevealHeading>
+      <p>You don't need to fit a template. Bring the things you love,<br className={styles.desktopBreak} /> give them a home, and make it feel like you.</p>
+    </FadeContent>
+
+    <ScrollStack className={styles.storyStack} useWindowScroll smoothScroll={false} snap={false} itemDistance={110} itemStackDistance={18} stackPosition="105px" itemScale={.035} baseScale={.93} dimAmount={.12} holdDistance={90}>
+      <ScrollStackItem itemClassName={styles.storyCard}>
+    <section className={styles.chapter} id="make-it-yours" aria-labelledby="style-title">
+      <FadeContent className={styles.chapterCopy} duration={.55} once><span className={styles.chapterNumber}>01 — MAKE IT YOURS</span><h2 id="style-title">Set your<br /><span>own mood.</span></h2><p>Quiet and minimal. A little chaotic. Somewhere in between. Change your background, colours, type, and layout until it clicks.</p><Link to={user ? '/dashboard/editor?tab=effects' : '/explore'} className={styles.textLink}>{user ? 'Find your atmosphere' : 'See what people are making'}<ArrowUpRight size={17} /></Link></FadeContent>
+      <FadeContent className={styles.chapterVisual} duration={.55} once><EffectPlayground /></FadeContent>
+    </section>
+      </ScrollStackItem>
+      <ScrollStackItem itemClassName={styles.storyCard}>
+
+
+    <section className={`${styles.chapter} ${styles.musicChapter}`} aria-labelledby="music-title">
+      <FadeContent className={styles.musicVisual} duration={.55} once><LiveMusicPreview /><p className={styles.imageNote}>@meow’s actual player · her track, her synced lyrics</p></FadeContent>
+      <FadeContent className={styles.chapterCopy} duration={.55} once><span className={styles.chapterNumber}>02 — PRESS PLAY</span><h2 id="music-title">Feels like you.<br /><span>Sounds like you.</span></h2><p>That song you've had on repeat. The words you know by heart. Bring music and synced lyrics into your page.</p><Link to="/meow" className={styles.textLink}>Step into meow's world <ArrowUpRight size={17} /></Link></FadeContent>
+    </section>
+      </ScrollStackItem>
+      <ScrollStackItem itemClassName={styles.storyCard}>
+
+
+    <section className={styles.everything} aria-labelledby="everything-title">
+      <div className={styles.everythingHeading}><span className={styles.chapterNumber}>03 — KEEP IT TOGETHER</span><h2 id="everything-title">All your sides.<br /><span>One address.</span></h2><p>Give people somewhere to find the rest of you.</p></div>
+      <div className={styles.detailRows}>
+        {[['01','The places you show up.','Your socials, your work, your favourite links.','/dashboard/editor?tab=links'],['02','A different day. A different look.','Save your looks. Choose which one goes live.','/dashboard/profiles'],['03','See what connects.','Follow your page views and link activity.','/dashboard/overview']].map(([number,title,description,route],index) => <SpotlightCard key={number} className={styles.detailRow} theme={theme} spotlightColor="#6cc4ff" intensity={.06} borderGlow={.15} proximity={0} ambient={false} flare={false} style={{'--spotlight-card-surface':'transparent','--spotlight-card-border':'transparent','--spotlight-card-shadow':'none'}} data-testid={`feature-${index}`}><span className={styles.detailNumber}>{number}</span><div><h3>{title}</h3><p>{description}</p></div><Link to={user ? route : '/explore'} aria-label={title}><ArrowUpRight size={22} /></Link></SpotlightCard>)}
       </div>
-      <HeroPreview user={user} />
     </section>
+      </ScrollStackItem>
+    </ScrollStack>
 
-    <section className={styles.valueStrip} aria-label="What your page brings together">
-      <span>One address</span><span>·</span><span>Your look</span><span>·</span><span>Your links</span><span>·</span><span>Your music</span><span>·</span><span>Your next conversation</span>
-    </section>
 
-    <section className={styles.showcase} aria-labelledby="showcase-title">
-      <div className={styles.sectionHeader}><div><p className={styles.sectionKicker}>Made on user.pet</p><h2 id="showcase-title">Pages with their own point of view.</h2><p>Open a real page and see how much can live behind one link.</p></div><Link to="/explore" className={styles.textLink}>Explore all profiles <ArrowUpRight size={16} /></Link></div>
-      <div className={styles.profileGrid}>{slots.map((entry, index) => <div key={entry?.username || `empty-${index}`}>{entry ? <TopProfile entry={entry} slot={index + 1} /> : <ProfilePlaceholder />}</div>)}</div>
-      <p className={styles.showcaseNote}><Eye size={14} /> Three profiles picked from the top 100 · rotates every 3–5 minutes</p>
-    </section>
+    <section className={styles.community} aria-labelledby="community-title"><div className={styles.communityGrid} aria-hidden="true"><ShapeGrid paused={!gridVisible} shape="square" lineColor="#213344" hoverColor="#6cc4ff" fillOpacity={.05} cellSize={64} speed={.12} fade={.8} clickCascade={false} intro={false} dpr={2} /></div><FadeContent duration={.55} once><p className={styles.eyebrow}>NO NEED TO BE ANYONE ELSE.</p><h2 id="community-title">For you.<br />And your kind of people<span>.</span></h2><Link to="/explore" className={styles.primaryButton}>Explore the neighbourhood <ArrowUpRight size={20} /></Link></FadeContent></section>
 
-    <section className={styles.featureSection} aria-labelledby="features-title">
-      <div className={styles.featureLead}><p className={styles.sectionKicker}>Built for more than a bio</p><h2 id="features-title">Make every visit lead somewhere.</h2><p>A good page introduces you quickly, shows what you do, and gives people a clear way forward. Build it your way and keep the whole thing at one URL.</p>{user ? <Link to="/dashboard/editor" className={styles.textLink}>Customize your page <ArrowUpRight size={16} /></Link> : <Link to="/explore" className={styles.textLink}>See what people are building <ArrowUpRight size={16} /></Link>}</div>
-      <div className={styles.featureGrid}>{FEATURES.map(({ icon: Icon, number, title, body, route, action }, index) => <div key={number} data-testid={`feature-${index}`} className={styles.featureCard}><div className={styles.featureCardTop}><span className={styles.featureIcon}><Icon size={20} /></span><span>{number}</span></div><h3>{title}</h3><p>{body}</p>{user && <Link to={`/dashboard/${route}`} className={styles.featureAction}>{action}<ArrowUpRight size={15} /></Link>}</div>)}</div>
-    </section>
+    <section className={styles.faq} aria-labelledby="faq-title"><div><p className={styles.eyebrow}>BEFORE YOU MOVE IN</p><h2 id="faq-title">A few things<br />to know.</h2></div><div className={styles.faqList}>{FAQ.map(([question,answer]) => <details key={question}><summary>{question}<Plus size={18} /></summary><p>{answer}</p></details>)}</div></section>
 
-    <section className={styles.discovery} aria-labelledby="discovery-title"><div className={styles.discoveryVisual}><div className={styles.discoveryOrbit}><LayoutTemplate size={36} /><span>user.pet/you</span></div><span className={styles.discoveryChipOne}><Link2 size={16} /> Links</span><span className={styles.discoveryChipTwo}><Palette size={16} /> Style</span><span className={styles.discoveryChipThree}><MessageCircle size={16} /> Contact</span></div><div className={styles.discoveryCopy}><p className={styles.sectionKicker}>More than a landing page</p><h2 id="discovery-title">A home for the things you share.</h2><p>Your profile can be the introduction. Your links take people further. Your music and style make it feel like you. Everything stays connected to the same memorable address.</p><div className={styles.discoveryActions}><Link to="/login" className={styles.primaryButton}>Open your workspace <ArrowRight size={17} /></Link><Link to="/explore" className={styles.textLink}>Browse profiles <ArrowUpRight size={16} /></Link></div></div></section>
-
-    <section className={styles.finalSection} data-testid="the-end-section"><p className={styles.sectionKicker}>Your next move</p><h2>{user ? 'Your page is ready to grow with you.' : 'See what one link can become.'}</h2><p>{user ? 'Keep shaping your page, put your best links up front, and make it easier for people to find you.' : 'Take a look around. Discover profiles made by the user.pet community.'}</p><div className={styles.finalActions}>{user ? <><Link to="/dashboard" data-testid="end-cta" className={styles.primaryButton}>Open dashboard <ArrowRight size={17} /></Link><button type="button" onClick={copyPage} className={styles.secondaryButton}>{copied ? <><Check size={17} /> Link copied</> : <><Copy size={17} /> Copy your link</>}</button></> : <><Link to="/explore" data-testid="end-cta" className={styles.primaryButton}>Explore pages <ArrowRight size={17} /></Link><a href="https://discord.gg/upet" target="_blank" rel="noreferrer" className={styles.secondaryButton}>Join the community <ArrowUpRight size={17} /></a></>}</div></section>
+    <section className={styles.finalSection} data-testid="the-end-section"><span className={styles.chapterNumber}>YOUR CORNER IS WAITING.</span><h2>See you on<br />the internet<span>.</span></h2><div className={styles.finalActions}><Link to={user ? '/dashboard' : '/explore'} data-testid="end-cta" className={styles.primaryButton}>{user ? 'Make yourself at home' : 'Take a look around'}<ArrowUpRight size={20} /></Link>{user ? <button type="button" onClick={copyPage} className={styles.quietLink}>{copied ? <Check size={15} /> : <Copy size={15} />}{copied ? 'Copied' : 'Copy your link'}</button> : <a href="https://discord.gg/upet" className={styles.quietLink} target="_blank" rel="noreferrer">Find us on Discord <ArrowUpRight size={15} /></a>}</div><div className={styles.signoff}><span>user<span>.</span>pet</span><span>A SMALL PLACE FOR YOUR WHOLE WORLD.</span><a href="#home-intro">BACK TO TOP ↑</a></div></section>
   </div>;
 }

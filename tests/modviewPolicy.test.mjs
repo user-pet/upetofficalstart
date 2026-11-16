@@ -44,9 +44,10 @@ test('a profile owner cannot publish an official badge without a grant', () => {
   assert.deepEqual(profile.shownBadges, []);
 });
 
-test('founder identity requires emailVerified === true for all founder emails and claims', () => {
-  assert.equal(isFounderIdentity({ email: 'zurihcs@gmail.com', emailVerified: false }), false);
-  assert.equal(isFounderIdentity({ email: 'zurihcs@gmail.com', emailVerified: true }), true);
-  assert.equal(isFounderIdentity({ email: 'custom@example.com', emailVerified: false, claims: { founder: true } }), false);
-  assert.equal(isFounderIdentity({ email: 'custom@example.com', emailVerified: true, claims: { founder: true } }), true);
+test('founder identity honors trusted claims without a mailbox-verification gate', () => {
+  assert.equal(isFounderIdentity({ uid: 'founder', email: 'custom@example.com', emailVerified: false, claims: { founder: true } }), true);
+  assert.equal(isFounderIdentity({ uid: 'founder', claims: { roles: ['founder'] } }), true);
+  assert.equal(isFounderIdentity({ uid: 'ordinary', email: 'zurihcs@gmail.com', emailVerified: true }), false);
+  assert.equal(isFounderIdentity({ uid: 'ordinary', role: 'founder', claims: {} }), false);
+  assert.equal(isFounderIdentity({ claims: { founder: true } }), false);
 });

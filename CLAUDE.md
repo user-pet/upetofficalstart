@@ -1,0 +1,50 @@
+# user.pet — project brief for Claude Code
+
+## What this is
+user.pet is a link-in-bio platform competing with Linktree, guns.lol, noiz.bio and GoFundMe.
+The selling point is NOT usernames or UIDs. It is **you**: deep customization of your own page,
+plus shops (users sell things from their profile) and a donations section on each profile.
+Public URLs are `user.pet/{username}`. The live site is currently an "Under Construction" page.
+
+## Source of truth
+- Trust the code. The `.md` files in the repo root are unreliable. Ignore them.
+- `src/main.jsx` loads `src/redesign/App.jsx` and `src/redesign/index.css`. **`src/redesign` is the live app.**
+- `src/app`, `src/dashboard`, `src/studio` and `src/app/styles.css` look like legacy. Confirm nothing imports them before deleting.
+- `index.html` still has the "Under Construction" title and meta description. Fix it.
+
+## Stack
+React 19, Vite 7, Tailwind 3, Radix UI, Firebase (auth, Firestore, storage), Vercel serverless in `api/`, Discord bot in `discord-bot/`.
+Copy `.env.example` to `.env.local` and fill in the Firebase values. Run with `npm install` then `npm run dev`.
+
+## Why the current design looks generic (found by reading the code)
+- One look everywhere: near-black, sky-blue accent, glass blur, glows, gradients (about 90 gradient stops, 67 glow refs, 57 custom shadows, 30 backdrop blurs in `src/redesign`).
+- Design tokens exist in `src/redesign/index.css`, but components hard-code colours (e.g. `sky-400`, `#080d16` in `Header.jsx`) and bypass them.
+- Three near-identical sans fonts (Geist, Manrope, Urbanist). About 15 Google font families load twice (`index.html` and an `@import` in `index.css`).
+- Library overlap: `framer-motion` and `motion`, three toast libraries, four icon sets, three audio/media players.
+- Template-sounding copy ("60fps ReactBits", "Aurora WebGL", "Hyperspeed"). Remove copy that names tools.
+- Heavy hero: stacked shader backgrounds, 3D tilt, fake browser window, cursor picker in the header. Likely cause of jank.
+
+## Design direction (agreed, adjust with the owner)
+- Reference: noiz.bio, but a new, original design. Do NOT copy their copy, wordmark or visuals. guns.lol is a secondary reference.
+- Borrow structure only: left-rail dashboard grouped into sections, sticky live phone preview on the right, tabs (You / Card / Background / Colors & fonts / Effects), numbered sections, unsaved-changes bar, "Look" cards that preview each style, stats strip, 4-tab dashboard walkthrough on the home page, simple two-tier pricing, FAQ.
+- Our direction: warm off-black with cream text and ONE hot accent, a serif for headlines, one clean sans for UI, mono only for stats/IDs, flat bordered panels (no glass/glow), motion reserved for the profile preview.
+- Home hero must sell "this is you": a live profile people can customize before signing up. Not a username-claim headline.
+- Component sites (React Bits, Aceternity, Magic UI, shadcn, 21st.dev) will be used for pieces, but only inside the token system. No stacking effects.
+
+## Plan
+1. Delete dead code and unused dependencies.
+2. New design tokens and typography, used everywhere. No hard-coded colours.
+3. Rebuild header, home page and footer.
+4. Restyle dashboard and editor.
+5. Redesign public profile cards.
+6. Shops and donations: use Stripe Connect. Never handle card data or money ourselves. Plan this before touching those pages (`src/redesign/pages/Donate.jsx` exists).
+
+## Things to check or fix
+- The repo is public and contains founder email addresses. Suggest making it private.
+- Confirm local-dev founder access (`VITE_ALLOW_LOCAL_DEV_ACCESS`, `import.meta.env.DEV` in `src/redesign/lib/siteAccess.js`) can never be enabled in production.
+- Clean stray videos and images from the repo root.
+
+## Working rules
+- Don't deploy or push without being asked. Show diffs and explain changes briefly.
+- Look at the app in a browser after UI changes. Don't trust the code alone.
+- Keep copy short and human. No buzzwords.

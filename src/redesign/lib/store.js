@@ -203,6 +203,7 @@ export function StoreProvider({ children }) {
   const dirty = useRef(false);
   const editVersion = useRef(0);
   const saveTimer = useRef(null);
+  const profileSaveQueue = useRef(Promise.resolve());
   const registeringRef = useRef(false);
   const directoryRequest = useRef(null);
   const directoryLoadedAt = useRef(0);
@@ -450,7 +451,10 @@ export function StoreProvider({ children }) {
         return;
       }
       try {
-        const saved = await saveRedesignProfile(firebaseUser, user.username, currentUserRef.current.profile, { publish: true });
+        const snapshot = clone(currentUserRef.current.profile);
+        const pending = profileSaveQueue.current.catch(() => {}).then(() => saveRedesignProfile(firebaseUser, user.username, snapshot, { publish: true }));
+        profileSaveQueue.current = pending;
+        const saved = await pending;
         const isLatest = savingVersion === editVersion.current;
         if (isLatest) {
           dirty.current = false;

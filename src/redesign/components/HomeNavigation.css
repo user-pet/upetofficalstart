@@ -1,0 +1,15 @@
+.homepage-menu { font-family: "IBM Plex Sans", sans-serif; }
+.homepage-menu.fixed-wrapper { z-index: 80; }
+.homepage-menu .staggered-menu-header { padding: 24px 40px; }
+.homepage-menu .sm-toggle { border: 1px solid #7dc8ff40; border-radius: 999px; padding: 13px 19px; background: #0a121de6; backdrop-filter: blur(12px); font-size: 13px; gap: 16px; }
+.homepage-menu .staggered-menu-panel { width: min(600px,100vw); background: #0b111a; color: white; padding: 140px 50px 45px; }
+.homepage-menu .sm-prelayers { width: min(600px,100vw); }
+.homepage-menu .sm-panel-item { font-family: "Space Grotesk",sans-serif; font-size: clamp(40px,6vw,76px); color: #f3f7fb; font-weight:500; letter-spacing:-.02em; }
+.homepage-menu .sm-panel-item:hover { color:#6cc4ff; }
+.homepage-menu .sm-socials-title { font-size:15px; }
+.homepage-menu .sm-socials-link { font-size:16px; color:#e8f4ff; }
+.homepage-menu .sm-panel-item:focus-visible { outline: 2px solid #6cc4ff; outline-offset:8px; }
+@media(max-width:760px) { .homepage-menu .staggered-menu-header { padding:18px 20px; } .homepage-menu .staggered-menu-panel { padding:120px 30px 35px; } }
+
+.homepage-menu .sm-logo .font-display { font-family:"Space Grotesk",sans-serif; font-weight:500; }
+.homepage-menu .sm-panel-itemWrap { line-height:1.2; padding-bottom:6px; }

@@ -1,0 +1,8 @@
+.home-intro { position: relative; isolation: isolate; height: 100svh; min-height: 420px; width: 100%; overflow: hidden; background: #000; color: #fff; }
+.home-intro-wordmark { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; margin: 0; font-family: "Space Grotesk", sans-serif; font-weight: 600; letter-spacing: 0; line-height: 1; }
+.home-intro-wordmark span { color: #38bdf8; }
+.home-intro-glass { position: absolute; inset: 0; }
+.home-intro-continue { position: absolute; bottom: max(36px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 12px; color: #a1a1aa; font-size: 11px; letter-spacing: .18em; text-transform: uppercase; text-decoration: none; padding: 12px; }
+.home-intro-continue:hover, .home-intro-continue:focus-visible { color: #fff; }
+.home-intro-continue span { font-size: 22px; }
+#home-content { scroll-margin-top: 0; }

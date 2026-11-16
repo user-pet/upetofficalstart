@@ -1,12 +1,13 @@
 import { doc, getDoc } from 'firebase/firestore';
-import { isApprovedFounder } from '../../app/FounderGate.jsx';
 import { firestore } from '../../app/firebase.js';
+import { isFirebaseFounder as isApprovedFounder, readFirebaseClaims } from '../../shared/firebaseClaims.js';
 
 const accessRequests = new Map();
 
 export async function getSiteAccess(user) {
   if (!user?.uid || !user.email) return null;
-  if (isApprovedFounder(user)) return { role: 'founder', source: 'founder' };
+  await readFirebaseClaims(user);
+  if (isApprovedFounder(user)) return { role: 'founder', source: 'claim' };
   if (typeof import.meta !== 'undefined' && import.meta.env?.DEV) {
     return { role: 'founder', source: 'local-dev' };
   }

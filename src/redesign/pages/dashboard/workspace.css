@@ -1,0 +1,254 @@
+/* Shared dashboard components, composed from the same Tailwind scale. */
+@layer components {
+  .workspace {
+    --background: 220 24% 5%;
+    --foreground: 0 0% 94%;
+    --card: 220 22% 8%;
+    --card-foreground: 0 0% 94%;
+    --muted: 220 18% 12%;
+    --muted-foreground: 215 10% 62%;
+    --border: 216 20% 17%;
+    --input: 216 20% 18%;
+    --primary: 0 0% 95%;
+    --primary-foreground: 0 0% 5%;
+    --popover: 220 23% 9%;
+    --popover-foreground: 0 0% 94%;
+    --ring: 207 75% 72%;
+    @apply min-h-screen bg-background font-sans text-foreground;
+    color-scheme: dark;
+  }
+  .workspace-sidebar {
+    @apply fixed inset-y-0 left-0 z-40 hidden w-64 flex-col border-r border-white/[.07] bg-[#0c111a] px-5 pb-5 pt-8 md:flex;
+  }
+  .workspace-sidebar[data-open="true"] {
+    @apply z-[60] flex;
+  }
+  .workspace-brand {
+    @apply mb-9 block px-3;
+  }
+  .ws-label {
+    @apply text-[11px] font-medium uppercase tracking-[.1em] text-zinc-500;
+  }
+  .workspace-nav-group {
+    @apply mb-3 ml-3 mt-7;
+  }
+  .workspace-nav-item {
+    @apply relative flex min-h-11 items-center gap-3 rounded-full px-4 py-3 text-sm font-medium text-zinc-400 hover:bg-white/[.04] hover:text-white;
+  }
+  .workspace-nav-item.active {
+    @apply bg-sky-300/[.08] text-sky-50 ring-1 ring-inset ring-sky-200/[.10];
+  }
+  .workspace-nav-item.active:after {
+    content: "✦";
+    @apply ml-auto text-[10px] text-zinc-400;
+  }
+  .workspace-nav-item svg {
+    @apply size-[18px] shrink-0;
+  }
+  .workspace-subnav {
+    @apply my-2 ml-6 border-l border-white/10 pl-2;
+  }
+  .workspace-subnav .workspace-nav-item {
+    @apply min-h-9 rounded-md px-3 py-2 text-xs font-normal;
+  }
+  .workspace-subnav .workspace-nav-item.active {
+    @apply bg-transparent text-white ring-0;
+  }
+  .workspace-subnav .workspace-nav-item.active:after {
+    content: none;
+  }
+  .workspace-account {
+    @apply mt-auto pt-8;
+  }
+  .workspace-account-card {
+    @apply flex items-center gap-3 rounded-full border border-white/10 p-3;
+  }
+  .workspace-topbar {
+    @apply sticky top-0 z-30 flex h-16 items-center gap-4 border-b border-white/[.07] bg-background/95 px-6 backdrop-blur-xl md:ml-64 md:h-20 lg:px-10;
+  }
+  .workspace-breadcrumb {
+    @apply flex items-center gap-3;
+  }
+  .workspace-search {
+    @apply ml-auto flex h-10 min-w-0 items-center gap-3 rounded-full border border-white/10 bg-transparent px-4 text-xs text-zinc-500 hover:border-white/20 hover:text-zinc-300 sm:min-w-52;
+  }
+  .workspace-search span {
+    @apply hidden sm:inline;
+  }
+  .workspace-search kbd {
+    @apply ml-auto hidden rounded bg-white/[.05] px-1.5 py-0.5 font-sans text-[10px] sm:inline;
+  }
+  .ws-button {
+    @apply inline-flex h-10 items-center justify-center gap-2 rounded-full border border-white/15 bg-transparent px-4 text-xs font-medium text-zinc-200 hover:border-white/30 hover:bg-white/[.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40;
+  }
+  .ws-button-primary {
+    @apply border-transparent bg-zinc-100 text-zinc-950 hover:border-transparent hover:bg-white;
+  }
+  .ws-button svg {
+    @apply size-4;
+  }
+  .workspace-content {
+    @apply min-w-0 px-4 pb-28 pt-8 md:ml-64 md:px-7 md:pb-16 lg:px-10 lg:pt-10;
+  }
+  .workspace .text-3d {
+    text-shadow: none;
+  }
+  .workspace .glass {
+    @apply border border-white/[.08] bg-[#111113] shadow-none backdrop-blur-none;
+  }
+  .workspace section.glass {
+    @apply rounded-2xl p-5 md:p-7;
+  }
+  .workspace input[type="color"] {
+    @apply bg-transparent;
+  }
+  .workspace :is(button, a):focus-visible {
+    @apply outline-none ring-2 ring-white/50 ring-offset-2 ring-offset-background;
+  }
+  .workspace-intro {
+    @apply mb-7 flex items-end justify-between gap-6;
+  }
+  .workspace-intro .ws-label {
+    @apply mb-4 block;
+  }
+  .ws-editor-note {
+    @apply mb-6 hidden items-center gap-2 text-xs text-zinc-500 lg:flex;
+  }
+  .ws-mobile-toggle {
+    @apply grid size-8 shrink-0 place-items-center text-zinc-300 md:hidden;
+  }
+  .workspace-bottomnav {
+    @apply fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t border-white/10 bg-[#0c0c0e]/95 px-2 pb-[max(.5rem,env(safe-area-inset-bottom))] pt-2 backdrop-blur-xl md:hidden;
+  }
+  .workspace-bottomnav a {
+    @apply flex flex-col items-center gap-1 py-2 text-[10px] text-zinc-500;
+  }
+  .workspace-bottomnav a.active {
+    @apply text-white;
+  }
+  .workspace-bottomnav svg {
+    @apply size-[18px];
+  }
+  .ws-preview-banner {
+    @apply flex flex-wrap items-center justify-center gap-2 border-b border-white/[.06] bg-[#0b0b0d] px-4 py-2.5 text-[11px] text-zinc-500 md:ml-64;
+  }
+  .workspace-editor-tabs {
+    @apply mb-7 flex gap-1 overflow-x-auto rounded-full border border-white/10 p-1.5;
+  }
+  .workspace-editor-tabs button {
+    @apply flex h-10 flex-1 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full px-4 text-[13px] font-medium text-zinc-500 hover:text-zinc-200;
+  }
+  .workspace-editor-tabs button[aria-selected="true"] {
+    @apply bg-zinc-100 text-zinc-950;
+  }
+  .workspace-editor-tabs svg {
+    @apply size-4;
+  }
+  .workspace-editor-grid {
+    @apply grid min-w-0 grid-cols-1 items-start gap-7 xl:grid-cols-[minmax(0,1fr)_340px] 2xl:grid-cols-[minmax(0,1fr)_400px];
+  }
+  .workspace [data-testid="editor-preview"] {
+    @apply relative !right-auto !top-auto !w-full !border-0 !bg-transparent !p-0 xl:!sticky xl:!top-28;
+  }
+  .workspace [data-testid="editor-preview"] .editor-preview-frame {
+    @apply !h-[540px];
+  }
+  .effects-studio-heading {
+    @apply mb-6 flex items-center gap-4;
+  }
+  .effects-studio-heading > span {
+    @apply grid size-11 place-items-center rounded-xl border border-white/10 text-zinc-300;
+  }
+  .effects-category-tabs {
+    @apply mb-5 flex gap-2 overflow-x-auto border-b border-white/10 pb-4;
+  }
+  .effects-category-tabs button {
+    @apply whitespace-nowrap rounded-full border border-transparent px-3.5 py-2 text-xs text-zinc-500 hover:text-white;
+  }
+  .effects-category-tabs button[aria-selected="true"] {
+    @apply border-white/15 bg-white/[.06] text-white;
+  }
+  .effect-tile-grid {
+    @apply grid grid-cols-2 gap-3 sm:grid-cols-3;
+  }
+  .effect-tile {
+    @apply min-w-0 rounded-xl border border-white/[.08] bg-transparent p-1.5 text-left hover:border-white/25;
+  }
+  .effect-tile[aria-pressed="true"] {
+    @apply border-sky-200/50 bg-sky-300/[.04];
+  }
+  .effect-tile-art {
+    @apply relative grid h-24 place-items-center overflow-hidden rounded-lg bg-[#0b1018];
+  }
+  .effect-tile-art .fx-thumb-glow {
+    @apply absolute inset-0 opacity-30;
+    background: radial-gradient(
+      ellipse at 65% 85%,
+      var(--thumb-a),
+      transparent 70%
+    );
+  }
+  .effect-tile-name {
+    @apply flex items-center justify-between gap-2 px-1 pb-1.5 pt-3 text-xs font-medium;
+  }
+  .effect-tile-name svg {
+    @apply size-3.5 text-white;
+  }
+  .effect-inspector {
+    @apply my-6 rounded-xl border border-white/10 bg-black/20 p-5;
+  }
+  .effect-inspector h4 {
+    @apply text-sm font-medium;
+  }
+  .effect-inspector p {
+    @apply mb-5 mt-2 text-xs leading-relaxed text-zinc-500;
+  }
+  .effect-empty {
+    @apply rounded-xl border border-dashed border-white/15 p-8 text-center text-sm text-zinc-500;
+  }
+  .effect-demo-card {
+    @apply relative h-16 w-14 rounded-lg border border-white/25 bg-white/[.06] px-2 py-2.5;
+  }
+  .effect-demo-card i {
+    @apply mx-auto my-1 block h-1 rounded-full bg-white/50;
+  }
+  .effect-demo-card i:first-child {
+    @apply size-3.5 rounded-full;
+  }
+  .effect-demo-card i:last-child {
+    @apply opacity-40;
+  }
+  .workspace-search-dialog {
+    @apply !rounded-2xl !border-white/10 !bg-[#111113] !text-zinc-100;
+  }
+  .workspace-search-dialog input {
+    @apply bg-transparent;
+  }
+  .ws-search-result {
+    @apply flex w-full items-center gap-3 rounded-lg p-3 text-left hover:bg-white/[.05];
+  }
+  .ws-search-result small {
+    @apply mt-1 block text-xs text-zinc-500;
+  }
+}
+
+:root[data-workspace="true"] {
+  --background: 220 24% 5%;
+  --foreground: 0 0% 94%;
+  --card: 220 22% 8%;
+  --card-foreground: 0 0% 94%;
+  --primary: 0 0% 95%;
+  --primary-foreground: 0 0% 5%;
+  --border: 216 20% 17%;
+  --input: 216 20% 18%;
+  --muted: 220 18% 12%;
+  --muted-foreground: 215 10% 62%;
+  --popover: 220 23% 9%;
+  --popover-foreground: 0 0% 94%;
+  --ring: 207 75% 72%;
+}
+@layer components {
+  :root[data-workspace="true"] .glass {
+    @apply border-white/10 bg-[#111113] shadow-none backdrop-blur-none;
+  }
+}

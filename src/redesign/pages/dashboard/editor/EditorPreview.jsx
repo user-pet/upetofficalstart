@@ -11,7 +11,7 @@ const preventPreviewNavigation = (event) => {
 
 export function PreviewFrame({ profile, view, onEnter, className = '', fitDesktop = true, fitPreview = false }) {
   return <div className={`editor-preview-frame relative isolate overflow-hidden rounded-[1.35rem] border border-white/15 bg-black shadow-2xl ${className}`} onClickCapture={preventPreviewNavigation} onAuxClickCapture={preventPreviewNavigation} data-testid="editor-preview-frame">
-    {view === 'entry' ? <ProfileScene p={profile} className="h-full w-full"><EntryGate entry={profile.entry} accent={profile.card.accent} onEnter={onEnter} /></ProfileScene> : <ProfileScene p={profile} scrollable fitDesktop={fitDesktop} fitPreview={fitPreview} className="h-full w-full" />}
+    {view === 'entry' ? <ProfileScene p={profile} className="h-full w-full"><EntryGate entry={profile.entry} reducedMotion={profile.effects.reducedMotion} speed={profile.effects.speed} accent={profile.card.accent} onEnter={onEnter} /></ProfileScene> : <ProfileScene p={profile} scrollable fitDesktop={fitDesktop} fitPreview={fitPreview} className="h-full w-full" />}
   </div>;
 }
 
@@ -20,7 +20,7 @@ const ViewSwitch = ({ view, setView }) => <div className="inline-flex rounded-fu
 </div>;
 
 export default function EditorPreview({ tab }) {
-  const { user, saveState } = useStore();
+  const { user, saveState, isPreview } = useStore();
   const [view, setView] = useState(tab === 'entry' ? 'entry' : 'profile');
   const [expanded, setExpanded] = useState(false);
   const [device, setDevice] = useState(() => (typeof window !== 'undefined' && window.innerWidth < 768 ? 'mobile' : 'desktop'));
@@ -30,7 +30,7 @@ export default function EditorPreview({ tab }) {
 
   useEffect(() => { setView(tab === 'entry' ? 'entry' : 'profile'); }, [tab]);
 
-  const status = saveState === 'saving' ? 'Saving…' : saveState === 'error' ? 'Could not save' : 'Live edits';
+  const status = saveState === 'saving' ? 'Saving…' : saveState === 'error' ? 'Could not save' : isPreview ? 'Saved locally' : 'All changes saved';
 
   return <div className="order-last rounded-2xl border border-primary/15 bg-background/40 p-3 xl:fixed xl:right-8 xl:top-8 xl:z-30 xl:w-[460px] xl:border-0 xl:bg-transparent xl:p-0" data-testid="editor-preview">
     <button type="button" onClick={() => setMobileOpen((open) => !open)} className="flex w-full items-center gap-3 text-left xl:hidden" aria-expanded={mobileOpen}>
@@ -43,7 +43,7 @@ export default function EditorPreview({ tab }) {
       <div className="mb-3 flex items-center justify-between gap-2"><ViewSwitch view={view} setView={setView} /><button type="button" data-testid="preview-expand" onClick={() => setExpanded(true)} className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-2 text-xs font-semibold hover:bg-primary/10 ${sideLyrics ? 'border-primary bg-primary/10 text-primary shadow-[0_0_20px_hsl(var(--primary)/.16)]' : ''}`}><Maximize2 className="h-3.5 w-3.5" />{sideLyrics ? 'Lyric placement' : 'Expand'}</button></div>
       {sideLyrics && !expanded && <div className="mb-3 rounded-xl border border-primary/20 bg-primary/[.06] px-3 py-2 text-[11px] leading-relaxed text-muted-foreground">Side lyrics use desktop background space. Mobile visitors see them in the expanded player.</div>}
       {expanded ? <div className="grid h-[430px] place-items-center rounded-[1.35rem] border border-dashed text-sm text-muted-foreground sm:h-[520px] xl:h-[min(620px,calc(100dvh-10rem))]">Preview open in expanded view</div> : <PreviewFrame profile={profile} view={view} onEnter={() => setView('profile')} className="h-[430px] w-full sm:h-[520px] xl:h-[min(620px,calc(100dvh-10rem))]" />}
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted-foreground"><span>Edits appear here before saving finishes.</span><a href={`/${user.username}`} target="_blank" rel="noreferrer" className="inline-flex shrink-0 items-center gap-1 font-semibold text-primary hover:underline">Published page <ExternalLink className="h-3 w-3" /></a></div>
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted-foreground"><span>{isPreview ? 'Your changes stay in this browser.' : 'Edits appear here before saving finishes.'}</span><a href={`/${user.username}`} target="_blank" rel="noreferrer" className="inline-flex shrink-0 items-center gap-1 font-semibold text-primary hover:underline">{isPreview ? 'Full preview' : 'Published page'} <ExternalLink className="h-3 w-3" /></a></div>
     </div>
 
     <Dialog open={expanded} onOpenChange={setExpanded}>

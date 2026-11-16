@@ -1,5 +1,6 @@
+import HomeIntro from "./components/HomeIntro";
 import "@/App.css";
-import { Suspense, useEffect, useLayoutEffect } from "react";
+import { Suspense, lazy, useEffect, useLayoutEffect, useState } from "react";
 import { BrowserRouter, Routes, Route, useLocation, Navigate, useParams } from "react-router-dom";
 import { Toaster } from "sonner";
 import { StoreProvider, useStore } from "./lib/store";
@@ -87,15 +88,27 @@ const RetiredProfilePage = () => {
   return <Navigate to={`/${encodeURIComponent(username)}`} replace />;
 };
 
+const HomeNavigation = lazy(() => import("./components/HomeNavigation"));
+
 const Shell = ({ children }) => {
   const { pathname, search, hash } = useLocation();
   useLayoutEffect(() => {
     if (!hash) resetWindowScroll();
   }, [pathname, search, hash]);
+  const home = pathname === "/";
+  const [introVisible, setIntroVisible] = useState(home);
+  useEffect(() => {
+    if (!home) { setIntroVisible(false); return; }
+    const element = document.getElementById("home-intro");
+    const observer = new IntersectionObserver(([entry]) => setIntroVisible(entry.intersectionRatio > 0.01), { threshold: [0, 0.01] });
+    if (element) observer.observe(element);
+    return () => observer.disconnect();
+  }, [home]);
   return (
     <>
-      <Header />
-      <main className="min-h-screen pt-36">{children}</main>
+      {home && <HomeIntro />}
+      <div style={{ visibility: home && introVisible ? "hidden" : "visible" }}>{home ? <Suspense fallback={null}><HomeNavigation /></Suspense> : <Header />}</div>
+      <main id={home ? "home-content" : undefined} className="min-h-screen pt-36">{children}</main>
       <Footer />
     </>
   );

@@ -1,3 +1,5 @@
+import { sanitizeBackgroundSettings } from './backgroundSettings.js';
+import { CURSORS, MATERIALS, MOTIONS, ENTRANCES, effectChoice } from './effectRegistry.js';
 import { migrateProfile, toRendererProfile } from '../../shared/profileSchema.js';
 import { profileName } from '../../shared/profileIdentity.js';
 import { BADGE_ORDER, OFFICIAL_BADGES, orderBadges } from './profileGrants.js';
@@ -54,9 +56,9 @@ export const defaultProfile = (username = '') => ({
   shownBadges: [],
   badgeOrder: [],
   media: { avatar: media(), banner: media(), background: media(), cursor: media() },
-  effects: { text: 'none', textColor: '#6cc4ff', background: 'none', backgroundAmount: 50, backgroundColor: '#ffffff', overlay: 'none', decoration: null, decoHue: 0, decoSize: 120 },
+  effects: { backgroundSettings: {}, speed: 1, color2: '#8875ff', handleText: 'none', bioText: 'none', cursor: 'none', glow: 0, overlayAmount: 50, reducedMotion: false, text: 'none', textColor: '#6cc4ff', background: 'none', backgroundAmount: 50, backgroundColor: '#ffffff', overlay: 'none', decoration: null, decoHue: 0, decoSize: 120 },
   entry: { mode: 'button', title: 'click to enter', subtitle: '', textEffect: 'none', passwordSalt: '', passwordHash: '' },
-  card: { layout: 'minimal', alpha: 0.6, radius: 24, width: 440, blur: 14, accent: '#6cc4ff', cardColor: '#0b1626', textColor: '#ffffff', bgColor: '#07111f', borderAlpha: 0.15, tilt: true },
+  card: { scrollMode: 'fit', avatarShape: 'round', avatarSize: 104, avatarRing: 0, material: 'glass', motion: 'tilt', entrance: 'none', layout: 'minimal', alpha: 0.6, radius: 24, width: 440, blur: 14, accent: '#6cc4ff', cardColor: '#0b1626', textColor: '#ffffff', bgColor: '#07111f', borderAlpha: 0.15, tilt: true },
   links: [],
   widgets: {
     discord: { enabled: false, userId: '', username: '', handle: '', avatar: '', banner: '', decoration: '', guildTag: '', guildBadge: '', publicFlags: 0, layout: 'compact', showBanner: true, showBadges: true, glow: 0, alpha: 0.5, radius: 16, accent: '#5865f2' },
@@ -141,6 +143,15 @@ export function sanitizeRedesignProfile(source = {}, username = '') {
       cursor: cleanMedia(source.media?.cursor),
     },
     effects: {
+      backgroundSettings: sanitizeBackgroundSettings(source.effects?.backgroundSettings),
+      speed: clamp(source.effects?.speed, .25, 2, 1),
+      color2: color(source.effects?.color2, '#8875ff'),
+      handleText: text(source.effects?.handleText || 'none', 32),
+      bioText: text(source.effects?.bioText || 'none', 32),
+      cursor: effectChoice(CURSORS, source.effects?.cursor),
+      glow: clamp(source.effects?.glow, 0, 30, 0),
+      overlayAmount: clamp(source.effects?.overlayAmount, 0, 100, 50),
+      reducedMotion: Boolean(source.effects?.reducedMotion),
       text: text(source.effects?.text || 'none', 32),
       textColor: color(source.effects?.textColor, source.card?.accent || '#6cc4ff'),
       background: text(source.effects?.background || 'none', 32),
@@ -164,7 +175,14 @@ export function sanitizeRedesignProfile(source = {}, username = '') {
       passwordHash: /^[a-f0-9]{64}$/i.test(source.entry?.passwordHash || '') ? source.entry.passwordHash : '',
     },
     card: {
-      layout: oneOf(source.card?.layout, ['minimal', 'compact', 'banner', 'slideshow'], 'minimal'),
+      scrollMode: oneOf(source.card?.scrollMode, ['fit','scroll'], 'fit'),
+      avatarShape: oneOf(source.card?.avatarShape, ['round','soft','square'], 'round'),
+      avatarSize: clamp(source.card?.avatarSize, 64, 144, 104),
+      avatarRing: clamp(source.card?.avatarRing, 0, 8, 0),
+      material: effectChoice(MATERIALS, source.card?.material, 'glass'),
+      motion: effectChoice(MOTIONS, source.card?.motion, source.card?.tilt ? 'tilt' : 'none'),
+      entrance: effectChoice(ENTRANCES, source.card?.entrance),
+      layout: oneOf(source.card?.layout, ['minimal', 'compact', 'banner', 'slideshow', 'split', 'poster', 'bento'], 'minimal'),
       alpha: clamp(source.card?.alpha, 0, 1, 0.6),
       radius: clamp(source.card?.radius, 0, 64, 24),
       width: clamp(source.card?.width, 280, 900, 440),

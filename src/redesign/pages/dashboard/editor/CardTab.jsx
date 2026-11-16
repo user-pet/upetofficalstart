@@ -1,17 +1,16 @@
 import { useStore } from "../../../lib/store";
-import { Panel, SliderRow, ColorRow, ToggleRow, Field, inputCls } from "../../../components/Controls";
+import { Panel, SliderRow, ColorRow, ToggleRow, Field, inputCls, ChoiceChips } from "../../../components/Controls";
 import { BadgeIcon, Tip } from "../../../components/ProfileBits";
 
-const Chips = ({ value, options, onChange, testid }) => (
-  <div className="flex flex-wrap gap-1.5">
-    {options.map((o) => <button key={o} data-testid={`${testid}-${o}`} onClick={() => onChange(o)} className={`rounded-full px-3 py-1 text-xs font-medium capitalize transition-colors ${value === o ? "bg-primary text-primary-foreground" : "bg-primary/10 hover:bg-primary/20"}`}>{o}</button>)}
-  </div>
-);
+const Chips = ChoiceChips;
 
 const LAYOUTS = [
   ["minimal", "Minimal", <><div className="mx-auto h-5 w-5 rounded-full bg-primary/60" /><div className="mx-auto mt-1.5 h-1.5 w-10 rounded bg-primary/40" /><div className="mx-auto mt-2 flex w-10 justify-center gap-1">{[0, 1, 2].map((i) => <div key={i} className="h-2 w-2 rounded-sm bg-primary/30" />)}</div></>],
   ["banner", "Banner", <><div className="h-5 w-full rounded bg-primary/40" /><div className="mx-auto -mt-2.5 h-5 w-5 rounded-full border-2 border-background bg-primary/70" /><div className="mx-auto mt-1 h-1.5 w-10 rounded bg-primary/40" /></>],
   ["compact", "Compact", <><div className="flex items-center gap-1.5"><div className="h-5 w-5 rounded-full bg-primary/60" /><div className="space-y-1"><div className="h-1.5 w-10 rounded bg-primary/40" /><div className="h-1.5 w-6 rounded bg-primary/25" /></div></div><div className="mt-2 h-2 w-full rounded bg-primary/25" /></>],
+  ["split", "Editorial", <div className="grid h-full grid-cols-2 gap-2"><div className="rounded bg-primary/25"/><div className="space-y-2">{[1,2,3].map(i=><div key={i} className="h-2 rounded bg-primary/40"/>)}</div></div>],
+  ["poster", "Portrait", <><div className="h-8 rounded bg-primary/35"/><div className="mt-2 h-2 w-12 rounded bg-primary/50"/></>],
+  ["bento", "Mosaic", <div className="grid h-full grid-cols-2 gap-1"><div className="col-span-2 rounded bg-primary/40"/><div className="rounded bg-primary/25"/><div className="rounded bg-primary/30"/></div>],
   ["slideshow", "Slideshow", <div className="space-y-1">{[0.6, 0.4, 0.25].map((o, i) => <div key={i} className="h-3 w-full rounded" style={{ background: `hsl(var(--primary) / ${o})` }} />)}</div>],
 ];
 
@@ -48,16 +47,17 @@ export default function CardTab() {
   const setT = (k) => (v) => setProfile(`tooltips.${k}`, v);
   return (
     <>
-      <Panel title="Layout" desc="Slideshow turns your whole page into full-screen slides you scroll down through." testid="card-layouts">
+      <Panel title="Layout" desc="Seven ways to tell your story. Every layout keeps your content, music and links." testid="card-layouts">
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
           {LAYOUTS.map(([id, label, art]) => (
-            <button key={id} data-testid={`layout-${id}`} onClick={() => set("layout")(id)} className={`rounded-2xl border p-3 text-left transition-all hover:-translate-y-0.5 ${c.layout === id ? "border-primary bg-primary/15 ring-2 ring-primary/30" : "bg-background/40 hover:bg-primary/10"}`}>
+            <button key={id} data-testid={`layout-${id}`} onClick={() => updateProfile({"card.layout":id,...(id === "split" ? {"card.width":Math.max(c.width,600)} : {})})} className={`rounded-2xl border p-3 text-left transition-all hover:-translate-y-0.5 ${c.layout === id ? "border-primary bg-primary/15 ring-2 ring-primary/30" : "bg-background/40 hover:bg-primary/10"}`}>
               <div className="h-16 rounded-xl bg-background/60 p-2.5">{art}</div>
               <div className="mt-2 text-xs font-medium">{label}</div>
             </button>
           ))}
         </div>
       </Panel>
+      <Panel title="Your profile picture" desc="A frame that feels like you." testid="avatar-frame-settings"><div className="space-y-5"><Chips testid="avatar-shape" value={c.avatarShape||'round'} options={['round','soft','square']} onChange={set('avatarShape')}/><div className="grid gap-5 sm:grid-cols-2"><SliderRow label="Avatar size" value={c.avatarSize||104} min={64} max={144} unit="px" onChange={set('avatarSize')}/><SliderRow label="Accent ring" value={c.avatarRing||0} min={0} max={8} unit="px" onChange={set('avatarRing')}/></div></div></Panel>
       <Panel title="Profile text" testid="card-text">
         <div className="grid gap-3 md:grid-cols-2">
           <Field label="Display name"><input data-testid="card-display-name" className={inputCls} value={p.displayName} onChange={(e) => setProfile("displayName", e.target.value)} /></Field>
@@ -65,6 +65,7 @@ export default function CardTab() {
           <div className="md:col-span-2"><Field label="Bio"><textarea data-testid="card-bio" rows={2} className={inputCls} value={p.bio} onChange={(e) => setProfile("bio", e.target.value)} /></Field></div>
         </div>
       </Panel>
+      <Panel title="Scrolling" desc="Keep a compact card in view, or let visitors explore it at its natural size." testid="card-scrolling"><Chips testid="card-scroll" value={c.scrollMode||'fit'} options={['fit','scroll']} onChange={set('scrollMode')}/><p className="mt-3 text-[11px] leading-relaxed text-muted-foreground">Fit scales long cards to the desktop viewport. Scroll keeps your chosen size and allows the page to scroll. Slideshow always uses its own full-screen panels.</p></Panel>
       <Panel title="Shape & glass" testid="card-sliders">
         <div className="grid gap-5 md:grid-cols-2">
           <SliderRow testid="card-alpha" label="Alpha" value={c.alpha} min={0} max={1} step={0.01} onChange={set("alpha")} />
@@ -72,7 +73,7 @@ export default function CardTab() {
           <SliderRow testid="card-width" label="Size" value={c.width} min={300} max={620} unit="px" onChange={set("width")} />
           <SliderRow testid="card-blur" label="Glass blur" value={c.blur} min={0} max={40} unit="px" onChange={set("blur")} />
           <SliderRow testid="card-border" label="Border alpha" value={c.borderAlpha} min={0} max={1} step={0.01} onChange={set("borderAlpha")} />
-          <ToggleRow testid="card-tilt" label="3D tilt on hover" checked={c.tilt} onChange={set("tilt")} />
+          <ToggleRow testid="card-tilt" label="3D tilt on hover" checked={c.tilt} onChange={value=>updateProfile({"card.tilt":value,"card.motion":value?"tilt":"none"})} />
         </div>
       </Panel>
       <Panel title="Badges" desc="Style how badges look on your page." testid="badge-settings">

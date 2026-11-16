@@ -15,6 +15,7 @@
   }
   body {
     @apply bg-background font-sans text-base text-foreground antialiased;
+    font-weight: 450;
     text-rendering: optimizeLegibility;
   }
   ::selection {
@@ -25,15 +26,16 @@
     outline: 2px solid var(--upet-accent);
     outline-offset: 2px;
   }
-  /* Serif headlines: Fraunces picks its optical size from the font size. */
-  .font-serif,
+  /* Headlines: Alpino, bold and tight. */
   .font-display {
-    font-optical-sizing: auto;
-    font-weight: 400;
+    font-weight: 700;
+    letter-spacing: -0.025em;
   }
-  .font-mono {
+  /* Numbers, stats and IDs: Cabinet Grotesk with even-width figures. */
+  .font-figure {
     font-variant-numeric: tabular-nums;
-    letter-spacing: 0;
+    font-weight: 700;
+    letter-spacing: -0.01em;
   }
   input::placeholder,
   textarea::placeholder {
@@ -45,9 +47,9 @@
 }
 
 @layer components {
-  /* One label style for eyebrows and field groups. Mono, never smaller than xs. */
+  /* One label style for eyebrows and field groups. Never smaller than xs. */
   .label {
-    @apply font-mono text-xs uppercase tracking-[0.08em] text-faint;
+    @apply text-xs font-medium uppercase tracking-widest text-faint;
   }
   /* Flat bordered panel: the only container style in the chrome. */
   .panel {

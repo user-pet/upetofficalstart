@@ -26,7 +26,7 @@ export const Panel = ({
           <span className="ws-section-number" aria-hidden="true" />
           <div className="flex items-start gap-4">
             <div className="min-w-0 flex-1">
-              <h3 className="font-serif text-2xl text-foreground">
+              <h3 className="font-display text-2xl text-foreground">
                 <button
                   type="button"
                   onClick={() => setMobileOpen((open) => !open)}
@@ -75,7 +75,7 @@ export const SliderRow = ({
   <div className="space-y-3">
     <div className="flex items-center justify-between text-sm">
       <span className="text-muted-foreground">{label}</span>
-      <span className="font-mono text-xs text-foreground">
+      <span className="text-xs tabular-nums text-foreground">
         {Number(value).toFixed(step < 1 ? 2 : 0)}
         {unit}
       </span>
@@ -96,7 +96,7 @@ export const ColorRow = ({ label, value, onChange, testid }) => (
   <label className="flex min-h-12 cursor-pointer items-center justify-between gap-3 rounded-md border border-line bg-surface-raised px-3 text-sm hover:border-line-strong">
     <span className="text-muted-foreground">{label}</span>
     <span className="flex items-center gap-2">
-      <span className="font-mono text-xs uppercase text-foreground">{value}</span>
+      <span className="text-xs tabular-nums uppercase text-foreground">{value}</span>
       <span
         className="relative size-7 overflow-hidden rounded-sm border border-line-strong"
         style={{ background: value }}
@@ -164,7 +164,7 @@ export const dangerCls =
 export const PageTitle = ({ title, sub, eyebrow }) => (
   <div className="mb-8">
     {eyebrow && <p className="label mb-3">{eyebrow}</p>}
-    <h1 className="font-serif text-4xl text-foreground sm:text-5xl">{title}</h1>
+    <h1 className="font-display text-4xl text-foreground sm:text-5xl">{title}</h1>
     {sub && (
       <p className="mt-3 max-w-2xl text-base text-muted-foreground">{sub}</p>
     )}

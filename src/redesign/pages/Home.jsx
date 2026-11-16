@@ -1,136 +1,280 @@
-import ScrollStack, { ScrollStackItem } from '../components/ScrollStack';
-import RevealHeading from '../components/RevealHeading';
-import LiveProfilePreview from '../components/LiveProfilePreview';
-import LiveMusicPreview from '../components/LiveMusicPreview';
-import { BackgroundFx } from '../components/EffectRenderer';
-import useSectionActivity from '../hooks/useSectionActivity';
-import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { ArrowDown, ArrowRight, ArrowUpRight, Check, Copy, Plus } from 'lucide-react';
-import { useStore } from '../lib/store';
-import FadeContent from '../components/FadeContent';
-import SpotlightCard from '../components/SpotlightCard';
-import TiltedCard from '../components/TiltedCard';
-import ShapeGrid from '../components/ShapeGrid';
-import styles from './Home.module.css';
+import { useState } from "react";
+import { Link } from "react-router-dom";
+import { ArrowRight, ArrowUpRight, Check, Plus } from "lucide-react";
+import { useStore } from "../lib/store";
+import LiveProfilePreview from "../components/LiveProfilePreview";
+import { HeroProfile, useHeroDraft, HERO_ACCENTS, HERO_LOOKS, HERO_BACKGROUNDS } from "../components/HeroStudio";
+import { BACKGROUNDS, MATERIALS, OVERLAYS, CURSORS } from "../lib/effectRegistry";
+
+// Real product facts, not vanity numbers.
+const STATS = [
+  [MATERIALS.length, "card looks"],
+  [7, "layouts"],
+  [BACKGROUNDS.length - 1, "live backgrounds"],
+  [OVERLAYS.length - 1 + CURSORS.length - 1, "overlays and cursors"],
+  [150, "synced lyric lines"],
+];
 
 const PEOPLE = [
-  { username: 'lamp', image: '/homepage/lamp-profile.jpg', note: 'A little after dark.', tone: 'blue' },
-  { username: 'meow', image: '/homepage/meow-profile.jpg', note: 'A world of their own.', tone: 'pink' },
+  { username: "lamp", note: "Cold blue light, a soundtrack and a little after-dark mood." },
+  { username: "meow", note: "Soft colours, synced lyrics, a world of their own." },
 ];
+
+const WALKTHROUGH = [
+  { id: "look", label: "Pick a look", title: "Start with a card that feels right.", body: "Six looks and seven layouts, previewed with your own colours before you choose. Change your mind as often as you like.", image: "/homepage/walkthrough-look.webp" },
+  { id: "mood", label: "Set the mood", title: "Give the page an atmosphere.", body: "Live backgrounds, overlays, cursor trails and text effects. Everything shows in a phone preview as you go.", image: "/homepage/walkthrough-mood.webp" },
+  { id: "sound", label: "Add your sound", title: "Bring the song you can't stop playing.", body: "Upload a track or embed one, then tap your lyrics into time so they play along with it.", image: "/homepage/walkthrough-sound.webp" },
+  { id: "share", label: "Share it", title: "One link, and you can see who came.", body: "Copy your link, share it anywhere and watch your views on the overview. Nothing goes live until you press Save.", image: "/homepage/walkthrough-share.webp" },
+];
+
 const EFFECTS = [
-  ['spotlight', 'Light Rays', 'A softer spotlight.'], ['stars', 'Galaxy', 'Your own patch of the universe.'],
-  ['rain', 'Lightfall', 'Light with a little momentum.'], ['snow', 'Pixel Snow', 'A little digital winter.'],
-  ['topography', 'Dither', 'Texture with a different rhythm.'], ['matrix', 'Letter Glitch', 'Perfectly imperfect.'],
+  ["spotlight", "Light Rays"],
+  ["stars", "Galaxy"],
+  ["rain", "Lightfall"],
+  ["snow", "Pixel Snow"],
+  ["topography", "Dither"],
+  ["matrix", "Letter Glitch"],
 ];
+
+const FREE = ["Every look, layout and colour", "All live backgrounds, overlays and cursors", "Music player and synced lyrics", "Links, widgets and an entry screen", "Page views on your overview"];
+const LATER = ["Everything in Free", "A supporter badge on your page", "Early access to new effects", "Helps keep user.pet independent"];
+
 const FAQ = [
-  ['Who is user.pet for?', 'Anyone who wants a place of their own online. Put your work, your favourite places, your music, or simply yourself on your page.'],
-  ['Can I make a page right now?', 'Page creation is currently limited to invited accounts. You can explore public profiles now, and join our Discord for updates about access.'],
-  ['How much can I customise?', 'Change your layout, colours, backgrounds, typography, links, music, and entry screen. Save different looks and choose which one is live.'],
-  ['Does it work on phones?', 'Yes. Pages adapt to smaller screens, and motion respects reduced-motion preferences. Some effects and desktop lyric placements use a simpler mobile presentation.'],
+  ["Who is user.pet for?", "Anyone who wants one link that feels like them: artists, gamers, streamers, people with a lot of tabs open. Put your work, your places and your music in one page."],
+  ["Can I make a page right now?", "New pages are invite-only while we finish things. You can explore public pages now, and ask for an invite in our Discord."],
+  ["How much can I change?", "Layout, card look, colours, backgrounds, overlays, cursor, text effects, links, music, lyrics and the entry screen. Save different looks and switch between them."],
+  ["Does it work on phones?", "Yes. Pages adapt to small screens and respect reduced-motion settings. The editor shows a phone preview the whole time."],
+  ["What does it cost?", "It's free. We'll add an optional paid tier later; everything on the Free list stays free."],
 ];
 
-export const HeroPreview = () => {
-  const [selected, setSelected] = useState('lamp');
-  return <div className={styles.profileTheatre} data-testid="hero-preview" data-person={selected}>
-    <div className={styles.theatreTop}><span><i /> REAL PAGES. LIVE ATMOSPHERES.</span><div className={styles.previewSelector} role="group" aria-label="Preview a real profile">{PEOPLE.map(person => <button key={person.username} type="button" aria-pressed={selected === person.username} onClick={() => setSelected(person.username)}>@{person.username}</button>)}</div></div>
-    <div className={styles.profileStage}>
-      <span className={styles.stageWord} aria-hidden="true">your world.</span>
-      <div key={selected} className={`${styles.profileSlide} ${styles.profileSlideActive}`}>
-        <TiltedCard containerWidth="100%" containerHeight="100%" imageWidth="100%" imageHeight="100%" rotateAmplitude={2} scaleOnHover={1} glare={0.04} shadow={0.12} radius={14} parallax={0} showTooltip={false} gyroscope={false} intro={false}>
-          <div className={styles.profileImageLink} data-testid={`featured-profile-${selected}`}><LiveProfilePreview key={selected} username={selected} /></div>
-        </TiltedCard>
-      </div>
-      <div className={styles.stageAnnotation}><span>01 / YOUR SPACE</span><p>Different people.<br />Different corners of the internet.</p></div>
-    </div>
-    <div className={styles.theatreBottom}><span>Made by <Link to={`/${selected}`}>@{selected}</Link></span><Link to={`/${selected}`}>Open the real page <ArrowUpRight size={15} /></Link></div>
-  </div>;
-};
+function Swatch({ name, value, active, onClick }) {
+  return (
+    <button type="button" onClick={onClick} aria-pressed={active} aria-label={name} title={name}
+      className={`grid size-9 place-items-center rounded-full border-2 ${active ? "border-foreground" : "border-transparent hover:border-line-strong"}`}>
+      <span className="size-6 rounded-full" style={{ background: value }} />
+    </button>
+  );
+}
 
-function EffectPlayground() {
-  const [selected, setSelected] = useState('spotlight');
-  const host = useRef(null);
-  const active = useSectionActivity(host);
-  const current = EFFECTS.find(([id]) => id === selected);
-  return <div ref={host} className={styles.effectPlayground} data-testid="home-effect-playground">
-    <div className={styles.effectScreen}>
-      <picture key={selected}><img src={`/effect-previews/${selected}.jpg`} alt={`${current[1]} background effect preview`} width="280" height="160" loading="lazy" decoding="async" /></picture>
-      {active && <BackgroundFx key={selected} kind={selected} amount={80} preview />}
-      <div className={styles.effectScreenLabel}><span>IN YOUR ATMOSPHERE</span><strong>{current[1]}</strong><p>{current[2]}</p></div>
-      <span className={styles.livePill}><i /> EFFECT PREVIEW</span>
-    </div>
-    <div className={styles.effectChoices} role="group" aria-label="Try a background effect">{EFFECTS.map(([id, name]) => <button key={id} aria-pressed={selected === id} type="button" onClick={() => setSelected(id)}><img src={`/effect-previews/${id}.jpg`} width="280" height="160" alt="" loading="lazy" /><span>{name}</span></button>)}</div>
-    <p className={styles.imageNote}>Live effects. Try one. Make it yours.</p>
-  </div>;
+function Choice({ active, onClick, children, testid }) {
+  return (
+    <button type="button" onClick={onClick} aria-pressed={active} data-testid={testid}
+      className={`h-9 rounded-md border px-3 text-sm ${active ? "border-primary bg-primary/10 text-foreground" : "border-line text-muted-foreground hover:border-line-strong hover:text-foreground"}`}>
+      {children}
+    </button>
+  );
+}
+
+function Hero({ draft, user }) {
+  return (
+    <section className="page grid gap-10 pb-16 pt-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:items-center lg:gap-16 lg:pt-16" aria-labelledby="home-title">
+      <div>
+        <p className="label">Link in bio, made by you</p>
+        <h1 id="home-title" data-testid="hero-title" className="mt-4 font-display text-5xl 2xl:text-6xl">
+          Make a page that looks like <span className="text-primary">you.</span>
+        </h1>
+        <p className="mt-5 max-w-lg text-lg text-muted-foreground">
+          Your links, your music and your colours on one page. The page on the right is real: change it here before you even sign up.
+        </p>
+
+        <div className="mt-8 space-y-5 rounded-lg border border-line bg-surface p-5" aria-label="Try the editor">
+          <label className="block">
+            <span className="label">Your name</span>
+            <input value={draft.name} onChange={(e) => draft.setName(e.target.value.slice(0, 24))} maxLength={24} data-testid="hero-name"
+              className="mt-2 h-11 w-full rounded-md border border-line bg-surface-raised px-3 text-base text-foreground outline-none hover:border-line-strong focus:border-primary" />
+          </label>
+          <div>
+            <p className="label">Colour</p>
+            <div className="mt-2 flex flex-wrap gap-1">{HERO_ACCENTS.map(([name, value]) => <Swatch key={value} name={name} value={value} active={draft.accent === value} onClick={() => draft.setAccent(value)} />)}</div>
+          </div>
+          <div>
+            <p className="label">Look</p>
+            <div className="mt-2 flex flex-wrap gap-2">{HERO_LOOKS.map(([id, name]) => <Choice key={id} active={draft.look === id} onClick={() => draft.setLook(id)} testid={`hero-look-${id}`}>{name}</Choice>)}</div>
+          </div>
+          <div>
+            <p className="label">Background</p>
+            <div className="mt-2 flex flex-wrap gap-2">{HERO_BACKGROUNDS.slice(0, 5).map(([id, name]) => <Choice key={id} active={draft.background === id} onClick={() => draft.setBackground(id)} testid={`hero-bg-${id}`}>{name}</Choice>)}</div>
+          </div>
+        </div>
+
+        <div className="mt-6 flex flex-wrap items-center gap-3">
+          <Link to={user ? "/dashboard/editor" : "/login?mode=signup"} data-testid="hero-cta" className="inline-flex h-12 items-center gap-2 rounded-md bg-primary px-6 text-base font-medium text-primary-foreground hover:bg-primary/90">
+            {user ? "Open your editor" : "Make yours"} <ArrowRight className="size-4" aria-hidden="true" />
+          </Link>
+          <Link to="/explore" data-testid="hero-explore" className="inline-flex h-12 items-center rounded-md border border-line-strong px-5 text-base text-foreground hover:bg-surface-raised">
+            See real pages
+          </Link>
+        </div>
+        {!user && <p className="mt-3 text-sm text-faint">New pages are invite-only for now.</p>}
+      </div>
+
+      <figure className="relative" data-testid="hero-preview">
+        <div className="overflow-hidden rounded-xl border border-line bg-surface-sunken">
+          <div className="flex h-10 items-center border-b border-line px-4 text-sm text-faint">
+            user.pet/<span className="text-foreground">{draft.handle}</span>
+          </div>
+          <HeroProfile draft={draft} className="h-[min(40rem,75vh)] min-h-[30rem] w-full" />
+        </div>
+        <figcaption className="mt-3 text-sm text-faint">Live preview, rendered the same way as a real page.</figcaption>
+      </figure>
+    </section>
+  );
+}
+
+function Walkthrough() {
+  const [active, setActive] = useState(WALKTHROUGH[0].id);
+  const step = WALKTHROUGH.find((s) => s.id === active);
+  return (
+    <section id="walkthrough" className="page scroll-mt-24 py-24" aria-labelledby="walkthrough-title">
+      <p className="label">How it works</p>
+      <h2 id="walkthrough-title" className="mt-4 max-w-2xl font-display text-4xl sm:text-5xl">An editor that shows you the page while you make it.</h2>
+      <div className="mt-10 grid gap-8 lg:grid-cols-[minmax(0,4fr)_minmax(0,7fr)]">
+        <div role="tablist" aria-label="Steps" className="flex flex-col gap-2">
+          {WALKTHROUGH.map((s, i) => (
+            <button key={s.id} role="tab" id={`step-${s.id}`} aria-selected={active === s.id} aria-controls="walkthrough-panel" onClick={() => setActive(s.id)}
+              className={`rounded-lg border p-5 text-left ${active === s.id ? "border-line-strong bg-surface" : "border-transparent hover:bg-surface"}`}>
+              <span className={`font-figure text-2xl ${active === s.id ? "text-primary" : "text-faint"}`}>0{i + 1}</span>
+              <span className="mt-1 block text-lg font-medium text-foreground">{s.label}</span>
+              {active === s.id && <span className="mt-2 block text-base text-muted-foreground">{s.body}</span>}
+            </button>
+          ))}
+        </div>
+        <div id="walkthrough-panel" role="tabpanel" aria-labelledby={`step-${step.id}`} className="overflow-hidden rounded-xl border border-line bg-surface">
+          <p className="border-b border-line px-5 py-3 text-base text-foreground">{step.title}</p>
+          <img src={step.image} alt={`The user.pet dashboard: ${step.label.toLowerCase()}`} width="1440" height="900" loading="lazy" className="block aspect-[16/10] w-full object-cover object-left-top" />
+        </div>
+      </div>
+    </section>
+  );
 }
 
 export default function Home() {
-  const { user, theme } = useStore();
-  const [gridVisible, setGridVisible] = useState(false);
-  const [copied, setCopied] = useState(false);
-  const copyTimer = useRef(null);
-  useEffect(() => {
-    const intro = document.getElementById('home-intro');
-    if (!intro) { setGridVisible(true); return; }
-    const observer = new IntersectionObserver(([entry]) => setGridVisible(entry.intersectionRatio <= .01), { threshold: [0, .01] });
-    observer.observe(intro);
-    return () => observer.disconnect();
-  }, []);
-  useEffect(() => () => clearTimeout(copyTimer.current), []);
-  const copyPage = async () => {
-    if (!user?.username) return;
-    try { await navigator.clipboard.writeText(`${window.location.origin}/${user.username}`); setCopied(true); clearTimeout(copyTimer.current); copyTimer.current = setTimeout(() => setCopied(false), 2200); }
-    catch { setCopied(false); }
+  const { user } = useStore();
+  const draft = useHeroDraft();
+  const tryEffect = (id) => {
+    draft.setBackground(id);
+    document.getElementById("home-title")?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
-  return <div className={styles.home}>
-    <section className={styles.hero} aria-labelledby="home-title">
-      <div className={styles.heroEyebrow}><span><i /> A LITTLE MORE YOU.</span><span>YOUR SPACE ON THE INTERNET</span></div>
-      <h1 id="home-title" data-testid="hero-title">Make yourself<br /><span>at home.</span></h1>
-      <div className={styles.heroFoot}><p>Your links. Your music. Your whole thing.<br />A page that feels like someone, not everyone.</p><div className={styles.heroActions}><Link to={user ? '/dashboard' : '/explore'} className={styles.primaryButton} data-testid="hero-cta">{user ? 'Open your workspace' : 'Find your people'}<ArrowUpRight size={20} /></Link><Link to={user ? `/${user.username}` : '/login'} className={styles.quietLink} data-testid="hero-explore">{user ? 'View your page' : 'Already here? Sign in'} <ArrowRight size={15} /></Link></div></div>
-      <p className={styles.inviteNote}>{user ? `Your address: user.pet/${user.username}` : <>Creating a page is currently invite-only. <a href="https://discord.gg/upet" target="_blank" rel="noreferrer">Join the community <ArrowUpRight size={12} /></a></>}</p>
-      <div className={styles.heroRule}><span>EXPRESS YOURSELF. LEAVE A LINK.</span><a href="#real-pages" aria-label="Discover real user.pet pages"><ArrowDown size={20} /></a></div>
-    </section>
+  return (
+    <div data-testid="home-page">
+      <Hero draft={draft} user={user} />
 
-    <section id="real-pages" className={styles.showcase} aria-label="Real pages made on user.pet"><HeroPreview /></section>
+      <section className="border-y border-line" aria-label="What you can change">
+        <dl className="page grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5">
+          {STATS.map(([value, label], i) => (
+            <div key={label} className={`py-8 ${i ? "lg:border-l lg:border-line lg:pl-8" : ""}`}>
+              <dt className="sr-only">{label}</dt>
+              <dd className="font-figure text-5xl text-foreground">{value}</dd>
+              <dd className="mt-1 text-sm text-muted-foreground">{label}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
 
-    <FadeContent as="section" className={styles.manifesto} duration={.6} once>
-      <p className={styles.eyebrow}>THERE'S A PERSON BEHIND THE LINK.</p>
-      <RevealHeading className={styles.manifestoReveal}>The internet is full of places. This one is yours.</RevealHeading>
-      <p>You don't need to fit a template. Bring the things you love,<br className={styles.desktopBreak} /> give them a home, and make it feel like you.</p>
-    </FadeContent>
+      <section id="real-pages" className="page scroll-mt-24 py-24" aria-labelledby="community-title">
+        <div className="flex flex-wrap items-end justify-between gap-6">
+          <div>
+            <p className="label">Made on user.pet</p>
+            <h2 id="community-title" className="mt-4 font-display text-4xl sm:text-5xl">Pages with their own point of view.</h2>
+          </div>
+          <Link to="/explore" className="inline-flex items-center gap-2 text-base text-muted-foreground hover:text-foreground">Explore every page <ArrowUpRight className="size-4" aria-hidden="true" /></Link>
+        </div>
+        <div className="mt-10 grid gap-6 md:grid-cols-2">
+          {PEOPLE.map((person) => (
+            <article key={person.username} className="group overflow-hidden rounded-xl border border-line bg-surface" data-testid={`featured-profile-${person.username}`}>
+              <div className="aspect-[4/5] w-full bg-surface-sunken">
+                <LiveProfilePreview username={person.username} className="h-full w-full" />
+              </div>
+              <div className="flex items-start justify-between gap-4 border-t border-line p-5">
+                <div>
+                  <h3 className="font-display text-2xl">@{person.username}</h3>
+                  <p className="mt-1 text-base text-muted-foreground">{person.note}</p>
+                </div>
+                <Link to={`/${person.username}`} className="inline-flex h-10 shrink-0 items-center gap-2 rounded-md border border-line-strong px-4 text-sm text-foreground hover:bg-surface-raised" aria-label={`Open @${person.username}'s page`}>
+                  Open <ArrowUpRight className="size-4" aria-hidden="true" />
+                </Link>
+              </div>
+            </article>
+          ))}
+        </div>
+      </section>
 
-    <ScrollStack className={styles.storyStack} useWindowScroll smoothScroll={false} snap={false} itemDistance={110} itemStackDistance={18} stackPosition="105px" itemScale={.035} baseScale={.93} dimAmount={.12} holdDistance={90}>
-      <ScrollStackItem itemClassName={styles.storyCard}>
-    <section className={styles.chapter} id="make-it-yours" aria-labelledby="style-title">
-      <FadeContent className={styles.chapterCopy} duration={.55} once><span className={styles.chapterNumber}>01 — MAKE IT YOURS</span><h2 id="style-title">Set your<br /><span>own mood.</span></h2><p>Quiet and minimal. A little chaotic. Somewhere in between. Change your background, colours, type, and layout until it clicks.</p><Link to={user ? '/dashboard/editor?tab=effects' : '/explore'} className={styles.textLink}>{user ? 'Find your atmosphere' : 'See what people are making'}<ArrowUpRight size={17} /></Link></FadeContent>
-      <FadeContent className={styles.chapterVisual} duration={.55} once><EffectPlayground /></FadeContent>
-    </section>
-      </ScrollStackItem>
-      <ScrollStackItem itemClassName={styles.storyCard}>
+      <div className="border-t border-line"><Walkthrough /></div>
 
+      <section id="effects" className="scroll-mt-24 border-t border-line" aria-labelledby="effects-title">
+        <div className="page py-24">
+          <p className="label">Backgrounds</p>
+          <div className="mt-4 flex flex-wrap items-end justify-between gap-6">
+            <h2 id="effects-title" className="max-w-2xl font-display text-4xl sm:text-5xl">Six live backgrounds. Your colours.</h2>
+            <p className="max-w-sm text-base text-muted-foreground">Pick one to try it on the page at the top.</p>
+          </div>
+          <div className="mt-10 grid grid-cols-2 gap-4 md:grid-cols-3">
+            {EFFECTS.map(([id, name]) => (
+              <button key={id} type="button" onClick={() => tryEffect(id)} className="group overflow-hidden rounded-lg border border-line bg-surface text-left hover:border-line-strong" data-testid={`home-effect-${id}`}>
+                <img src={`/effect-previews/${id}.webp`} alt="" width="280" height="160" loading="lazy" className="aspect-video w-full object-cover" />
+                <span className="flex items-center justify-between px-4 py-3 text-base text-foreground">
+                  {name}
+                  <span className="text-sm text-faint group-hover:text-primary">Try it</span>
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
+      </section>
 
-    <section className={`${styles.chapter} ${styles.musicChapter}`} aria-labelledby="music-title">
-      <FadeContent className={styles.musicVisual} duration={.55} once><LiveMusicPreview /><p className={styles.imageNote}>@meow’s actual player · her track, her synced lyrics</p></FadeContent>
-      <FadeContent className={styles.chapterCopy} duration={.55} once><span className={styles.chapterNumber}>02 — PRESS PLAY</span><h2 id="music-title">Feels like you.<br /><span>Sounds like you.</span></h2><p>That song you've had on repeat. The words you know by heart. Bring music and synced lyrics into your page.</p><Link to="/meow" className={styles.textLink}>Step into meow's world <ArrowUpRight size={17} /></Link></FadeContent>
-    </section>
-      </ScrollStackItem>
-      <ScrollStackItem itemClassName={styles.storyCard}>
+      <section id="pricing" className="scroll-mt-24 border-t border-line" aria-labelledby="pricing-title">
+        <div className="page py-24">
+          <p className="label">Pricing</p>
+          <h2 id="pricing-title" className="mt-4 font-display text-4xl sm:text-5xl">Free. Really.</h2>
+          <div className="mt-10 grid gap-6 md:grid-cols-2">
+            <div className="rounded-lg border border-primary bg-surface p-6 sm:p-8">
+              <div className="flex items-baseline justify-between">
+                <h3 className="font-display text-3xl">Free</h3>
+                <p><span className="font-figure text-5xl">£0</span><span className="text-sm text-muted-foreground"> forever</span></p>
+              </div>
+              <ul className="mt-6 space-y-3">{FREE.map((item) => <li key={item} className="flex gap-3 text-base"><Check className="mt-1 size-4 shrink-0 text-primary" aria-hidden="true" />{item}</li>)}</ul>
+              <Link to={user ? "/dashboard/editor" : "/login?mode=signup"} className="mt-8 inline-flex h-11 w-full items-center justify-center rounded-md bg-primary text-base font-medium text-primary-foreground hover:bg-primary/90">{user ? "Open your editor" : "Make yours"}</Link>
+            </div>
+            <div className="rounded-lg border border-line bg-surface p-6 sm:p-8">
+              <div className="flex items-baseline justify-between">
+                <h3 className="font-display text-3xl">Supporter</h3>
+                <p className="text-sm text-muted-foreground">Coming later</p>
+              </div>
+              <ul className="mt-6 space-y-3">{LATER.map((item) => <li key={item} className="flex gap-3 text-base text-muted-foreground"><Check className="mt-1 size-4 shrink-0 text-faint" aria-hidden="true" />{item}</li>)}</ul>
+              <a href="https://discord.gg/upet" target="_blank" rel="noreferrer" className="mt-8 inline-flex h-11 w-full items-center justify-center rounded-md border border-line-strong text-base text-foreground hover:bg-surface-raised">Hear first on Discord</a>
+            </div>
+          </div>
+        </div>
+      </section>
 
+      <section id="faq" className="scroll-mt-24 border-t border-line" aria-labelledby="faq-title">
+        <div className="page grid gap-10 py-24 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+          <div>
+            <p className="label">FAQ</p>
+            <h2 id="faq-title" className="mt-4 font-display text-4xl sm:text-5xl">Before you move in.</h2>
+          </div>
+          <div className="divide-y divide-line border-y border-line">
+            {FAQ.map(([question, answer]) => (
+              <details key={question} className="group py-5">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-lg text-foreground">
+                  {question}
+                  <Plus className="size-5 shrink-0 text-faint group-open:rotate-45" aria-hidden="true" />
+                </summary>
+                <p className="mt-3 max-w-2xl text-base text-muted-foreground">{answer}</p>
+              </details>
+            ))}
+          </div>
+        </div>
+      </section>
 
-    <section className={styles.everything} aria-labelledby="everything-title">
-      <div className={styles.everythingHeading}><span className={styles.chapterNumber}>03 — KEEP IT TOGETHER</span><h2 id="everything-title">All your sides.<br /><span>One address.</span></h2><p>Give people somewhere to find the rest of you.</p></div>
-      <div className={styles.detailRows}>
-        {[['01','The places you show up.','Your socials, your work, your favourite links.','/dashboard/editor?tab=links'],['02','A different day. A different look.','Save your looks. Choose which one goes live.','/dashboard/profiles'],['03','See what connects.','Follow your page views and link activity.','/dashboard/overview']].map(([number,title,description,route],index) => <SpotlightCard key={number} className={styles.detailRow} theme={theme} spotlightColor="#6cc4ff" intensity={.06} borderGlow={.15} proximity={0} ambient={false} flare={false} style={{'--spotlight-card-surface':'transparent','--spotlight-card-border':'transparent','--spotlight-card-shadow':'none'}} data-testid={`feature-${index}`}><span className={styles.detailNumber}>{number}</span><div><h3>{title}</h3><p>{description}</p></div><Link to={user ? route : '/explore'} aria-label={title}><ArrowUpRight size={22} /></Link></SpotlightCard>)}
-      </div>
-    </section>
-      </ScrollStackItem>
-    </ScrollStack>
-
-
-    <section className={styles.community} aria-labelledby="community-title"><div className={styles.communityGrid} aria-hidden="true"><ShapeGrid paused={!gridVisible} shape="square" lineColor="#213344" hoverColor="#6cc4ff" fillOpacity={.05} cellSize={64} speed={.12} fade={.8} clickCascade={false} intro={false} dpr={2} /></div><FadeContent duration={.55} once><p className={styles.eyebrow}>NO NEED TO BE ANYONE ELSE.</p><h2 id="community-title">For you.<br />And your kind of people<span>.</span></h2><Link to="/explore" className={styles.primaryButton}>Explore the neighbourhood <ArrowUpRight size={20} /></Link></FadeContent></section>
-
-    <section className={styles.faq} aria-labelledby="faq-title"><div><p className={styles.eyebrow}>BEFORE YOU MOVE IN</p><h2 id="faq-title">A few things<br />to know.</h2></div><div className={styles.faqList}>{FAQ.map(([question,answer]) => <details key={question}><summary>{question}<Plus size={18} /></summary><p>{answer}</p></details>)}</div></section>
-
-    <section className={styles.finalSection} data-testid="the-end-section"><span className={styles.chapterNumber}>YOUR CORNER IS WAITING.</span><h2>See you on<br />the internet<span>.</span></h2><div className={styles.finalActions}><Link to={user ? '/dashboard' : '/explore'} data-testid="end-cta" className={styles.primaryButton}>{user ? 'Make yourself at home' : 'Take a look around'}<ArrowUpRight size={20} /></Link>{user ? <button type="button" onClick={copyPage} className={styles.quietLink}>{copied ? <Check size={15} /> : <Copy size={15} />}{copied ? 'Copied' : 'Copy your link'}</button> : <a href="https://discord.gg/upet" className={styles.quietLink} target="_blank" rel="noreferrer">Find us on Discord <ArrowUpRight size={15} /></a>}</div><div className={styles.signoff}><span>user<span>.</span>pet</span><span>A SMALL PLACE FOR YOUR WHOLE WORLD.</span><a href="#home-intro">BACK TO TOP ↑</a></div></section>
-  </div>;
+      <section className="border-t border-line" data-testid="the-end-section">
+        <div className="page flex flex-col items-start gap-8 py-24 md:flex-row md:items-end md:justify-between">
+          <h2 className="max-w-3xl font-display text-5xl sm:text-6xl">Your corner of the internet is <span className="text-primary">waiting.</span></h2>
+          <Link to={user ? "/dashboard/editor" : "/login?mode=signup"} data-testid="end-cta" className="inline-flex h-12 shrink-0 items-center gap-2 rounded-md bg-primary px-6 text-base font-medium text-primary-foreground hover:bg-primary/90">
+            {user ? "Open your editor" : "Make yours"} <ArrowRight className="size-4" aria-hidden="true" />
+          </Link>
+        </div>
+      </section>
+    </div>
+  );
 }

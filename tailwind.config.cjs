@@ -17,9 +17,8 @@ module.exports = {
     extend: {
       fontFamily: {
         sans: ["var(--upet-font-sans)"],
-        serif: ["var(--upet-font-serif)"],
-        display: ["var(--upet-font-serif)"],
-        mono: ["var(--upet-font-mono)"],
+        display: ["var(--upet-font-display)"],
+        figure: ["var(--upet-font-figure)"],
       },
       fontSize: {
         xs: size("--upet-text-xs", "1rem", "0.01em"),

@@ -89,7 +89,7 @@ function Metric({ icon: Icon, label, value, detail, trend, accent = '#6cc4ff' })
 }
 
 function Section({ title, subtitle, children, className = '' }) {
-  return <section className={`${panel} ${className}`}><div className="mb-5"><h2 className="font-serif text-lg font-bold text-foreground">{title}</h2>{subtitle && <p className="mt-1 text-xs text-muted-foreground">{subtitle}</p>}</div>{children}</section>;
+  return <section className={`${panel} ${className}`}><div className="mb-5"><h2 className="font-display text-lg font-bold text-foreground">{title}</h2>{subtitle && <p className="mt-1 text-xs text-muted-foreground">{subtitle}</p>}</div>{children}</section>;
 }
 
 function countryName(code) {
@@ -105,7 +105,7 @@ function RankedList({ rows = [], names = false, limit = 8 }) {
   const shown = rows.slice(0, limit);
   const total = rows.reduce((sum, row) => sum + row.value, 0) || 1;
   if (!shown.length) return <p className="text-sm text-muted-foreground">No data in this period yet.</p>;
-  return <div className="space-y-3">{shown.map((row) => { const percent = Math.round((row.value / total) * 100); return <div key={row.name}><div className="mb-1.5 flex items-center justify-between gap-3 text-sm"><span className="min-w-0 truncate text-foreground">{names && <span className="mr-2">{flag(row.name)}</span>}{names ? countryName(row.name) : row.name}</span><span className="shrink-0 font-mono text-xs text-muted-foreground">{number.format(row.value)} · {percent}%</span></div><div className="h-1.5 overflow-hidden rounded-full bg-surface-raised"><div className="h-full rounded-full to-violet-400" style={{ width: `${Math.max(2, percent)}%` }} /></div></div>; })}</div>;
+  return <div className="space-y-3">{shown.map((row) => { const percent = Math.round((row.value / total) * 100); return <div key={row.name}><div className="mb-1.5 flex items-center justify-between gap-3 text-sm"><span className="min-w-0 truncate text-foreground">{names && <span className="mr-2">{flag(row.name)}</span>}{names ? countryName(row.name) : row.name}</span><span className="shrink-0 text-xs tabular-nums text-muted-foreground">{number.format(row.value)} · {percent}%</span></div><div className="h-1.5 overflow-hidden rounded-full bg-surface-raised"><div className="h-full rounded-full to-violet-400" style={{ width: `${Math.max(2, percent)}%` }} /></div></div>; })}</div>;
 }
 
 export default function VisitorAnalytics() {

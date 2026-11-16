@@ -81,7 +81,7 @@ export default function Badges() {
       {ownedBadges.length > 0 && (
         <section className="panel mb-5 rounded-lg p-4 md:p-5" data-testid="badge-order-panel">
           <div className="mb-4">
-            <h2 className="font-serif text-sm font-semibold">Profile order</h2>
+            <h2 className="font-display text-sm font-semibold">Profile order</h2>
             <p className="mt-1 text-xs text-muted-foreground">Drag badges into place, or use the arrow buttons.</p>
           </div>
           <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={({ active, over }) => {

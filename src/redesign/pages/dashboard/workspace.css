@@ -46,7 +46,7 @@
     @apply ml-auto flex h-9 min-w-0 items-center gap-2 rounded-md border border-line px-3 text-sm text-faint hover:border-line-strong hover:text-muted-foreground sm:w-64;
   }
   .ws-search kbd {
-    @apply ml-auto hidden rounded-sm border border-line px-1.5 font-mono text-xs text-faint sm:inline;
+    @apply ml-auto hidden rounded-sm border border-line px-1.5 font-figure text-xs text-faint sm:inline;
   }
   .ws-status {
     @apply hidden items-center gap-2 whitespace-nowrap text-xs text-muted-foreground md:flex;

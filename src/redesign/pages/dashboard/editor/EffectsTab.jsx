@@ -122,7 +122,7 @@ const DecorationPicker = ({ open, onOpenChange }) => {
         <div className="grid h-full min-h-0 grid-rows-[minmax(0,1fr)_auto] md:grid-cols-[minmax(0,1fr)_280px] md:grid-rows-1">
           <div className="flex min-h-0 flex-col px-4 pb-3 pt-[max(1rem,env(safe-area-inset-top))] sm:p-6">
             <DialogHeader className="pr-8 text-left">
-              <DialogTitle className="font-serif">
+              <DialogTitle className="font-display">
                 Avatar decoration
               </DialogTitle>
             </DialogHeader>
@@ -462,7 +462,7 @@ export default function EffectsTab() {
             <Sparkles size={21} />
           </span>
           <div>
-            <h3 className="font-serif text-lg font-semibold">
+            <h3 className="font-display text-lg font-semibold">
               Set the atmosphere.
             </h3>
             <p className="mt-1 text-xs text-muted-foreground">
@@ -500,7 +500,7 @@ export default function EffectsTab() {
             onChange={(e) => setQuery(e.target.value)}
             className="min-w-0 flex-1 border-0 bg-transparent text-xs outline-none"
           />
-          <span className="font-mono text-xs text-faint">
+          <span className="text-xs tabular-nums text-faint">
             {lists[category].length}
           </span>
         </div>}

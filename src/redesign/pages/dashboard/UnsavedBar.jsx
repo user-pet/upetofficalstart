@@ -35,7 +35,7 @@ export default function UnsavedBar() {
           <p className="truncate text-xs text-danger">{storageError}</p>
         ) : (
           <Popover>
-            <PopoverTrigger className="inline-flex items-center gap-1 font-mono text-xs text-faint hover:text-foreground">
+            <PopoverTrigger className="inline-flex items-center gap-1 text-xs tabular-nums text-faint hover:text-foreground">
               {count} {count === 1 ? "setting" : "settings"} changed · see which
               <ChevronUp className="size-3" aria-hidden="true" />
             </PopoverTrigger>

@@ -29,7 +29,7 @@ function ActivityChart({ history, isPreview, state, onRetry }) {
     <section className="panel p-5 sm:p-6" aria-labelledby="overview-activity-title" data-testid="overview-chart">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h2 id="overview-activity-title" className="font-serif text-2xl">Page activity</h2>
+          <h2 id="overview-activity-title" className="font-display text-2xl">Page activity</h2>
           <p className="mt-1 text-sm text-muted-foreground">{isPreview ? "Sample data for this preview" : "Daily profile views"}</p>
         </div>
         <div className="flex gap-1 rounded-md border border-line p-0.5" role="group" aria-label="Activity period">
@@ -38,7 +38,7 @@ function ActivityChart({ history, isPreview, state, onRetry }) {
               key={days}
               aria-pressed={range === days}
               onClick={() => { setHover(null); setRange(days); }}
-              className={`h-7 rounded-sm px-2.5 font-mono text-xs ${range === days ? "bg-surface-raised text-foreground" : "text-faint hover:text-foreground"}`}
+              className={`h-7 rounded-sm px-2.5 text-xs tabular-nums ${range === days ? "bg-surface-raised text-foreground" : "text-faint hover:text-foreground"}`}
             >
               {days}d
             </button>
@@ -47,10 +47,10 @@ function ActivityChart({ history, isPreview, state, onRetry }) {
       </div>
       <div className="mb-4 mt-6 flex items-end justify-between gap-4">
         <p className="flex items-baseline gap-3">
-          <strong className="font-mono text-4xl font-normal">{number.format(total)}</strong>
+          <strong className="font-figure text-4xl font-normal">{number.format(total)}</strong>
           <span className="text-sm text-muted-foreground">views in {range} days</span>
         </p>
-        <p className="text-right font-mono text-xs text-faint" role="status">
+        <p className="text-right text-xs tabular-nums text-faint" role="status">
           {shortDate(active.day)}
           <span className="block text-foreground">{number.format(active.views)} views</span>
         </p>
@@ -92,7 +92,7 @@ function ActivityChart({ history, isPreview, state, onRetry }) {
             <line x1={active.x} x2={active.x} y1="16" y2="177" className="stroke-line-strong" vectorEffect="non-scaling-stroke" />
             <circle cx={active.x} cy={active.y} r="4" className="fill-foreground stroke-background" strokeWidth="3" />
           </svg>
-          <div className="flex justify-between px-2 pt-2 font-mono text-xs text-faint">
+          <div className="flex justify-between px-2 pt-2 text-xs tabular-nums text-faint">
             <span>{shortDate(series[0].day)}</span>
             <span>{shortDate(series[Math.floor(range / 2)].day)}</span>
             <span>{shortDate(series.at(-1).day)}</span>
@@ -109,7 +109,7 @@ function ActivityChart({ history, isPreview, state, onRetry }) {
             <thead><tr><th className="py-2 text-left font-normal text-faint">Date</th><th className="py-2 text-left font-normal text-faint">Views</th></tr></thead>
             <tbody>
               {series.map((row) => (
-                <tr key={row.day} className="border-t border-line"><td className="py-2 font-mono text-xs">{shortDate(row.day)}</td><td className="py-2 font-mono text-xs">{number.format(row.views)}</td></tr>
+                <tr key={row.day} className="border-t border-line"><td className="py-2 text-xs tabular-nums">{shortDate(row.day)}</td><td className="py-2 text-xs tabular-nums">{number.format(row.views)}</td></tr>
               ))}
             </tbody>
           </table>
@@ -204,7 +204,7 @@ export default function Overview() {
     <div data-testid="overview-page" className="ws-page space-y-6">
       <header>
         <p className="label mb-3">{today()}</p>
-        <h1 className="font-serif text-4xl sm:text-5xl">Overview</h1>
+        <h1 className="font-display text-4xl sm:text-5xl">Overview</h1>
         <p className="mt-3 text-base text-muted-foreground">Your page at a glance, and how it did lately.</p>
       </header>
 
@@ -215,7 +215,7 @@ export default function Overview() {
               <span className="size-1.5 rounded-full bg-success" aria-hidden="true" />
               Your page is live
             </p>
-            <p className="mt-4 break-all font-serif text-4xl sm:text-5xl" data-testid="overview-url">
+            <p className="mt-4 break-all font-display text-4xl sm:text-5xl" data-testid="overview-url">
               <span className="text-faint">user.pet/</span>
               {user.username}
             </p>
@@ -238,18 +238,18 @@ export default function Overview() {
               <Avatar media={p.media.avatar} name={user.username} size={48} />
               <div className="min-w-0">
                 <p className="truncate text-base text-foreground" data-testid="overview-owner-name">{p.displayName || user.username}</p>
-                <p className="truncate font-mono text-xs text-faint">@{user.username}</p>
+                <p className="truncate text-xs tabular-nums text-faint">@{user.username}</p>
               </div>
             </div>
             <p className="mt-4 line-clamp-2 text-sm text-muted-foreground" data-testid="overview-bio-summary">{p.bio || "No bio yet."}</p>
-            <p className="mt-4 border-t border-line pt-3 font-mono text-xs text-faint">Joined {joined}</p>
+            <p className="mt-4 border-t border-line pt-3 text-xs tabular-nums text-faint">Joined {joined}</p>
           </div>
         </div>
         <dl className="grid grid-cols-2 border-t border-line sm:grid-cols-4">
           {stats.map(([id, label, value], i) => (
             <div key={id} data-testid={`stat-${id}`} className={`p-5 sm:p-6 ${i % 2 ? "border-l border-line" : ""} ${i > 1 ? "border-t border-line sm:border-t-0" : ""} ${i === 2 ? "sm:border-l" : ""}`}>
               <dt className="label">{label}</dt>
-              <dd className="mt-2 font-mono text-3xl text-foreground">{value}</dd>
+              <dd className="mt-2 font-figure text-3xl text-foreground">{value}</dd>
             </div>
           ))}
         </dl>
@@ -261,10 +261,10 @@ export default function Overview() {
         <section className="panel p-5 sm:p-6" data-testid="overview-suggestions" aria-labelledby="setup-title">
           <div className="flex items-start justify-between gap-4">
             <div>
-              <h2 id="setup-title" className="font-serif text-2xl">Profile setup</h2>
+              <h2 id="setup-title" className="font-display text-2xl">Profile setup</h2>
               <p className="mt-1 text-sm text-muted-foreground">A few things that make a page feel finished.</p>
             </div>
-            <span className="shrink-0 rounded-sm border border-line px-2 py-1 font-mono text-xs text-muted-foreground">{left ? `${left} left` : "Done"}</span>
+            <span className="shrink-0 rounded-sm border border-line px-2 py-1 text-xs tabular-nums text-muted-foreground">{left ? `${left} left` : "Done"}</span>
           </div>
           <ul className="mt-5 divide-y divide-line border-y border-line" data-testid="overview-checklist">
             {shownTasks.map((task) => (
@@ -285,7 +285,7 @@ export default function Overview() {
         </section>
 
         <section className="panel p-5 sm:p-6" aria-labelledby="quick-title">
-          <h2 id="quick-title" className="font-serif text-2xl">Quick actions</h2>
+          <h2 id="quick-title" className="font-display text-2xl">Quick actions</h2>
           <p className="mt-1 text-sm text-muted-foreground">Jump straight to a part of your page.</p>
           <div className="mt-5 grid gap-2 sm:grid-cols-2">
             {quick.map(({ id, label, Icon }) => (

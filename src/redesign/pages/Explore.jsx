@@ -48,10 +48,10 @@ export default function Explore() {
     <section className="mx-auto max-w-6xl px-6" data-testid="explore-page">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="font-serif text-4xl font-semibold sm:text-5xl lg:text-6xl"><span className="inline-block">Explore</span></h1>
+          <h1 className="font-display text-4xl font-semibold sm:text-5xl lg:text-6xl"><span className="inline-block">Explore</span></h1>
           <p className="mt-4 text-base text-muted-foreground">Discover pages, themes, and synced music from the user.pet community.</p>
         </div>
-        <span className="rounded-full border border-line bg-surface-raised px-3.5 py-1.5 font-mono text-xs text-primary">{users.length} {users.length === 1 ? "profile" : "profiles"}</span>
+        <span className="rounded-full border border-line bg-surface-raised px-3.5 py-1.5 text-xs tabular-nums text-primary">{users.length} {users.length === 1 ? "profile" : "profiles"}</span>
       </div>
       {error && <p role="alert" className="mt-5 rounded-lg border border-danger/40 bg-danger/10 p-4 text-sm text-danger">{error}</p>}
       <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -92,7 +92,7 @@ export default function Explore() {
                       <span className="truncate">{u.profile.displayName || u.username}</span>
                       {(u.profile.shownBadges || []).slice(0, 3).map((b) => <BadgeIcon key={b} id={b} size={11} />)}
                     </div>
-                    <div className="truncate font-mono text-xs text-primary/80">user.pet/{u.username}</div>
+                    <div className="truncate text-xs tabular-nums text-primary/80">user.pet/{u.username}</div>
                     {u.profile.bio && <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-muted-foreground">{u.profile.bio}</p>}
                   </div>
                 </div>
@@ -101,7 +101,7 @@ export default function Explore() {
                     {linkCount > 0 && <span className="inline-flex items-center gap-1"><Link2 className="h-3 w-3 text-primary/70" />{linkCount}</span>}
                     {hasAudio && <span className="inline-flex max-w-32 items-center gap-1 truncate"><Music2 className="h-3 w-3 shrink-0 text-primary/70" /><span className="truncate">{u.profile.audio?.title || "Audio"}</span></span>}
                   </div>
-                  <span className="inline-flex items-center gap-1 font-mono"><Eye className="h-3.5 w-3.5 text-primary/70" />{u.profile.views}</span>
+                  <span className="inline-flex items-center gap-1 tabular-nums"><Eye className="h-3.5 w-3.5 text-primary/70" />{u.profile.views}</span>
                 </div>
               </Link>
             </motion.div>

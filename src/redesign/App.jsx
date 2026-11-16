@@ -1,9 +1,7 @@
-import HomeIntro from "./components/HomeIntro";
-import { Suspense, lazy, useEffect, useLayoutEffect, useState } from "react";
+import { Suspense, useEffect, useLayoutEffect } from "react";
 import { BrowserRouter, Routes, Route, useLocation, Navigate, useParams } from "react-router-dom";
 import { Toaster } from "sonner";
 import { StoreProvider, useStore } from "./lib/store";
-import { WaveBackground } from "./components/WaveBackground";
 import { Header } from "./components/Header";
 import { Footer } from "./components/Footer";
 import Home from "./pages/Home";
@@ -87,27 +85,16 @@ const RetiredProfilePage = () => {
   return <Navigate to={`/${encodeURIComponent(username)}`} replace />;
 };
 
-const HomeNavigation = lazy(() => import("./components/HomeNavigation"));
-
 const Shell = ({ children }) => {
   const { pathname, search, hash } = useLocation();
   useLayoutEffect(() => {
     if (!hash) resetWindowScroll();
   }, [pathname, search, hash]);
-  const home = pathname === "/";
-  const [introVisible, setIntroVisible] = useState(home);
-  useEffect(() => {
-    if (!home) { setIntroVisible(false); return; }
-    const element = document.getElementById("home-intro");
-    const observer = new IntersectionObserver(([entry]) => setIntroVisible(entry.intersectionRatio > 0.01), { threshold: [0, 0.01] });
-    if (element) observer.observe(element);
-    return () => observer.disconnect();
-  }, [home]);
   return (
     <>
-      {home && <HomeIntro />}
-      <div style={{ visibility: home && introVisible ? "hidden" : "visible" }}>{home ? <Suspense fallback={null}><HomeNavigation /></Suspense> : <Header />}</div>
-      <main id={home ? "home-content" : undefined} className="min-h-screen pt-36">{children}</main>
+      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-primary focus:px-4 focus:py-2 focus:text-primary-foreground">Skip to content</a>
+      <Header />
+      <main id="main" className="min-h-[60vh]">{children}</main>
       <Footer />
     </>
   );
@@ -130,7 +117,6 @@ function App() {
   return (
     <StoreProvider>
       <div className="App">
-        <WaveBackground />
         <BrowserRouter>
           <TitleSync />
           <RoutePreloader />

@@ -1,10 +1,9 @@
 import { useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
-import { motion } from 'framer-motion';
-import { Loader2, LockKeyhole } from 'lucide-react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useStore } from '../lib/store';
-import { inputCls, btnCls } from '../components/Controls';
+import { inputCls, btnCls, ghostCls } from '../components/Controls';
 
 export default function Login() {
   const { login, loginWithGoogle, register, resetPassword } = useStore();
@@ -13,7 +12,7 @@ export default function Login() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
-  const [creating, setCreating] = useState(false);
+  const [creating, setCreating] = useState(() => params.get('mode') === 'signup');
   const [domainHint, setDomainHint] = useState(false);
 
   const submit = async (event) => {
@@ -51,28 +50,40 @@ export default function Login() {
   };
 
   return (
-    <section className="flex min-h-[70vh] items-center justify-center px-6">
-      <motion.div initial={{ opacity: 0, y: 30, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.5 }} className="panel w-full max-w-sm rounded-lg p-7 " data-testid="login-box">
-        <span className="grid h-10 w-10 place-items-center rounded-lg bg-surface-raised text-primary"><LockKeyhole className="h-5 w-5" /></span>
-        <h1 className="mt-5 font-serif text-2xl font-semibold">{creating ? 'Create your personal account' : 'Account login'}</h1>
-        <p className="mt-1 text-sm text-muted-foreground">{creating ? 'Create a personal account with the email a founder invited.' : 'Sign in with your personal Upet account.'}</p>
+    <section className="page grid min-h-[calc(100dvh-var(--upet-header-h))] items-center gap-12 py-16 lg:grid-cols-2">
+      <div className="hidden lg:block">
+        <p className="label">{creating ? 'Invite-only for now' : 'Welcome back'}</p>
+        <h1 className="mt-4 font-display text-6xl">{creating ? <>Make a page that looks like <span className="text-primary">you.</span></> : <>Your page missed <span className="text-primary">you.</span></>}</h1>
+        <p className="mt-5 max-w-md text-lg text-muted-foreground">{creating ? 'New accounts open with an invite from the team. Use the email address your invite was sent to.' : 'Log in to change your look, your links and your music.'}</p>
+      </div>
+      <div className="panel mx-auto w-full max-w-sm p-6 sm:p-8" data-testid="login-box">
+        <h2 className="font-display text-3xl">{creating ? 'Create your account' : 'Log in'}</h2>
+        <p className="mt-2 text-sm text-muted-foreground">{creating ? 'Use the email address your invite was sent to.' : 'Use the email and password for your user.pet account.'}</p>
         <form onSubmit={submit} className="mt-6 space-y-3">
-          <input data-testid="login-email-input" type="email" className={inputCls} placeholder="Email" value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="email" required />
-          <input data-testid="login-password-input" type="password" className={inputCls} placeholder="Password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="current-password" required />
-          <button data-testid="login-submit-button" disabled={busy} className={`${btnCls} w-full rounded-lg`}>
-            {busy && <Loader2 className="h-4 w-4 animate-spin" />}{creating ? 'Create account' : 'Log in'}
+          <label className="block space-y-2"><span className="text-sm font-medium">Email</span>
+            <input data-testid="login-email-input" type="email" className={inputCls} value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="email" required />
+          </label>
+          <label className="block space-y-2"><span className="text-sm font-medium">Password</span>
+            <input data-testid="login-password-input" type="password" className={inputCls} value={password} onChange={(event) => setPassword(event.target.value)} autoComplete={creating ? 'new-password' : 'current-password'} required />
+          </label>
+          <button data-testid="login-submit-button" disabled={busy} className={`${btnCls} !mt-5 w-full`}>
+            {busy && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}{creating ? 'Create account' : 'Log in'}
           </button>
         </form>
-        {!creating && <button type="button" data-testid="google-login-button" disabled={busy} onClick={googleLogin} className={`${btnCls} mt-3 w-full rounded-lg border border-border bg-background`}><span aria-hidden="true" className="mr-2 font-bold text-primary">G</span>Continue with Google</button>}
+        {!creating && <button type="button" data-testid="google-login-button" disabled={busy} onClick={googleLogin} className={`${ghostCls} mt-3 w-full`}>Continue with Google</button>}
         {domainHint && !creating && (
-          <div className="mt-3 rounded-lg border border-warning/40 bg-warning/10 p-3 text-xs leading-relaxed text-warning">
-            <strong>Why Google closed the popup:</strong> Firebase project <code className="rounded bg-surface-sunken px-1 py-0.5">upet-c480b</code> does not have <code className="rounded bg-surface-sunken px-1 py-0.5">localhost</code> in <strong>Firebase Console → Authentication → Settings → Authorized domains</strong>. Add <code className="rounded bg-surface-sunken px-1 py-0.5">localhost</code> there for Google popups, or sign in above with your Email &amp; Password.
+          <div role="alert" className="mt-3 rounded-md border border-warning/40 bg-warning/10 p-3 text-xs text-warning">
+            Google sign-in isn't allowed from this address. Add it under <strong>Firebase Console › Authentication › Settings › Authorized domains</strong>, or log in with email and password.
           </div>
         )}
-        <button type="button" onClick={forgot} className="mt-4 w-full text-center text-xs text-muted-foreground transition-colors hover:text-foreground">Forgot password?</button>
-        <button type="button" onClick={() => setCreating(!creating)} className="mt-5 w-full border-t pt-4 text-center text-xs text-primary">{creating ? 'Already have an account? Log in' : 'Have an invite? Create your account'}</button>
-        {creating && <p className="mt-3 text-center text-xs text-muted-foreground">Only invited email addresses can create accounts. Your founder invite must be active.</p>}
-      </motion.div>
+        {!creating && <button type="button" onClick={forgot} className="mt-4 w-full text-center text-sm text-muted-foreground hover:text-foreground">Forgot password?</button>}
+        <p className="mt-6 border-t border-line pt-5 text-center text-sm text-muted-foreground">
+          {creating ? 'Already have an account? ' : 'Have an invite? '}
+          <button type="button" onClick={() => setCreating(!creating)} className="text-foreground underline underline-offset-4 hover:text-primary">{creating ? 'Log in' : 'Create your account'}</button>
+        </p>
+        {creating && <p className="mt-3 text-center text-xs text-faint">No invite yet? <a href="https://discord.gg/upet" target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-foreground">Join the Discord</a> to ask for one.</p>}
+        <p className="mt-4 text-center text-xs text-faint"><Link to="/privacy" className="hover:text-foreground">Privacy</Link></p>
+      </div>
     </section>
   );
 }

@@ -42,12 +42,12 @@ export default function ClaimUsername() {
   return (
     <section className="flex min-h-[70vh] items-center justify-center px-6">
       <div className="panel w-full max-w-md rounded-lg p-7">
-        <p className="font-mono text-xs uppercase text-primary">One last step</p>
-        <h1 className="mt-3 font-serif text-2xl font-semibold">Claim your user.pet</h1>
+        <p className="text-xs tabular-nums uppercase text-primary">One last step</p>
+        <h1 className="mt-3 font-display text-2xl font-semibold">Claim your user.pet</h1>
         <p className="mt-2 text-sm text-muted-foreground">Your username is permanent, so choose it carefully.</p>
         <form onSubmit={submit} className="mt-6 space-y-3">
           <div className="flex items-center rounded-lg border bg-background px-3">
-            <span className="font-mono text-sm text-muted-foreground">user.pet/</span>
+            <span className="text-sm tabular-nums text-muted-foreground">user.pet/</span>
             <input className={`${inputCls} border-0 bg-transparent`} value={username} onChange={(event) => setUsername(event.target.value)} autoFocus />
           </div>
           <button className={`${btnCls} w-full rounded-lg`} disabled={busy || !ready}>

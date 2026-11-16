@@ -42,7 +42,7 @@ export default function ComingSoon({ name = "Page" }) {
         {key === "status" ? <Activity className="h-6 w-6" /> : key === "changelog" ? <History className="h-6 w-6" /> : key === "support" ? <LifeBuoy className="h-6 w-6" /> : <ShieldCheck className="h-6 w-6" />}
       </motion.div>
 
-      <motion.h1 initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 }} className="font-serif text-4xl font-semibold sm:text-5xl lg:text-6xl">
+      <motion.h1 initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 }} className="font-display text-4xl font-semibold sm:text-5xl lg:text-6xl">
         <span className="inline-block">{key === "status" ? "System" : key === "changelog" ? "Platform" : "user.pet"}</span>{" "}
         <span className="inline-block">{name}</span>
       </motion.h1>
@@ -58,7 +58,7 @@ export default function ComingSoon({ name = "Page" }) {
               <div key={label} className="panel flex items-center justify-between rounded-lg p-4">
                 <div>
                   <div className="text-sm font-semibold">{label}</div>
-                  <div className="mt-0.5 font-mono text-xs text-muted-foreground">{uptime} uptime</div>
+                  <div className="mt-0.5 text-xs tabular-nums text-muted-foreground">{uptime} uptime</div>
                 </div>
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-success/10 px-3 py-1 text-xs font-semibold text-success">
                   <span className="h-2 w-2 rounded-full bg-emerald-400" />
@@ -75,10 +75,10 @@ export default function ComingSoon({ name = "Page" }) {
           {RELEASES.map((release) => (
             <article key={release.version} className="panel rounded-lg p-6">
               <div className="flex flex-wrap items-center gap-3">
-                <span className="rounded-full bg-surface-raised px-3 py-1 font-mono text-xs font-semibold text-primary">{release.version}</span>
+                <span className="rounded-full bg-surface-raised px-3 py-1 text-xs tabular-nums font-semibold text-primary">{release.version}</span>
                 <span className="text-xs text-muted-foreground">{release.date}</span>
               </div>
-              <h2 className="mt-3 font-serif text-xl font-bold">{release.title}</h2>
+              <h2 className="mt-3 font-display text-xl font-bold">{release.title}</h2>
               <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
                 {release.items.map((item) => (
                   <li key={item} className="flex items-start gap-2.5">

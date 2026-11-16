@@ -106,13 +106,13 @@ export default function MediaTab() {
             <input data-testid="card-display-name" className={inputCls} value={p.displayName} maxLength={40} placeholder={user.username} onChange={(e) => setProfile("displayName", e.target.value)} />
           </Field>
           <Field label="Your address" hint={<>Change it in <Link to="/dashboard/settings" className="text-muted-foreground underline underline-offset-2 hover:text-foreground">Settings</Link>.</>}>
-            <span className="flex h-11 items-center justify-between rounded-md border border-line bg-surface-sunken px-3 font-mono text-sm text-muted-foreground">
+            <span className="flex h-11 items-center justify-between rounded-md border border-line bg-surface-sunken px-3 text-sm tabular-nums text-muted-foreground">
               user.pet/{user.username}
               <a href={`/${user.username}`} target="_blank" rel="noreferrer" aria-label="Open your page" className="text-faint hover:text-foreground"><ArrowUpRight className="size-4" /></a>
             </span>
           </Field>
           <div className="md:col-span-2">
-            <Field label={<span className="flex justify-between">Bio <span className="font-mono text-xs font-normal text-faint">{p.bio.length} / 500</span></span>}>
+            <Field label={<span className="flex justify-between">Bio <span className="text-xs tabular-nums font-normal text-faint">{p.bio.length} / 500</span></span>}>
               <textarea data-testid="card-bio" rows={3} maxLength={500} className={inputCls} value={p.bio} placeholder="A few words about you" onChange={(e) => setProfile("bio", e.target.value)} />
             </Field>
           </div>

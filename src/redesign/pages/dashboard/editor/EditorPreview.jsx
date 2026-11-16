@@ -73,7 +73,7 @@ export default function EditorPreview({ tab }) {
         <div className="mb-3 flex items-center justify-between gap-3">
           <div className="min-w-0">
             <p className="label flex items-center gap-2 text-primary"><span className="size-1.5 rounded-full bg-primary" aria-hidden="true" />Live</p>
-            <p className="mt-1 truncate font-mono text-xs text-muted-foreground">
+            <p className="mt-1 truncate text-xs tabular-nums text-muted-foreground">
               {unsavedChanges.length ? `${unsavedChanges.length} unsaved, shown here` : `user.pet/${user.username}`}
             </p>
           </div>

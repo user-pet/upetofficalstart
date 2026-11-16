@@ -208,14 +208,14 @@ export default function Dashboard() {
             className="ws-rail-item"
             data-testid="sidebar-view-page"
           >
-            <span className="min-w-0 flex-1 truncate font-mono text-xs">user.pet/{user.username}</span>
+            <span className="min-w-0 flex-1 truncate text-xs tabular-nums">user.pet/{user.username}</span>
             <ArrowUpRight className="text-faint" aria-hidden="true" />
           </a>
           <div className="ws-account" data-testid="sidebar-profile-box">
             <Avatar media={user.profile.media.avatar} name={user.username} size={32} />
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm text-foreground">{user.profile.displayName || user.username}</p>
-              <p className="truncate font-mono text-xs text-faint">@{user.username}</p>
+              <p className="truncate text-xs tabular-nums text-faint">@{user.username}</p>
             </div>
             <button
               onClick={out}

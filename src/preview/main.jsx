@@ -5,9 +5,6 @@ import { Toaster } from "sonner";
 import { StoreProvider, useStore } from "./store";
 import DashboardRoute from "../redesign/pages/dashboard/DashboardRoute";
 import { ProfileScene } from "../redesign/components/ProfileCard";
-import "@fontsource-variable/fraunces/opsz.css";
-import "@fontsource-variable/geist";
-import "@fontsource-variable/geist-mono";
 import "../redesign/index.css";
 // Static demo: API requests are answered locally, never forwarded to a live service.
 const nativeFetch = window.fetch.bind(window);

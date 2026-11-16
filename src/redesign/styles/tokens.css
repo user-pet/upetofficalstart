@@ -1,41 +1,72 @@
 /*
  * user.pet design tokens. Every colour, size and radius in the site chrome
  * comes from here (via tailwind.config.cjs). Public profiles do not use these;
- * they keep each user's own styling (see .upet-profile-scene in index.css).
+ * they keep each user's own styling (see profile-legacy.css).
  *
  * Dark-only for now. A light palette is one more block that redefines the
  * colour tokens below.
  */
+
+/* Brand typefaces, self-hosted (Fontshare Free License, see /fonts/brand). */
+@font-face {
+  font-family: "Alpino";
+  src: url("/fonts/brand/Alpino-Variable.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Satoshi";
+  src: url("/fonts/brand/Satoshi-Variable.woff2") format("woff2");
+  font-weight: 300 900;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Satoshi";
+  src: url("/fonts/brand/Satoshi-VariableItalic.woff2") format("woff2");
+  font-weight: 300 900;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Cabinet Grotesk";
+  src: url("/fonts/brand/CabinetGrotesk-Variable.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
   /* ── Brand accent ─────────────────────────────────────────────
    * The one hot colour. Change this value to re-skin the site.
-   * Ember #FF5A36: 6.0:1 on the page background, and --upet-accent-ink
-   * on top of it is 6.0:1.                                        */
-  --upet-accent: #ff5a36;
-  --upet-accent-ink: #1c0f0a;
+   * Hot pink #FF3D8B: 5.7:1 on the page background; --upet-accent-ink
+   * on top of it is 5.8:1.                                         */
+  --upet-accent: #ff3d8b;
+  --upet-accent-ink: #1a0610;
 
-  /* ── Warm neutrals ── */
-  --upet-bg: #141210; /* page */
-  --upet-surface: #1b1815; /* panels */
-  --upet-surface-raised: #24201c; /* inputs, hovers, popovers */
-  --upet-surface-sunken: #0e0c0b; /* wells, phone screen */
-  --upet-line: #2f2a25; /* hairlines, panel borders */
-  --upet-line-strong: #4a433b; /* input borders, hover borders */
+  /* ── Neutrals: off-black with a plum undertone, bone-white text ── */
+  --upet-bg: #110f10; /* page */
+  --upet-surface: #1a1719; /* panels */
+  --upet-surface-raised: #242022; /* inputs, hovers, popovers */
+  --upet-surface-sunken: #0b0a0b; /* wells, phone screen */
+  --upet-line: #2e292c; /* hairlines, panel borders */
+  --upet-line-strong: #474044; /* input borders, hover borders */
 
   /* ── Text ── */
-  --upet-text: #f3ebdd; /* cream, 15.8:1 */
-  --upet-text-muted: #ada395; /* 7.5:1 */
-  --upet-text-faint: #8c8276; /* 4.9:1, labels only */
+  --upet-text: #f6eee8; /* 16.6:1 */
+  --upet-text-muted: #ada2a6; /* 7.7:1 */
+  --upet-text-faint: #8f8489; /* 5.3:1, labels only */
 
   /* ── Status ── */
-  --upet-danger: #f06a6a;
-  --upet-success: #8fcb9b;
-  --upet-warning: #e9b64a;
+  --upet-danger: #f2665a;
+  --upet-success: #7fd3a0;
+  --upet-warning: #f2c14e;
 
   /* ── Type ── */
-  --upet-font-serif: "Fraunces Variable", "Iowan Old Style", Georgia, serif;
-  --upet-font-sans: "Geist Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --upet-font-mono: "Geist Mono Variable", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --upet-font-display: "Alpino", "Satoshi", ui-sans-serif, system-ui, sans-serif; /* headlines */
+  --upet-font-sans: "Satoshi", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; /* UI */
+  --upet-font-figure: "Cabinet Grotesk", "Satoshi", ui-sans-serif, sans-serif; /* stats, numbers, IDs */
 
   /* Scale: 11 / 13 / 15 / 18 / 22 / 28 / 36 / 48 / 64 / 88 px */
   --upet-text-xs: 0.6875rem;

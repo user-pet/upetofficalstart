@@ -120,7 +120,7 @@ export default function LinksTab() {
               onDragOver={(e) => e.preventDefault()}
               onDrop={() => dropAt(i)}
               onDragEnd={() => setDragIndex(null)}
-              className={`grid gap-3 rounded-lg border bg-background p-3 transition-opacity md:grid-cols-[44px_minmax(120px,.45fr)_minmax(180px,1fr)_130px_auto] md:items-center ${dragIndex === i ? "opacity-50 ring-2 ring-line" : ""}`}
+              className={`grid gap-3 rounded-lg border bg-background p-3 transition-opacity md:grid-cols-[44px_minmax(120px,.45fr)_minmax(180px,1fr)_130px_96px_auto] md:items-center ${dragIndex === i ? "opacity-50 ring-2 ring-line" : ""}`}
             >
               <span className="grid h-11 w-11 place-items-center rounded-lg" style={{ color: `#${BRAND[l.platform]?.[0] || BRAND.website[0]}`, background: `#${BRAND[l.platform]?.[0] || BRAND.website[0]}16` }}><PlatformIcon platform={l.platform} color="currentColor" size={20} /></span>
               <Field label="Button text"><input className="w-full bg-transparent text-sm font-semibold outline-hidden" value={l.label} onChange={(e) => edit(i, "label", e.target.value)} /></Field>
@@ -128,14 +128,22 @@ export default function LinksTab() {
               <select aria-label="Platform icon" data-testid={`link-platform-${i}`} value={l.platform} onChange={(e) => edit(i, "platform", e.target.value)} className="h-10 min-w-0 rounded-lg border bg-background px-3 text-xs">
                 {PLATFORMS.map((pl) => <option key={pl} value={pl}>{platformLabel(pl)}</option>)}
               </select>
+              <select aria-label="Width" title="Half-width links sit two to a row" data-testid={`link-span-${i}`} value={l.span === "half" ? "half" : "full"} onChange={(e) => edit(i, "span", e.target.value)} className="h-10 min-w-0 rounded-lg border bg-background px-3 text-xs">
+                <option value="full">Full width</option>
+                <option value="half">Half width</option>
+              </select>
               <div className="flex justify-end gap-1"><button type="button" title="Move up" disabled={i === 0} onClick={() => move(i, -1)} className="grid h-9 w-9 place-items-center rounded-lg text-muted-foreground hover:bg-surface-raised disabled:opacity-25"><ArrowUp className="h-4 w-4" /></button><button type="button" title="Move down" disabled={i === links.length - 1} onClick={() => move(i, 1)} className="grid h-9 w-9 place-items-center rounded-lg text-muted-foreground hover:bg-surface-raised disabled:opacity-25"><ArrowDown className="h-4 w-4" /></button><button type="button" title="Delete link" data-testid={`link-delete-${i}`} onClick={() => setProfile("links", links.filter((x) => x.id !== l.id))} className="grid h-9 w-9 place-items-center rounded-lg text-danger hover:bg-danger/10"><Trash2 className="h-4 w-4" /></button></div>
             </li>
           ))}
           {!links.length && <li className="text-sm text-muted-foreground">No links yet.</li>}
         </ul>
       </Panel>
-      <Panel title="Link style" desc="Icons, colors and glow." testid="link-style">
+      <Panel title="Link style" desc="Icons, colours and glow." testid="link-style">
         <div className="space-y-4">
+          <div>
+            <p className="mb-2 text-xs text-muted-foreground">Button look</p>
+            <ChoiceChips testid="link-look" value={ls.look || "classic"} options={[["classic", "Classic"], ["tile", "Outlined, lifts on hover"]]} onChange={setL("look")} />
+          </div>
           <div className="flex flex-wrap gap-6">
             {[["mode", ["list", "icons"]], ["iconColor", ["brand", "accent", "white"]]].map(([k, opts]) => (
               <div key={k} className="flex gap-1.5">{opts.map((o) => <button key={o} data-testid={`link-style-${k}-${o}`} onClick={() => setL(k)(o)} className={`rounded-full px-3 py-1 text-xs font-medium capitalize transition-colors ${ls[k] === o ? "bg-primary text-primary-foreground" : "bg-surface-raised hover:bg-surface-raised"}`}>{o}</button>)}</div>

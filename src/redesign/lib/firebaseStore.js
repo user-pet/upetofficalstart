@@ -20,11 +20,16 @@ const profileRef = (username) => doc(firestore, 'profiles', username);
 const draftRef = (uid) => doc(firestore, 'profileDrafts', uid);
 const directoryRef = (username) => doc(firestore, 'directoryProfiles', username);
 
+// The join date comes from the server-written document, never from the
+// owner's own profile data, so nobody can backdate it.
+const joinedMs = (value) => (typeof value?.toMillis === 'function' ? value.toMillis() : Number(value) || 0);
+const withJoined = (profile, createdAt) => (profile ? { ...profile, joinedAt: joinedMs(createdAt) } : profile);
+
 const publicProfileFromSnapshot = (snapshot, username, grants = []) => {
   if (!snapshot?.exists()) return username === 'dome' ? applyProfileGrants(redesignFromDocument(domeProfilePreset, username), grants) : null;
   const data = snapshot.data();
   if (data.status === 'draft' && !data.published) return username === 'dome' ? applyProfileGrants(redesignFromDocument(domeProfilePreset, username), grants) : null;
-  return applyProfileGrants(redesignFromDocument(data.published || data, username), grants);
+  return withJoined(applyProfileGrants(redesignFromDocument(data.published || data, username), grants), data.createdAt);
 };
 
 function assertReady(user, username) {
@@ -45,7 +50,7 @@ export async function getEditableRedesign(user, username) {
   const document = draftData?.username === username
     ? draftData.document
     : publicData?.published || publicData?.draft || publicData;
-  return applyProfileGrants(redesignFromDocument(document, username), grantsSnapshot?.data?.()?.badges);
+  return withJoined(applyProfileGrants(redesignFromDocument(document, username), grantsSnapshot?.data?.()?.badges), publicData?.createdAt);
 }
 
 function readLocalDevPublicProfile(username) {
@@ -149,7 +154,7 @@ export function subscribeEditableRedesign(user, username, onChange, onError = ()
     const document = draftData?.username === username
       ? draftData.document
       : publicData?.published || publicData?.draft || publicData;
-    onChange(applyProfileGrants(redesignFromDocument(document, username), grants));
+    onChange(withJoined(applyProfileGrants(redesignFromDocument(document, username), grants), publicData?.createdAt));
   };
   const stopDraft = onSnapshot(draftRef(user.uid), (snapshot) => {
     draftSnapshot = snapshot;

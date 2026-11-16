@@ -2,14 +2,16 @@ import { Check } from "lucide-react";
 import { useStore } from "../../../lib/store";
 import { Panel, SliderRow, ColorRow, ToggleRow, ChoiceChips } from "../../../components/Controls";
 import { BadgeIcon, Tip } from "../../../components/ProfileBits";
-import { MATERIALS } from "../../../lib/effectRegistry";
+import { MATERIALS, LAYOUTS as LAYOUT_INFO, FRAMES } from "../../../lib/effectRegistry";
 
 const Chips = ChoiceChips;
 
 // Mini wireframes for each layout. Neutral fills; the selected card gets the accent border.
 const Bar = ({ className = "" }) => <div className={`rounded-sm bg-foreground/25 ${className}`} />;
 const Dot = ({ className = "" }) => <div className={`rounded-full bg-foreground/40 ${className}`} />;
-const LAYOUTS = [
+const ART_ROWS = [
+  ["grid", "Wall", <div className="grid h-full grid-cols-4 grid-rows-3 gap-1"><div className="col-span-4 rounded-sm bg-foreground/25" /><div className="rounded-sm bg-foreground/15" /><div className="col-span-2 rounded-sm bg-foreground/15" /><div className="rounded-sm bg-foreground/15" /><div className="col-span-2 rounded-sm bg-foreground/15" /><div className="col-span-2 rounded-sm bg-foreground/10" /></div>],
+  ["crest", "Crest", <><div className="mx-auto mt-3 h-8 w-14 rounded-sm bg-foreground/15" /><Dot className="relative mx-auto -mt-11 size-5 border-2 border-surface-sunken" /></>],
   ["minimal", "Minimal", <><Dot className="mx-auto size-5" /><Bar className="mx-auto mt-1.5 h-1.5 w-10" /><div className="mx-auto mt-2 flex w-10 justify-center gap-1">{[0, 1, 2].map((i) => <div key={i} className="size-2 rounded-sm bg-foreground/15" />)}</div></>],
   ["banner", "Banner", <><div className="h-5 w-full rounded-sm bg-foreground/15" /><Dot className="mx-auto -mt-2.5 size-5 border-2 border-surface-sunken" /><Bar className="mx-auto mt-1 h-1.5 w-10" /></>],
   ["compact", "Compact", <><div className="flex items-center gap-1.5"><Dot className="size-5" /><div className="space-y-1"><Bar className="h-1.5 w-10" /><div className="h-1.5 w-6 rounded-sm bg-foreground/15" /></div></div><div className="mt-2 h-2 w-full rounded-sm bg-foreground/15" /></>],
@@ -18,6 +20,8 @@ const LAYOUTS = [
   ["bento", "Mosaic", <div className="grid h-full grid-cols-2 gap-1"><div className="col-span-2 rounded-sm bg-foreground/25" /><div className="rounded-sm bg-foreground/15" /><div className="rounded-sm bg-foreground/15" /></div>],
   ["slideshow", "Slideshow", <div className="space-y-1">{[25, 15, 10].map((o) => <div key={o} className={`h-3 w-full rounded-sm ${o === 25 ? "bg-foreground/25" : o === 15 ? "bg-foreground/15" : "bg-foreground/10"}`} />)}</div>],
 ];
+// Names and one-line descriptions come from the shared registry.
+const LAYOUTS = LAYOUT_INFO.map((info) => [info.id, info.name, ART_ROWS.find(([id]) => id === info.id)?.[2], info.description]);
 
 // Colour palettes users can apply in one click. These are profile data, not site colours.
 const THEME_PRESETS = [
@@ -53,6 +57,22 @@ function LookPreview({ material, card, color2 }) {
         <span className="h-1.5 w-3/4 rounded-full" style={{ background: hexA(ink, 0.8) }} />
         <span className="h-1.5 w-full rounded-full" style={{ background: hexA(ink, 0.25) }} />
         <span className="h-1.5 w-full rounded-full" style={{ background: hexA(ink, 0.25) }} />
+      </div>
+    </div>
+  );
+}
+
+// The frame, drawn live around a small card in the user's colours.
+function FramePreview({ kind, card, color2 }) {
+  return (
+    <div className="upet-profile-scene relative grid h-24 place-items-center overflow-hidden rounded-md" style={{ background: card.bgColor }}>
+      <div className="relative h-14 w-3/5" style={{ borderRadius: Math.min(card.radius, 16), background: hexA(card.cardColor, 0.9), border: `1px solid ${hexA(card.accent, card.borderAlpha)}` }}>
+        {kind !== "none" && (
+          <div aria-hidden="true" className={`upet-frame upet-frame-${kind}`} style={{ borderRadius: Math.min(card.radius, 16), "--frame-a": card.accent, "--frame-b": color2 }}>
+            {(kind === "corners" || kind === "blueprint") && <><i /><i /><i /><i /></>}
+            {kind === "blueprint" && <b />}
+          </div>
+        )}
       </div>
     </div>
   );
@@ -102,9 +122,9 @@ export default function CardTab() {
         </div>
       </Panel>
 
-      <Panel title="Layout" desc="Seven ways to arrange your page. Every layout keeps your content, music and links." testid="card-layouts">
+      <Panel title="Layout" desc="Nine ways to arrange your page. Every layout keeps your content, music and links." testid="card-layouts">
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-          {LAYOUTS.map(([id, label, art]) => (
+          {LAYOUTS.map(([id, label, art, description]) => (
             <button
               key={id}
               type="button"
@@ -114,7 +134,27 @@ export default function CardTab() {
               className={`rounded-lg border bg-surface p-1.5 text-left hover:border-line-strong ${c.layout === id ? "border-primary" : "border-line"}`}
             >
               <div className="h-16 rounded-md bg-surface-sunken p-2.5">{art}</div>
-              <div className="px-1.5 pb-1 pt-2.5 text-sm text-foreground">{label}</div>
+              <div className="px-1.5 pt-2.5 text-sm text-foreground">{label}</div>
+              <div className="px-1.5 pb-1.5 text-xs leading-4 text-faint">{description}</div>
+            </button>
+          ))}
+        </div>
+      </Panel>
+
+      <Panel title="Frame" desc="A moving edge around your card, drawn in your accent and second colour." testid="card-frames">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          {FRAMES.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              data-testid={`frame-${item.id}`}
+              aria-pressed={(c.frame || "none") === item.id}
+              onClick={() => setProfile("card.frame", item.id)}
+              className={`rounded-lg border bg-surface p-1.5 text-left hover:border-line-strong ${(c.frame || "none") === item.id ? "border-primary" : "border-line"}`}
+            >
+              <FramePreview kind={item.id} card={c} color2={p.effects.color2 || c.textColor} />
+              <span className="block px-1.5 pt-2.5 text-sm text-foreground">{item.name}</span>
+              <span className="block px-1.5 pb-1.5 text-xs leading-4 text-faint">{item.description}</span>
             </button>
           ))}
         </div>
@@ -159,6 +199,8 @@ export default function CardTab() {
         </div>
         <div className="mt-4">
           <ToggleRow testid="card-tilt" label="Tilt towards the pointer" checked={c.tilt} onChange={(value) => updateProfile({ "card.tilt": value, "card.motion": value ? "tilt" : "none" })} />
+          <ToggleRow testid="card-show-views" label="Show my view count" hint="A small line under your location." checked={Boolean(c.showViews)} onChange={set("showViews")} />
+          <ToggleRow testid="card-show-joined" label="Show when I joined" checked={Boolean(c.showJoined)} onChange={set("showJoined")} />
         </div>
       </Panel>
 

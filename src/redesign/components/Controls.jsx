@@ -2,6 +2,7 @@ import { useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { Slider } from "./ui/slider";
 import { Switch } from "./ui/switch";
+import { ColorPicker } from "./ui/color-picker";
 
 /*
  * Form building blocks for the dashboard. Inside the profile editor every
@@ -92,26 +93,14 @@ export const SliderRow = ({
   </div>
 );
 
-export const ColorRow = ({ label, value, onChange, testid }) => (
-  <label className="flex min-h-12 cursor-pointer items-center justify-between gap-3 rounded-md border border-line bg-surface-raised px-3 text-sm hover:border-line-strong">
-    <span className="text-muted-foreground">{label}</span>
-    <span className="flex items-center gap-2">
-      <span className="text-xs tabular-nums uppercase text-foreground">{value}</span>
-      <span
-        className="relative size-7 overflow-hidden rounded-sm border border-line-strong"
-        style={{ background: value }}
-      >
-        <input
-          data-testid={testid}
-          type="color"
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          className="absolute inset-0 size-full cursor-pointer opacity-0"
-          aria-label={label}
-        />
-      </span>
-    </span>
-  </label>
+// Colours people reach for most; each row can pass its own instead.
+const SWATCHES = ["#ffffff", "#f6eee8", "#111111", "#ff3d8b", "#ff7a6b", "#facc15", "#7cf0c4", "#62b5ff", "#a78bfa"];
+
+export const ColorRow = ({ label, value, onChange, testid, swatches = SWATCHES }) => (
+  <div className="flex min-h-12 items-center justify-between gap-3 rounded-md border border-line bg-surface-raised py-1.5 pl-3 pr-1.5 text-sm" data-testid={testid}>
+    <span className="min-w-0 truncate text-muted-foreground">{label}</span>
+    <ColorPicker value={String(value || "#ffffff").toLowerCase()} onValueChange={onChange} swatches={swatches} aria-label={label} className="w-32 shrink-0" />
+  </div>
 );
 
 export const ToggleRow = ({ label, checked, onChange, testid, hint }) => (

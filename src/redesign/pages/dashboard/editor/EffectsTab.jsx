@@ -41,6 +41,7 @@ import {
 } from "../../../components/Controls";
 import { BackgroundFx } from "../../../components/EffectRenderer";
 import { Avatar, FxText } from "../../../components/ProfileBits";
+import { POINTERS, pointerPreview } from "../../../lib/pointers";
 
 const SECTIONS = [
   ["all", "All"],
@@ -395,14 +396,16 @@ function Tile({ item, selected, onSelect, category, color, text, settings }) {
     </button>
   );
 }
-export default function EffectsTab() {
+export default function EffectsTab({ scope }) {
   const { user, setProfile, updateProfile } = useStore();
   const p = user.profile;
   const fx = p.effects;
   const [params, setParams] = useSearchParams();
-  const category = CATEGORIES.some(([id]) => id === params.get("group"))
-    ? params.get("group")
-    : "background";
+  // The Background tab shows one category; the Effects tab shows the rest.
+  const categories = scope === "background" ? CATEGORIES.filter(([id]) => id === "background") : CATEGORIES.filter(([id]) => id !== "background");
+  const category = scope === "background"
+    ? "background"
+    : categories.some(([id]) => id === params.get("group")) ? params.get("group") : "text";
   const [query, setQuery] = useState("");
   const [target, setTarget] = useState("text");
   const [open, setOpen] = useState(false);
@@ -430,7 +433,7 @@ export default function EffectsTab() {
       : setProfile(`effects.${category === "text" ? target : category}`, id);
   const group = (id) => {
     setQuery("");
-    setParams({ tab: "effects", group: id });
+    setParams({ tab: scope === "background" ? "background" : "effects", group: id });
   };
   const tiles = (list, value, choose, key) => (
     <div className="effect-tile-grid">
@@ -470,12 +473,12 @@ export default function EffectsTab() {
             </p>
           </div>
         </div>
-        <div
+        {categories.length > 1 && <div
           className="effects-category-tabs"
           role="tablist"
           aria-label="Effect categories"
         >
-          {CATEGORIES.map(([id, label, Icon]) => (
+          {categories.map(([id, label, Icon]) => (
             <button
               key={id}
               role="tab"
@@ -489,7 +492,40 @@ export default function EffectsTab() {
               </span>
             </button>
           ))}
-        </div>
+        </div>}
+        {category === "cursor" && (
+          <div className="mb-6" data-testid="pointer-shapes">
+            <p className="label mb-2">Pointer shape</p>
+            <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-6">
+              {POINTERS.map((item) => {
+                const on = (fx.cursorPreset || "default") === item.id;
+                const preview = pointerPreview(item.id, fx.cursorColor || p.card.accent);
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    data-testid={`pointer-${item.id}`}
+                    aria-pressed={on}
+                    title={item.description}
+                    onClick={() => set("cursorPreset")(item.id)}
+                    className={`flex flex-col items-center gap-1.5 rounded-md border p-2.5 text-xs hover:border-line-strong ${on ? "border-primary bg-primary/5 text-foreground" : "border-line text-muted-foreground"}`}
+                    style={preview ? { cursor: `url("${preview}") 4 4, auto` } : undefined}
+                  >
+                    <span className="grid size-9 place-items-center rounded-sm" style={{ background: p.card.bgColor }}>
+                      {preview ? <img src={preview} alt="" className="size-6" /> : <MousePointer2 className="size-4 text-foreground" aria-hidden="true" />}
+                    </span>
+                    {item.name}
+                  </button>
+                );
+              })}
+            </div>
+            <div className="mt-3 max-w-sm">
+              <ColorRow label="Pointer colour" value={fx.cursorColor || p.card.accent} onChange={set("cursorColor")} />
+            </div>
+            <p className="mt-2 text-xs text-faint">An uploaded cursor in the You tab takes priority over these shapes.</p>
+            <p className="label mb-2 mt-6">Trail</p>
+          </div>
+        )}
         {category !== "card" && <div className="mb-4 flex items-center gap-2 rounded-md border border-line bg-surface-raised px-3 py-2">
           <Search size={13} className="text-muted-foreground" />
           <input

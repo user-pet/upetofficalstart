@@ -3,6 +3,7 @@ import { ArrowUpRight, Maximize2, Monitor, Smartphone, Eye } from 'lucide-react'
 import { Dialog, DialogContent, DialogTitle } from '../../../components/ui/dialog';
 import { ProfileScene } from '../../../components/ProfileCard';
 import EntryGate from '../../../components/EntryGate';
+import { Iphone } from '../../../components/ui/iphone';
 import { useStore } from '../../../lib/store';
 
 const preventPreviewNavigation = (event) => {
@@ -49,12 +50,12 @@ const Segmented = ({ value, onChange, options, label }) => (
 
 const VIEWS = [['entry', 'Entry'], ['profile', 'Page']];
 
+// The live page inside a phone frame (Magic UI iPhone, on our tokens).
 export function Phone({ profile, view, onEnter, className = '', style }) {
   return (
-    <div className={`ws-phone ${className}`} style={style}>
-      <span className="ws-phone-notch" aria-hidden="true" />
+    <Iphone className={className} style={{ height: 'var(--phone-h, 40rem)', width: 'auto', ...style }} data-testid="editor-phone">
       <PreviewFrame profile={profile} view={view} onEnter={onEnter} className="h-full w-full" />
-    </div>
+    </Iphone>
   );
 }
 
@@ -85,7 +86,7 @@ export default function EditorPreview({ tab }) {
           </div>
         </div>
         {!expanded && <Phone profile={profile} view={view} onEnter={showProfile} />}
-        {expanded && <div className="ws-phone grid place-items-center text-sm text-faint">Open in the larger view</div>}
+        {expanded && <div className="grid place-items-center rounded-lg border border-line text-sm text-faint" style={{ height: 'var(--phone-h, 40rem)', aspectRatio: '433 / 882' }}>Open in the larger view</div>}
       </aside>
 
       {/* Below the wide breakpoint the phone moves into a sheet. */}

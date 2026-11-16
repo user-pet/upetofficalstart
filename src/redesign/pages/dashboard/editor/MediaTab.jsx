@@ -119,6 +119,9 @@ export default function MediaTab() {
           <Field label="Location" hint="A city, a time zone, or somewhere that doesn't exist.">
             <input data-testid="card-location" className={inputCls} value={p.location} maxLength={80} onChange={(e) => setProfile("location", e.target.value)} />
           </Field>
+          <Field label="Languages" hint="Shown under your location, e.g. English, Japanese.">
+            <input data-testid="card-languages" className={inputCls} value={p.languages || ""} maxLength={60} onChange={(e) => setProfile("languages", e.target.value)} />
+          </Field>
           <Field label="Alias" hint="A short nickname shown in some layouts.">
             <input data-testid="overview-alias" className={inputCls} value={p.alias} maxLength={40} onChange={(e) => setProfile("alias", e.target.value)} />
           </Field>

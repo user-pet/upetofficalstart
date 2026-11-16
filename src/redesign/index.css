@@ -64,6 +64,8 @@
   --font-sans: var(--upet-font-sans);
   --font-display: var(--upet-font-display);
   --font-figure: var(--upet-font-figure);
+  /* One UI face: components that ask for mono get Satoshi with even figures. */
+  --font-mono: var(--upet-font-sans);
 
   --text-xs: var(--upet-text-xs);
   --text-xs--line-height: 1rem;
@@ -222,21 +224,18 @@
   }
   .scroll-thin,
   .ws-rail-nav,
-  .ws-tabs,
   .effects-category-tabs {
     scrollbar-width: thin;
     scrollbar-color: var(--upet-line-strong) transparent;
   }
   .scroll-thin::-webkit-scrollbar,
   .ws-rail-nav::-webkit-scrollbar,
-  .ws-tabs::-webkit-scrollbar,
   .effects-category-tabs::-webkit-scrollbar {
     width: 6px;
     height: 6px;
   }
   .scroll-thin::-webkit-scrollbar-thumb,
   .ws-rail-nav::-webkit-scrollbar-thumb,
-  .ws-tabs::-webkit-scrollbar-thumb,
   .effects-category-tabs::-webkit-scrollbar-thumb {
     background: var(--upet-line-strong);
     border-radius: 99px;

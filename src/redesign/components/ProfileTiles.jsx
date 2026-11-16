@@ -54,7 +54,7 @@ export function LinkTile({ p, link, size }) {
       style={{ ...tileStyle(p), "--tile-accent": tone }}
     >
       <span className="upet-tile-mark" aria-hidden="true">
-        <PlatformIcon platform={link.platform} color={tone} size={big ? 168 : 112} />
+        <PlatformIcon platform={link.platform} color={tone} size={big ? 150 : 96} />
       </span>
       <span className="upet-tile-spine" aria-hidden="true" />
       <div className="relative flex items-center justify-between gap-2">
@@ -120,7 +120,7 @@ export function NoteTile({ p, tile }) {
   if (!tile.text && !tile.title) return null;
   return (
     <div className="upet-tile" data-testid="tile-note" style={tileStyle(p)}>
-      <span className="profile-display pointer-events-none absolute -top-3 right-3 select-none text-[6rem]/[6rem] font-extrabold opacity-20" style={{ color: p.card.accent }} aria-hidden="true">”</span>
+      <span className="profile-display pointer-events-none absolute right-4 top-1 select-none text-[3rem]/[3rem] font-extrabold opacity-25" style={{ color: p.card.accent }} aria-hidden="true">”</span>
       <p className="profile-display relative my-auto whitespace-pre-line break-words text-[1.0625rem]/[1.5rem] font-semibold">{tile.text}</p>
       {tile.title && <p className="relative truncate pt-2 text-[0.75rem]/[1.125rem] opacity-55">{tile.title}</p>}
     </div>
@@ -143,7 +143,7 @@ export function CountdownTile({ p, tile }) {
       <div className="truncate text-[0.8125rem]/[1.125rem] font-medium opacity-70">{tile.title || "Countdown"}</div>
       <div className="my-auto">
         {left > 0 ? (
-          <div className="profile-display flex items-baseline gap-2 text-[2.5rem]/[2.75rem] font-extrabold tabular-nums">
+          <div className="profile-display flex flex-wrap items-baseline gap-x-2 text-[2.5rem]/[2.75rem] font-extrabold tabular-nums">
             {days > 0 ? days : hours}
             <span className="text-[0.8125rem]/[1rem] font-semibold opacity-60">{days > 0 ? (days === 1 ? "day to go" : "days to go") : hours === 1 ? "hour to go" : "hours to go"}</span>
           </div>

@@ -105,16 +105,10 @@
 
   /* ── Editor ──────────────────────────────────────────────── */
   .ws-tabs {
-    @apply flex gap-1 overflow-x-auto border-b border-line;
+    scrollbar-width: none;
   }
-  .ws-tabs button {
-    @apply -mb-px flex h-11 shrink-0 items-center gap-2 whitespace-nowrap border-b-2 border-transparent px-3 text-sm text-muted-foreground hover:text-foreground;
-  }
-  .ws-tabs button svg {
-    @apply size-4;
-  }
-  .ws-tabs button[aria-selected="true"] {
-    @apply border-primary text-foreground;
+  .ws-tabs::-webkit-scrollbar {
+    display: none;
   }
   .ws-editor {
     @apply grid min-w-0 grid-cols-1 items-start gap-10 xl:grid-cols-[minmax(0,1fr)_auto];
@@ -125,14 +119,12 @@
     top: calc(var(--upet-header-h) + 1.5rem);
     --phone-h: min(46rem, calc(100dvh - var(--upet-header-h) - 7.5rem));
   }
+  /* Fallback frame for places that show a plain preview box. */
   .ws-phone {
     @apply relative overflow-hidden rounded-xl border-4 border-surface-raised bg-surface-sunken;
     height: var(--phone-h, 40rem);
     aspect-ratio: 9 / 19;
     outline: 1px solid var(--upet-line-strong);
-  }
-  .ws-phone-notch {
-    @apply pointer-events-none absolute left-1/2 top-2 z-40 h-5 w-20 -translate-x-1/2 rounded-full bg-surface-raised;
   }
 
   /* ── Unsaved changes bar ─────────────────────────────────── */

@@ -20,7 +20,7 @@ import { getSiteAccess } from './siteAccess.js';
 import { claimUsername as claimFirebaseUsername, getAccountForUser, isUsernameAvailable } from '../../data/accountStore.js';
 import { getProfileAnalytics, recordProfileEvent } from '../../data/analyticsStore.js';
 import { getEditableRedesign, getPublicRedesign, listDirectoryProfiles, saveRedesignProfile, subscribeEditableRedesign } from './firebaseStore.js';
-import { defaultProfile } from './profileModel.js';
+import { defaultProfile, sanitizeRedesignProfile } from './profileModel.js';
 import { RATE_LIMITS } from '../../shared/rateLimits.js';
 
 export const ADMIN = { username: '', password: '' };
@@ -142,7 +142,8 @@ function buildLocalDevUser(sessionInput, initialProfile = null) {
     if (!initialProfile && rawProfile) {
       const saved = JSON.parse(rawProfile);
       if (!saved.username || saved.username === username) {
-        profile = { ...profile, ...saved, username };
+        // Run the same checks as a saved profile, so local data can't hold shapes the renderer doesn't expect.
+        profile = sanitizeRedesignProfile({ ...saved, username }, username);
       }
     }
     if (role === 'founder') {

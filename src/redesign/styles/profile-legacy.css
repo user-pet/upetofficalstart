@@ -125,6 +125,10 @@
 .upet-profile-scene[data-profile-font] .profile-display {
   font-family: var(--profile-font);
 }
+/* A separate headline font, for the name and every heading on the page. */
+.upet-profile-scene[data-profile-headline] .profile-display {
+  font-family: var(--profile-headline);
+}
 
 /* ---- Links in the "tile" look ------------------------------------------ */
 .upet-link-tile {
@@ -222,10 +226,9 @@
 }
 .upet-tile-mark {
   position: absolute;
-  right: -22px;
-  bottom: -26px;
-  opacity: 0.1;
-  transform: rotate(-12deg);
+  right: -18px;
+  bottom: -22px;
+  opacity: 0.07;
   transition: opacity 0.2s ease, transform 0.2s ease;
   pointer-events: none;
 }
@@ -241,8 +244,8 @@
   transition: opacity 0.2s ease;
 }
 .upet-tile-link:hover .upet-tile-mark {
-  opacity: 0.2;
-  transform: rotate(-6deg) scale(1.05);
+  opacity: 0.16;
+  transform: scale(1.04);
 }
 .upet-tile-link:hover .upet-tile-spine {
   opacity: 1;

@@ -38,7 +38,7 @@ import { BRAND, BADGES } from "../lib/catalog";
 import { activeLyricIndex, waitingForLyric } from "../lib/lyrics";
 import StreamingPlayer from "./StreamingPlayer";
 import ProfileFloatingLayer from "./ProfileFloatingLayer";
-import { useProfileFont } from "../lib/profileFonts";
+import { useProfileFont, nameStyle } from "../lib/profileFonts";
 import { pointerCss } from "../lib/pointers";
 import { LinkTile, ClockTile, NoteTile, CountdownTile, ImageTile, boardTiles, tileStyle } from "./ProfileTiles";
 import { PageDots, PageView } from "./ProfilePages";
@@ -1002,7 +1002,7 @@ const Identity = ({ p, align = "center", avatarSize = 104, hideAvatar = false, h
       />}
       <h2
         className={`profile-display ${nameSize} font-extrabold`}
-        style={{ color: p.effects.textColor || p.card.textColor }}
+        style={{ color: p.effects.textColor || p.card.textColor, ...nameStyle(p.card) }}
       >
         <FxText
           fx={p.effects.text}
@@ -1704,16 +1704,19 @@ export const ProfileScene = ({
     children || (page ? <PageView p={p} page={page} /> : slideshow ? <SlideshowPage p={p} /> : <ProfileCard p={p} />);
   const bg = p.media.background;
   const fontFamily = useProfileFont(p.card.font, p.card.customFontUrl);
+  const headlineFamily = useProfileFont(p.card.nameFont, p.card.customFontUrl);
   const pointer = pointerCss(p.effects.cursorPreset, p.effects.cursorColor || p.card.accent, p.media.cursor?.src);
   return (
     <div
       data-profile-scene
       data-profile-font={fontFamily ? "" : undefined}
+      data-profile-headline={headlineFamily ? "" : undefined}
       data-reduce-motion={p.effects.reducedMotion || undefined}
       className={`upet-profile-scene relative overflow-hidden ${pointer ? "upet-custom-cursor" : ""} ${className}`}
       style={{
         background: p.card.bgColor,
         ...(fontFamily ? { "--profile-font": fontFamily } : {}),
+        ...(headlineFamily ? { "--profile-headline": headlineFamily } : {}),
         ...(pointer ? { "--upet-custom-cursor": pointer } : {}),
       }}
     >

@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
-import { ArrowRight, Check, ChevronDown, Copy, Share2, ArrowUpRight } from "lucide-react";
+import { ArrowRight, Check, ChevronDown, Copy, Share2, ArrowUpRight, QrCode } from "lucide-react";
+import { Dialog, DialogContent, DialogTitle } from "../../components/ui/dialog";
 import { useStore } from "../../lib/store";
 import { Avatar } from "../../components/ProfileBits";
 import { overviewSeries, chartGeometry } from "../../lib/overviewModel";
@@ -119,10 +120,39 @@ function ActivityChart({ history, isPreview, state, onRetry }) {
   );
 }
 
+// The QR code for your page, drawn as SVG; the library loads only when opened.
+function QrDialog({ url, open, onOpenChange }) {
+  const [qr, setQr] = useState(null);
+  useEffect(() => {
+    if (!open || qr) return;
+    import("qrcode-generator").then(({ default: qrcode }) => {
+      const code = qrcode(0, "M");
+      code.addData(url);
+      code.make();
+      const count = code.getModuleCount();
+      let path = "";
+      for (let row = 0; row < count; row += 1) for (let col = 0; col < count; col += 1) if (code.isDark(row, col)) path += `M${col} ${row}h1v1h-1z`;
+      setQr({ count, path });
+    }).catch(() => {});
+  }, [open, qr, url]);
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-xs text-center">
+        <DialogTitle className="font-display text-xl">Your QR code</DialogTitle>
+        <div className="mx-auto grid aspect-square w-full max-w-[14rem] place-items-center rounded-md bg-foreground p-3" data-testid="overview-qr-code">
+          {qr ? <svg viewBox={`0 0 ${qr.count} ${qr.count}`} className="size-full" shapeRendering="crispEdges" role="img" aria-label="QR code for your page"><path d={qr.path} className="fill-background" /></svg> : <span className="text-xs text-background">Drawing…</span>}
+        </div>
+        <p className="text-sm text-muted-foreground">Print it, put it on a sticker, or screenshot it for a story.</p>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 export default function Overview() {
   const { user, refreshProfileAnalytics, isPreview } = useStore();
   const p = user.profile;
   const [copied, setCopied] = useState(false);
+  const [qrOpen, setQrOpen] = useState(false);
   const [showAll, setShowAll] = useState(false);
   const [analyticsState, setAnalyticsState] = useState("loading");
   const active = useRef(true);
@@ -182,23 +212,26 @@ export default function Overview() {
     { title: "Add a profile picture", done: !!p.media.avatar.src, to: "/dashboard/editor?tab=media" },
     { title: "Write your bio", done: !!p.bio, to: "/dashboard/editor?tab=media" },
     { title: "Add three links", done: p.links.length >= 3, to: "/dashboard/editor?tab=links" },
-    { title: "Pick a background", done: p.effects.background !== "none" || !!p.media.background.src, to: "/dashboard/editor?tab=effects" },
+    { title: "Pick your fonts", done: !!(p.card.font || p.card.nameFont), to: "/dashboard/editor?tab=fonts" },
+    { title: "Pick a background", done: p.effects.background !== "none" || !!p.media.background.src, to: "/dashboard/editor?tab=background" },
     { title: "Add a song", done: !!(p.audio.src || p.audio.embedUrl), to: "/dashboard/editor?tab=audio" },
-    { title: "Choose a card look", done: p.card.material !== "glass" || p.card.layout !== "minimal", to: "/dashboard/editor?tab=card" },
+    { title: "Build a wall of tiles", done: p.card.layout === "grid" && (p.tiles || []).length > 0, to: "/dashboard/editor?tab=tiles" },
+    { title: "Add a page", done: (p.pages || []).length > 0, to: "/dashboard/editor?tab=pages" },
     { title: "Connect Discord", done: !!user.connections?.discord, to: "/dashboard/settings" },
   ];
   const left = tasks.filter((t) => !t.done).length;
   const shownTasks = showAll ? tasks : [...tasks.filter((t) => !t.done), ...tasks.filter((t) => t.done)].slice(0, 4);
 
-  const quick = EDITOR_TABS.slice(0, 6);
+  const quick = EDITOR_TABS.filter(({ id }) => ["media", "links", "card", "tiles", "pages", "fonts"].includes(id));
   const quickDetail = {
     media: p.media.avatar.src ? "Picture set" : "No picture yet",
-    card: `${p.card.layout[0].toUpperCase()}${p.card.layout.slice(1)} layout`,
-    effects: p.effects.background === "none" ? "No background effect" : "Background on",
     links: `${p.links.length} live`,
-    audio: p.audio.title || (p.audio.src || p.audio.embedUrl ? "Song added" : "No song yet"),
-    lyrics: p.audio.lyrics?.lines?.length ? `${p.audio.lyrics.lines.length} lines` : "None yet",
+    card: p.card.layout === "grid" ? "Wall layout" : `${p.card.layout[0].toUpperCase()}${p.card.layout.slice(1)} layout`,
+    tiles: (p.tiles || []).length ? `${p.tiles.length} tiles` : "Automatic",
+    pages: (p.pages || []).length ? `${p.pages.length} ${p.pages.length === 1 ? "page" : "pages"}` : "None yet",
+    fonts: p.card.nameFont || p.card.font ? "Custom type" : "Original type",
   };
+  const doneCount = tasks.length - left;
 
   return (
     <div data-testid="overview-page" className="ws-page space-y-6">
@@ -219,6 +252,7 @@ export default function Overview() {
               <span className="text-faint">user.pet/</span>
               {user.username}
             </p>
+            {/^[a-z0-9-]+$/.test(user.username) && <p className="mt-2 text-sm tabular-nums text-faint">Also at {user.username}.user.pet</p>}
             <div className="mt-6 flex flex-wrap gap-2">
               <button onClick={copy} data-testid="overview-copy-link" className="inline-flex h-10 items-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90">
                 {copied ? <Check className="size-4" aria-hidden="true" /> : <Copy className="size-4" aria-hidden="true" />}
@@ -228,12 +262,16 @@ export default function Overview() {
                 <Share2 className="size-4" aria-hidden="true" />
                 Share
               </button>
+              <button onClick={() => setQrOpen(true)} data-testid="overview-qr" className="inline-flex h-10 items-center gap-2 rounded-md border border-line-strong px-4 text-sm text-foreground hover:bg-surface-raised">
+                <QrCode className="size-4" aria-hidden="true" />
+                QR code
+              </button>
               <Link to="/dashboard/editor" data-testid="overview-edit-profile" className="inline-flex h-10 items-center gap-2 rounded-md px-3 text-sm text-muted-foreground hover:text-foreground">
                 Edit page <ArrowRight className="size-4" aria-hidden="true" />
               </Link>
             </div>
           </div>
-          <div className="w-full rounded-lg border border-line bg-surface-sunken p-5 lg:w-72" data-testid="overview-profile-summary">
+          <Link to="/dashboard/editor?tab=media" className="glass block w-full rounded-lg p-5 hover:border-line-strong lg:w-72" data-testid="overview-profile-summary">
             <div className="flex items-center gap-3">
               <Avatar media={p.media.avatar} name={user.username} size={48} />
               <div className="min-w-0">
@@ -242,8 +280,11 @@ export default function Overview() {
               </div>
             </div>
             <p className="mt-4 line-clamp-2 text-sm text-muted-foreground" data-testid="overview-bio-summary">{p.bio || "No bio yet."}</p>
-            <p className="mt-4 border-t border-line pt-3 text-xs tabular-nums text-faint">Joined {joined}</p>
-          </div>
+            <p className="mt-4 flex items-center justify-between border-t border-line pt-3 text-xs tabular-nums text-faint">
+              <span>Joined {joined}</span>
+              <span>{p.card.layout === "grid" ? "Wall" : p.card.layout} · {(p.tiles || []).length} tiles · {(p.pages || []).length} pages</span>
+            </p>
+          </Link>
         </div>
         <dl className="grid grid-cols-2 border-t border-line sm:grid-cols-4">
           {stats.map(([id, label, value], i) => (
@@ -265,6 +306,9 @@ export default function Overview() {
               <p className="mt-1 text-sm text-muted-foreground">A few things that make a page feel finished.</p>
             </div>
             <span className="shrink-0 rounded-sm border border-line px-2 py-1 text-xs tabular-nums text-muted-foreground">{left ? `${left} left` : "Done"}</span>
+          </div>
+          <div className="mt-4 flex gap-1" role="progressbar" aria-valuemin={0} aria-valuemax={tasks.length} aria-valuenow={doneCount} aria-label="Setup progress">
+            {tasks.map((task) => <span key={task.title} className={`h-1.5 flex-1 rounded-full ${task.done ? "bg-primary" : "bg-surface-raised"}`} />)}
           </div>
           <ul className="mt-5 divide-y divide-line border-y border-line" data-testid="overview-checklist">
             {shownTasks.map((task) => (
@@ -305,6 +349,7 @@ export default function Overview() {
           </a>
         </section>
       </div>
+      <QrDialog url={url} open={qrOpen} onOpenChange={setQrOpen} />
     </div>
   );
 }

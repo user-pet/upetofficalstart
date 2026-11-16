@@ -9,4 +9,7 @@ export const RATE_LIMITS = Object.freeze({
   audioUploads: { max: 3, windowMs: 10 * 60 * 1000 },
   publicAnalytics: { max: 600, windowMs: 60 * 1000 },
   publicProfileEvents: { max: 120, windowMs: 60 * 1000 },
+  // Invite sign-up: per IP per server instance, and per email across instances.
+  inviteSignupBurst: { max: 10, windowMs: 15 * 60 * 1000 },
+  inviteSignupPerEmail: { max: 5, windowMs: 15 * 60 * 1000 },
 });

@@ -88,7 +88,7 @@ test('B1–B6 & M1–M12: all mobile display fixes and UI bug fixes are present 
   const floatingLayer = readFileSync(new URL('../src/redesign/components/ProfileFloatingLayer.jsx', import.meta.url), 'utf8');
   const header = readFileSync(new URL('../src/redesign/components/Header.jsx', import.meta.url), 'utf8');
   const mediaTab = readFileSync(new URL('../src/redesign/pages/dashboard/editor/MediaTab.jsx', import.meta.url), 'utf8');
-  const homeCss = readFileSync(new URL('../src/redesign/pages/Home.module.css', import.meta.url), 'utf8');
+  const home = readFileSync(new URL('../src/redesign/pages/Home.jsx', import.meta.url), 'utf8');
   const overview = readFileSync(new URL('../src/redesign/pages/dashboard/Overview.jsx', import.meta.url), 'utf8');
   const settings = readFileSync(new URL('../src/redesign/pages/dashboard/Settings.jsx', import.meta.url), 'utf8');
   const cardTab = readFileSync(new URL('../src/redesign/pages/dashboard/editor/CardTab.jsx', import.meta.url), 'utf8');
@@ -106,13 +106,14 @@ test('B1–B6 & M1–M12: all mobile display fixes and UI bug fixes are present 
   assert.match(floatingLayer, /bottom-\[max\(3\.25rem/);
   assert.doesNotMatch(header, /Add another account/);
   assert.match(mediaTab, /collisionPadding=\{12\}/);
-  assert.match(homeCss, /transform:none/);
+  assert.match(home, /data-testid="hero-preview"/);
   assert.doesNotMatch(overview, /Turn on 2FA/);
   assert.match(overview, /overview-share-btn/);
   assert.match(settings, /'widgets\.tiktok\.enabled':\s*true/);
   assert.match(cardTab, /THEME_PRESETS/);
   assert.match(explore, /explore-filter-/);
-  assert.match(comingSoon, /All user\.pet systems are operational/);
+  // The status page must not show invented uptime figures.
+  assert.doesNotMatch(comingSoon, /uptime|systems are operational/i);
   assert.match(linksTab, /draggable/);
   assert.match(lyricsTab, /dropLineAt/);
   assert.match(profilePage, /og:title/);

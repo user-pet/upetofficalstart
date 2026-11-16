@@ -24,8 +24,7 @@ export default function Login() {
       toast.error(result.error);
       return;
     }
-    if (creating) { toast.success('Your account is ready. You can now log in.'); setCreating(false); setPassword(''); return; }
-    toast.success('Welcome back');
+    toast.success(creating ? 'Your account is ready.' : 'Welcome back');
     const requested = params.get('next');
     navigate(result.needsClaim ? `/claim${params.get('claim') ? `?username=${encodeURIComponent(params.get('claim'))}` : ''}` : requested || '/dashboard');
   };
@@ -58,13 +57,13 @@ export default function Login() {
       </div>
       <div className="panel mx-auto w-full max-w-sm p-6 sm:p-8" data-testid="login-box">
         <h2 className="font-display text-3xl">{creating ? 'Create your account' : 'Log in'}</h2>
-        <p className="mt-2 text-sm text-muted-foreground">{creating ? 'Use the email address your invite was sent to.' : 'Use the email and password for your user.pet account.'}</p>
+        <p className="mt-2 text-sm text-muted-foreground">{creating ? 'Use the email address your invite was sent to, then choose a password (8 characters or more).' : 'Use the email and password for your user.pet account.'}</p>
         <form onSubmit={submit} className="mt-6 space-y-3">
           <label className="block space-y-2"><span className="text-sm font-medium">Email</span>
             <input data-testid="login-email-input" type="email" className={inputCls} value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="email" required />
           </label>
-          <label className="block space-y-2"><span className="text-sm font-medium">Password</span>
-            <input data-testid="login-password-input" type="password" className={inputCls} value={password} onChange={(event) => setPassword(event.target.value)} autoComplete={creating ? 'new-password' : 'current-password'} required />
+          <label className="block space-y-2"><span className="text-sm font-medium">{creating ? 'Choose a password' : 'Password'}</span>
+            <input data-testid="login-password-input" type="password" minLength={creating ? 8 : undefined} className={inputCls} value={password} onChange={(event) => setPassword(event.target.value)} autoComplete={creating ? 'new-password' : 'current-password'} required />
           </label>
           <button data-testid="login-submit-button" disabled={busy} className={`${btnCls} !mt-5 w-full`}>
             {busy && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}{creating ? 'Create account' : 'Log in'}

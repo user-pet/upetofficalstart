@@ -28,7 +28,7 @@ function Password() {
         <Field label="Current password"><input type="password" className={inputCls} value={form.current} onChange={(event) => setForm({ ...form, current: event.target.value })} autoComplete="current-password" /></Field>
         <Field label="New password"><input type="password" className={inputCls} value={form.next} onChange={(event) => setForm({ ...form, next: event.target.value })} autoComplete="new-password" /></Field>
         <Field label="Confirm new password"><input type="password" className={inputCls} value={form.confirm} onChange={(event) => setForm({ ...form, confirm: event.target.value })} autoComplete="new-password" /></Field>
-        <div className="md:col-span-3"><button disabled={busy} className={btnCls}>{busy && <Loader2 className="h-4 w-4 animate-spin" />}Update password</button></div>
+        <div className="md:col-span-3"><button disabled={busy} className={ghostCls}>{busy && <Loader2 className="h-4 w-4 animate-spin" />}Update password</button></div>
       </form>
     </Panel>
   );
@@ -173,7 +173,7 @@ function Connections() {
             <span className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-lg bg-surface">{user.connections.discord?.avatar ? <img src={user.connections.discord.avatar} alt="" className="h-full w-full object-cover" /> : <img src={iconUrl('discord', '5865f2')} alt="" className="h-5 w-5" />}</span>
             <div className="min-w-0 flex-1"><div className="text-sm font-semibold">Discord</div>{user.connections.discord ? <div className="truncate text-xs text-success">{user.connections.discord.username} <span className="text-muted-foreground">@{user.connections.discord.handle}</span></div> : <div className="text-xs leading-relaxed text-muted-foreground">Opens Discord so you can authorize your account.</div>}</div>
           </div>
-          {user.connections.discord ? <div className="mt-4 flex flex-wrap gap-2"><button type="button" disabled={discordBusy} onClick={connectDiscord} className={`${btnCls} min-w-0 flex-1`}>{discordBusy && <Loader2 className="h-4 w-4 animate-spin" />}{discordBusy ? 'Opening Discord…' : 'Reconnect Discord'}</button><button type="button" onClick={() => disconnect('discord')} className={`${ghostCls} min-w-0 flex-1`}>Disconnect</button></div> : <button type="button" disabled={discordBusy} onClick={connectDiscord} className={`${btnCls} mt-4 w-full`}>{discordBusy && <Loader2 className="h-4 w-4 animate-spin" />}{discordBusy ? 'Opening Discord…' : 'Connect Discord'}</button>}
+          {user.connections.discord ? <div className="mt-4 flex flex-wrap gap-2"><button type="button" disabled={discordBusy} onClick={connectDiscord} className={`${ghostCls} min-w-0 flex-1`}>{discordBusy && <Loader2 className="h-4 w-4 animate-spin" />}{discordBusy ? 'Opening Discord…' : 'Reconnect Discord'}</button><button type="button" onClick={() => disconnect('discord')} className={`${ghostCls} min-w-0 flex-1`}>Disconnect</button></div> : <button type="button" disabled={discordBusy} onClick={connectDiscord} className={`${ghostCls} mt-4 w-full`}>{discordBusy && <Loader2 className="h-4 w-4 animate-spin" />}{discordBusy ? 'Opening Discord…' : 'Connect Discord'}</button>}
         </div>
         {CONNECTIONS.map(([id, label, fieldLabel, placeholder]) => {
           const connection = user.connections[id];
@@ -190,7 +190,7 @@ function Connections() {
               </label>
               <div className="mt-3 flex gap-2">
                 {connection && <button type="button" onClick={() => disconnect(id)} className={`${ghostCls} flex-1`}>Remove</button>}
-                <button type="submit" data-testid={`connection-${id}-save`} className={`${btnCls} flex-1`}>{connection ? 'Save changes' : `Save ${label}`}</button>
+                <button type="submit" data-testid={`connection-${id}-save`} className={`${ghostCls} flex-1`}>{connection ? 'Save changes' : `Save ${label}`}</button>
               </div>
             </form>
           );

@@ -89,7 +89,7 @@ export default function Presets() {
   };
 
   return <div data-testid="profile-presets-page">
-    <PageTitle title="Profiles" sub="Save up to five versions of your page, preview them, and choose which one is live." />
+    <PageTitle eyebrow="Your page" title="Saved looks" sub="Keep up to five versions of your page, preview them, and choose which one is live." />
 
     <section className="panel mb-5 overflow-hidden rounded-lg border border-line p-4 sm:p-5">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center">

@@ -1,13 +1,5 @@
-import { motion } from "framer-motion";
 import { Link } from "react-router-dom";
-import { ArrowLeft, CheckCircle2, Sparkles, ShieldCheck, LifeBuoy, ExternalLink, Activity, History } from "lucide-react";
-
-const SERVICES = [
-  ["Public profile edge & routing", "Operational", "99.98%"],
-  ["Dashboard & live editor sync", "Operational", "99.95%"],
-  ["Media storage & audio streaming", "Operational", "99.92%"],
-  ["Discord OAuth & presence API", "Operational", "99.90%"],
-];
+import { ArrowLeft, ArrowUpRight } from "lucide-react";
 
 const RELEASES = [
   {
@@ -33,95 +25,64 @@ const RELEASES = [
   },
 ];
 
+const TITLES = { status: "Status", changelog: "Changelog", legal: "Terms", terms: "Terms", support: "Support" };
+const action = "inline-flex h-10 items-center gap-2 rounded-md px-4 text-sm";
+
 export default function ComingSoon({ name = "Page" }) {
   const key = name.toLowerCase();
-
   return (
-    <section data-testid={`coming-soon-${key}`} className="mx-auto flex min-h-[65vh] max-w-4xl flex-col items-start justify-center px-6 py-8">
-      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="panel mb-6 grid h-14 w-14 place-items-center rounded-lg text-primary">
-        {key === "status" ? <Activity className="h-6 w-6" /> : key === "changelog" ? <History className="h-6 w-6" /> : key === "support" ? <LifeBuoy className="h-6 w-6" /> : <ShieldCheck className="h-6 w-6" />}
-      </motion.div>
-
-      <motion.h1 initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 }} className="font-display text-4xl font-semibold sm:text-5xl lg:text-6xl">
-        <span className="inline-block">{key === "status" ? "System" : key === "changelog" ? "Platform" : "user.pet"}</span>{" "}
-        <span className="inline-block">{name}</span>
-      </motion.h1>
+    <section data-testid={`coming-soon-${key}`} className="page max-w-3xl">
+      <p className="label">user.pet</p>
+      <h1 className="mt-4 font-display text-5xl">{TITLES[key] || name}</h1>
 
       {key === "status" && (
-        <div className="mt-8 w-full space-y-4">
-          <div className="panel flex items-center gap-3 rounded-lg border border-success/40 bg-success/10 p-4 text-sm font-medium text-success">
-            <CheckCircle2 className="h-5 w-5 shrink-0 text-success" />
-            <span>All user.pet systems are operational.</span>
-          </div>
-          <div className="grid gap-3 sm:grid-cols-2">
-            {SERVICES.map(([label, state, uptime]) => (
-              <div key={label} className="panel flex items-center justify-between rounded-lg p-4">
-                <div>
-                  <div className="text-sm font-semibold">{label}</div>
-                  <div className="mt-0.5 text-xs tabular-nums text-muted-foreground">{uptime} uptime</div>
-                </div>
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-success/10 px-3 py-1 text-xs font-semibold text-success">
-                  <span className="h-2 w-2 rounded-full bg-emerald-400" />
-                  {state}
-                </span>
-              </div>
-            ))}
-          </div>
+        <div className="panel mt-8 p-6">
+          <p className="text-lg text-foreground">There's no live status page yet.</p>
+          <p className="mt-2 text-base text-muted-foreground">If your page or the dashboard isn't working, tell us in Discord and we'll look straight away.</p>
+          <a href="https://discord.gg/upet" target="_blank" rel="noreferrer" className={`${action} mt-5 bg-primary font-medium text-primary-foreground hover:bg-primary/90`}>Report a problem on Discord <ArrowUpRight className="size-4" aria-hidden="true" /></a>
         </div>
       )}
 
       {key === "changelog" && (
-        <div className="mt-8 w-full space-y-5">
+        <ol className="mt-8 space-y-4">
           {RELEASES.map((release) => (
-            <article key={release.version} className="panel rounded-lg p-6">
-              <div className="flex flex-wrap items-center gap-3">
-                <span className="rounded-full bg-surface-raised px-3 py-1 text-xs tabular-nums font-semibold text-primary">{release.version}</span>
-                <span className="text-xs text-muted-foreground">{release.date}</span>
-              </div>
-              <h2 className="mt-3 font-display text-xl font-bold">{release.title}</h2>
-              <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
-                {release.items.map((item) => (
-                  <li key={item} className="flex items-start gap-2.5">
-                    <Sparkles className="mt-1 h-3.5 w-3.5 shrink-0 text-primary" />
-                    <span>{item}</span>
-                  </li>
-                ))}
+            <li key={release.version} className="panel p-6">
+              <p className="flex items-center gap-3 text-sm text-faint"><span className="font-figure text-lg text-primary">{release.version}</span>{release.date}</p>
+              <h2 className="mt-2 font-display text-2xl">{release.title}</h2>
+              <ul className="mt-4 list-disc space-y-2 pl-5 text-base text-muted-foreground marker:text-faint">
+                {release.items.map((item) => <li key={item}>{item}</li>)}
               </ul>
-            </article>
+            </li>
           ))}
-        </div>
+        </ol>
       )}
 
       {(key === "legal" || key === "terms") && (
-        <div className="panel mt-8 w-full space-y-4 rounded-lg p-6 text-sm leading-relaxed text-muted-foreground">
-          <p className="text-base font-medium text-foreground">Acceptable Use & Terms of Service</p>
-          <p>By creating or viewing a profile on user.pet, you agree to keep uploaded media, links, and profile content lawful, respectful, and free of malicious code or impersonation.</p>
-          <p>You retain ownership of the media and links you publish to your profile, and you can export or delete your profile data at any time from your Dashboard settings.</p>
-          <div className="flex flex-wrap gap-3 pt-2">
-            <Link to="/privacy" className="inline-flex items-center gap-1.5 rounded-full bg-surface-raised px-4 py-2 text-xs font-semibold text-primary hover:bg-surface-raised">Read Privacy Policy</Link>
-            <a href="https://help.user.pet/legal/terms" className="inline-flex items-center gap-1.5 rounded-full border border-line px-4 py-2 text-xs font-semibold text-foreground hover:bg-surface-raised">Full Terms on Help Centre <ExternalLink className="h-3.5 w-3.5" /></a>
+        <div className="panel mt-8 space-y-4 p-6 text-base text-muted-foreground">
+          <p className="text-lg text-foreground">Acceptable use</p>
+          <p>By creating or viewing a profile on user.pet, you agree to keep uploaded media, links and profile content lawful, respectful, and free of malicious code or impersonation.</p>
+          <p>You keep ownership of the media and links you publish on your profile.</p>
+          <div className="flex flex-wrap gap-2 pt-2">
+            <Link to="/privacy" className={`${action} border border-line-strong text-foreground hover:bg-surface-raised`}>Privacy policy</Link>
+            <a href="https://help.user.pet/legal/terms" className={`${action} text-muted-foreground hover:text-foreground`}>Full terms in the Help Centre <ArrowUpRight className="size-4" aria-hidden="true" /></a>
           </div>
         </div>
       )}
 
       {key === "support" && (
-        <div className="panel mt-8 w-full space-y-4 rounded-lg p-6 text-sm leading-relaxed text-muted-foreground">
-          <p className="text-base font-medium text-foreground">Need help with your account, badges, or profile editor?</p>
-          <p>Visit the user.pet Help Centre to browse guides, read FAQs, or open a support ticket with the moderation and support team.</p>
-          <div className="flex flex-wrap gap-3 pt-2">
-            <a href="/help-preview" className="inline-flex items-center gap-1.5 rounded-full bg-primary px-5 py-2.5 text-xs font-semibold text-primary-foreground">Open Help Centre <ExternalLink className="h-3.5 w-3.5" /></a>
-            <a href="/help-preview/contact" className="inline-flex items-center gap-1.5 rounded-full bg-surface-raised px-4 py-2.5 text-xs font-semibold text-primary hover:bg-surface-raised">Contact & Tickets</a>
+        <div className="panel mt-8 space-y-4 p-6 text-base text-muted-foreground">
+          <p className="text-lg text-foreground">Need help with your account, badges or the editor?</p>
+          <p>The Help Centre has guides and FAQs, and you can open a ticket with the team there.</p>
+          <div className="flex flex-wrap gap-2 pt-2">
+            <a href="/help-preview" className={`${action} bg-primary font-medium text-primary-foreground hover:bg-primary/90`}>Open the Help Centre <ArrowUpRight className="size-4" aria-hidden="true" /></a>
+            <a href="/help-preview/contact" className={`${action} border border-line-strong text-foreground hover:bg-surface-raised`}>Contact and tickets</a>
           </div>
         </div>
       )}
 
-      {!["status", "changelog", "legal", "terms", "support"].includes(key) && (
-        <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.2 }} className="mt-6 max-w-md text-base text-muted-foreground">
-          We are still polishing this section. Check back shortly.
-        </motion.p>
-      )}
+      {!TITLES[key] && <p className="mt-6 max-w-md text-base text-muted-foreground">We're still finishing this page. Check back soon.</p>}
 
-      <Link to="/" data-testid="coming-soon-home" className="mt-8 inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm transition-colors hover:bg-surface-raised"><ArrowLeft className="h-4 w-4" />Back home</Link>
+      <Link to="/" data-testid="coming-soon-home" className="mt-8 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" aria-hidden="true" />Back home</Link>
     </section>
   );
 }

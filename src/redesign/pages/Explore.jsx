@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { motion } from "framer-motion";
 import { Search, Eye, Music2, Link2, Sparkles, X } from "lucide-react";
 import { useStore } from "../lib/store";
 import { Avatar, BadgeIcon } from "../components/ProfileBits";
@@ -83,7 +82,7 @@ export default function Explore() {
           const hasAudio = Boolean(u.profile.audio?.src || u.profile.audio?.embedUrl || u.profile.audio?.title);
           const linkCount = (u.profile.links || []).length;
           return (
-            <motion.div key={u.username} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i * 0.04, 0.3) }} whileHover={{ y: -6 }}>
+            <div key={u.username}>
               <Link to={`/${u.username}`} data-testid={`explore-user-${u.username}`} className="panel group flex h-full flex-col justify-between gap-4 rounded-lg p-5 transition-colors hover:border-line">
                 <div className="flex items-start gap-4">
                   <Avatar media={u.profile.media.avatar} name={u.username} size={56} decoration={u.profile.effects.decoration} hue={u.profile.effects.decoHue} />
@@ -104,7 +103,7 @@ export default function Explore() {
                   <span className="inline-flex items-center gap-1 tabular-nums"><Eye className="h-3.5 w-3.5 text-primary/70" />{u.profile.views}</span>
                 </div>
               </Link>
-            </motion.div>
+            </div>
           );
         })}
         {!users.length && (

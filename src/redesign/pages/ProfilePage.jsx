@@ -76,12 +76,18 @@ export default function ProfilePage() {
 
   const cursorSrc = profile?.media.cursor?.src;
 
-  if (loading) return <div className="grid min-h-screen place-items-center"><Loader2 className="h-5 w-5 animate-spin text-primary" /></div>;
+  if (loading) return <div className="grid min-h-screen place-items-center"><Loader2 className="size-5 animate-spin text-faint" aria-label="Loading" /></div>;
   if (!profile) return (
-    <div className="flex min-h-screen flex-col items-center justify-center gap-4 px-6 text-center" data-testid="profile-not-found">
-      <h1 className="font-display text-4xl font-black"><span className="text-3d inline-block">user.pet/{username}</span></h1>
-      <p className="text-muted-foreground">This username is unclaimed.</p>
-      <Link to="/" className="rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground">Go home</Link>
+    <div className="grid min-h-screen place-items-center px-6 text-center" data-testid="profile-not-found">
+      <div>
+        <p className="label">Nobody here yet</p>
+        <h1 className="mt-4 break-all font-display text-5xl"><span className="text-faint">user.pet/</span>{username}</h1>
+        <p className="mt-4 text-lg text-muted-foreground">This name is free. It could be yours.</p>
+        <div className="mt-8 flex flex-wrap justify-center gap-3">
+          <Link to="/login?mode=signup" className="inline-flex h-11 items-center rounded-md bg-primary px-5 text-base font-medium text-primary-foreground hover:bg-primary/90">Make yours</Link>
+          <Link to="/" className="inline-flex h-11 items-center rounded-md border border-line-strong px-5 text-base text-foreground hover:bg-surface-raised">Go home</Link>
+        </div>
+      </div>
     </div>
   );
 

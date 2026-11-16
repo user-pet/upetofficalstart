@@ -53,3 +53,24 @@ export function checkPublicAnalyticsBurst(request, at = Date.now()) {
 export function checkPublicProfileEventBurst(request, at = Date.now()) {
   return checkAnonymousBurst(request, 'publicProfileEvents', at);
 }
+
+export function checkInviteSignupBurst(request, at = Date.now()) {
+  return checkAnonymousBurst(request, 'inviteSignupBurst', at);
+}
+
+// Shared across Vercel instances: one small document per hashed email.
+export async function consumeInviteSignupQuota(email, at = Date.now()) {
+  const policy = RATE_LIMITS.inviteSignupPerEmail;
+  const id = createHash('sha256').update(String(email)).digest('hex').slice(0, 40);
+  const ref = database().collection('signupAttempts').doc(id);
+  await database().runTransaction(async (tx) => {
+    const snapshot = await tx.get(ref);
+    const data = snapshot.data() || {};
+    const start = Number(data.windowStart) || 0;
+    const current = at - start < policy.windowMs ? Number(data.count) || 0 : 0;
+    if (current >= policy.max) {
+      throw new RateLimitError(Math.max(1, Math.ceil((start + policy.windowMs - at) / 1000)), 'Too many attempts for this email. Try again in a few minutes.');
+    }
+    tx.set(ref, { windowStart: current ? start : at, count: current + 1 });
+  });
+}

@@ -2,7 +2,6 @@ import { createContext, createElement, useCallback, useContext, useEffect, useMe
 import {
   EmailAuthProvider,
   GoogleAuthProvider,
-  createUserWithEmailAndPassword,
   deleteUser as deleteFirebaseAuthUser,
   onAuthStateChanged,
   reauthenticateWithCredential,
@@ -609,27 +608,28 @@ export function StoreProvider({ children }) {
     }
   }, [loadAccount]);
 
+  // Invite-only sign-up: the server checks the invite before creating the
+  // account, then we sign straight in with the new password.
   const register = useCallback(async (email, password) => {
     if (!auth || !firebaseConfigured) {
       return { ok: false, error: 'Firebase is not configured.' };
     }
     try {
-      registeringRef.current = true;
-      await persistAuthLocally();
-      const credential = await createUserWithEmailAndPassword(auth, String(email).trim().toLowerCase(), password || '');
-      const access = await getSiteAccess(credential.user);
-      if (!access) {
-        await deleteFirebaseAuthUser(credential.user).catch(() => signOut(auth));
-        return { ok: false, error: 'There is no active invitation for this email. Ask a founder to grant member access first.' };
+      const response = await fetch('/api/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: String(email).trim().toLowerCase(), password: password || '' }),
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        const wait = Number(response.headers.get('Retry-After')) || 0;
+        return { ok: false, error: result.error || 'Your account could not be created.', retryAfter: wait };
       }
-      await signOut(auth);
-      return { ok: true };
-    } catch (error) {
-      if (registeringRef.current && auth?.currentUser) await signOut(auth).catch(() => {});
-      return { ok: false, error: friendlyAuthError(error) };
+    } catch {
+      return { ok: false, error: 'Check your connection and try again.' };
     }
-    finally { registeringRef.current = false; }
-  }, []);
+    return login(email, password);
+  }, [login]);
 
   const logout = useCallback(async () => {
     try {

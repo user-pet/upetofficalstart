@@ -16,10 +16,10 @@
   }
   /* min-h-0 lets the nav scroll instead of pushing the last items off-screen */
   .ws-rail-nav {
-    @apply scroll-thin min-h-0 flex-1 overflow-y-auto px-3 pb-4;
+    @apply min-h-0 flex-1 overflow-y-auto px-3 pb-4;
   }
   .ws-rail-group {
-    @apply label px-3 pb-2 pt-5;
+    @apply text-xs font-medium uppercase tracking-widest text-faint px-3 pb-2 pt-5;
   }
   .ws-rail-item {
     @apply flex h-10 items-center gap-3 rounded-md px-3 text-sm text-muted-foreground hover:bg-surface-raised hover:text-foreground;
@@ -97,7 +97,7 @@
     @apply border-t-0 pt-2;
   }
   .editor-sections .ws-section-number {
-    @apply label mb-3 block text-primary;
+    @apply text-xs font-medium uppercase tracking-widest text-faint mb-3 block text-primary;
   }
   .editor-sections .ws-section-number::before {
     content: counter(ws-section, decimal-leading-zero);
@@ -105,7 +105,7 @@
 
   /* ── Editor ──────────────────────────────────────────────── */
   .ws-tabs {
-    @apply scroll-thin flex gap-1 overflow-x-auto border-b border-line;
+    @apply flex gap-1 overflow-x-auto border-b border-line;
   }
   .ws-tabs button {
     @apply -mb-px flex h-11 shrink-0 items-center gap-2 whitespace-nowrap border-b-2 border-transparent px-3 text-sm text-muted-foreground hover:text-foreground;
@@ -155,7 +155,7 @@
     @apply grid size-10 place-items-center rounded-md border border-line text-muted-foreground;
   }
   .effects-category-tabs {
-    @apply scroll-thin mb-5 flex gap-2 overflow-x-auto pb-1;
+    @apply mb-5 flex gap-2 overflow-x-auto pb-1;
   }
   .effects-category-tabs button {
     @apply h-9 whitespace-nowrap rounded-md border border-line px-3 text-sm text-muted-foreground hover:border-line-strong hover:text-foreground;

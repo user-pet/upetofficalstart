@@ -104,7 +104,7 @@ export default function EntryGate({
               setPassword(event.target.value);
               setError("");
             }}
-            className="rounded-[0.75rem] border border-white/25 bg-black/50 px-4 py-3 text-center text-white outline-none focus:border-white"
+            className="rounded-[0.75rem] border border-white/25 bg-black/50 px-4 py-3 text-center text-white outline-hidden focus:border-white"
           />
           <button
             data-testid="profile-enter"

@@ -1199,7 +1199,7 @@ const Body = ({ p }) => {
               }}
             />
           )}
-          <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent" />
+          <div className="absolute inset-0 bg-linear-to-t/srgb from-black/50 to-transparent" />
           <div className="absolute bottom-4 left-5 text-[9px] uppercase tracking-[.3em] text-white/50">
             A world of my own
           </div>
@@ -1277,7 +1277,7 @@ const Body = ({ p }) => {
           {p.media.banner.src ? (
             <MediaLayer media={p.media.banner} className="h-full w-full" />
           ) : (
-            <div className="h-full w-full bg-gradient-to-br from-sky-400/60 to-indigo-500/40" />
+            <div className="h-full w-full bg-linear-to-br/srgb from-sky-400/60 to-indigo-500/40" />
           )}
         </div>
       )}

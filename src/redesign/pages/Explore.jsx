@@ -56,7 +56,7 @@ export default function Explore() {
       <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="panel flex w-full max-w-md items-center gap-2 rounded-full px-4 py-2.5">
           <Search className="h-4 w-4 shrink-0 text-muted-foreground" />
-          <input data-testid="explore-search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by username, name, or bio…" className="flex-1 bg-transparent text-sm outline-none" />
+          <input data-testid="explore-search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by username, name, or bio…" className="flex-1 bg-transparent text-sm outline-hidden" />
           {q && (
             <button type="button" aria-label="Clear search" onClick={() => setQ("")} className="grid h-5 w-5 place-items-center rounded-full bg-surface-raised text-muted-foreground hover:text-foreground">
               <X className="h-3 w-3" />

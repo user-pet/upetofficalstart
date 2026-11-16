@@ -133,7 +133,7 @@ const DecorationPicker = ({ open, onOpenChange }) => {
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
                 placeholder={`Search ${items.length} decorations`}
-                className="flex-1 bg-transparent text-sm outline-none"
+                className="flex-1 bg-transparent text-sm outline-hidden"
               />
             </div>
             <div className="scroll-thin mt-3 flex shrink-0 gap-1.5 overflow-x-auto pb-1">
@@ -498,7 +498,7 @@ export default function EffectsTab() {
             placeholder={`Find your ${category === "card" ? "surface" : category}…`}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            className="min-w-0 flex-1 border-0 bg-transparent text-xs outline-none"
+            className="min-w-0 flex-1 border-0 bg-transparent text-xs outline-hidden"
           />
           <span className="text-xs tabular-nums text-faint">
             {lists[category].length}

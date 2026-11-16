@@ -123,8 +123,8 @@ export default function LinksTab() {
               className={`grid gap-3 rounded-lg border bg-background p-3 transition-opacity md:grid-cols-[44px_minmax(120px,.45fr)_minmax(180px,1fr)_130px_auto] md:items-center ${dragIndex === i ? "opacity-50 ring-2 ring-line" : ""}`}
             >
               <span className="grid h-11 w-11 place-items-center rounded-lg" style={{ color: `#${BRAND[l.platform]?.[0] || BRAND.website[0]}`, background: `#${BRAND[l.platform]?.[0] || BRAND.website[0]}16` }}><PlatformIcon platform={l.platform} color="currentColor" size={20} /></span>
-              <Field label="Button text"><input className="w-full bg-transparent text-sm font-semibold outline-none" value={l.label} onChange={(e) => edit(i, "label", e.target.value)} /></Field>
-              <Field label="Destination"><input className="w-full min-w-0 bg-transparent text-xs text-muted-foreground outline-none" value={l.url} onChange={(e) => { edit(i, "url", e.target.value); edit(i, "platform", detectPlatform(e.target.value)); }} /></Field>
+              <Field label="Button text"><input className="w-full bg-transparent text-sm font-semibold outline-hidden" value={l.label} onChange={(e) => edit(i, "label", e.target.value)} /></Field>
+              <Field label="Destination"><input className="w-full min-w-0 bg-transparent text-xs text-muted-foreground outline-hidden" value={l.url} onChange={(e) => { edit(i, "url", e.target.value); edit(i, "platform", detectPlatform(e.target.value)); }} /></Field>
               <select aria-label="Platform icon" data-testid={`link-platform-${i}`} value={l.platform} onChange={(e) => edit(i, "platform", e.target.value)} className="h-10 min-w-0 rounded-lg border bg-background px-3 text-xs">
                 {PLATFORMS.map((pl) => <option key={pl} value={pl}>{platformLabel(pl)}</option>)}
               </select>

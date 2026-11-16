@@ -59,13 +59,13 @@ export default function Login() {
         <h2 className="font-display text-3xl">{creating ? 'Create your account' : 'Log in'}</h2>
         <p className="mt-2 text-sm text-muted-foreground">{creating ? 'Use the email address your invite was sent to, then choose a password (8 characters or more).' : 'Use the email and password for your user.pet account.'}</p>
         <form onSubmit={submit} className="mt-6 space-y-3">
-          <label className="block space-y-2"><span className="text-sm font-medium">Email</span>
+          <label className="block [&>input]:mt-2"><span className="text-sm font-medium">Email</span>
             <input data-testid="login-email-input" type="email" className={inputCls} value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="email" required />
           </label>
-          <label className="block space-y-2"><span className="text-sm font-medium">{creating ? 'Choose a password' : 'Password'}</span>
+          <label className="block [&>input]:mt-2"><span className="text-sm font-medium">{creating ? 'Choose a password' : 'Password'}</span>
             <input data-testid="login-password-input" type="password" minLength={creating ? 8 : undefined} className={inputCls} value={password} onChange={(event) => setPassword(event.target.value)} autoComplete={creating ? 'new-password' : 'current-password'} required />
           </label>
-          <button data-testid="login-submit-button" disabled={busy} className={`${btnCls} !mt-5 w-full`}>
+          <button data-testid="login-submit-button" disabled={busy} className={`${btnCls} !mt-2 w-full`}>
             {busy && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}{creating ? 'Create account' : 'Log in'}
           </button>
         </form>

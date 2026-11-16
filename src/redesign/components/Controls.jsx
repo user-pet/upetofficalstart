@@ -153,11 +153,11 @@ export const Field = ({ label, children, hint }) => (
 );
 
 export const inputCls =
-  "w-full rounded-md border border-line bg-surface-raised px-3 py-2.5 text-sm text-foreground outline-none hover:border-line-strong focus:border-primary focus:ring-2 focus:ring-primary/20";
+  "w-full rounded-md border border-line bg-surface-raised px-3 py-2.5 text-sm text-foreground outline-hidden hover:border-line-strong focus:border-primary focus:ring-2 focus:ring-primary/20";
 export const btnCls =
-  "inline-flex h-10 items-center justify-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-50";
+  "inline-flex h-10 items-center justify-center gap-2 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-50";
 export const ghostCls =
-  "inline-flex h-10 items-center justify-center gap-2 rounded-md border border-line-strong bg-transparent px-4 text-sm font-medium text-foreground hover:border-foreground/40 hover:bg-surface-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50";
+  "inline-flex h-10 items-center justify-center gap-2 rounded-md border border-line-strong bg-transparent px-4 text-sm font-medium text-foreground hover:border-foreground/40 hover:bg-surface-raised focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50";
 export const dangerCls =
   "inline-flex h-10 items-center justify-center gap-2 rounded-md border border-danger/40 bg-transparent px-4 text-sm font-medium text-danger hover:bg-danger/10 disabled:opacity-50";
 

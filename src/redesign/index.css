@@ -1,13 +1,115 @@
+/*
+ * Tailwind CSS v4. Every colour, size and radius below points at a token in
+ * styles/tokens.css, so the chrome is re-skinned by changing tokens only.
+ * Our own CSS files load into the components layer so utilities still win.
+ */
+@import "tailwindcss" source(none);
 @import "./styles/tokens.css";
-@import "./styles/profile-legacy.css";
-@import "./pages/dashboard/workspace.css";
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "./styles/profile-legacy.css" layer(components);
+@import "./pages/dashboard/workspace.css" layer(components);
+
+@source "../../index.html";
+@source "../redesign";
+@source "../help";
+@source "../preview";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme inline {
+  --font-sans: var(--upet-font-sans);
+  --font-display: var(--upet-font-display);
+  --font-figure: var(--upet-font-figure);
+
+  --text-xs: var(--upet-text-xs);
+  --text-xs--line-height: 1rem;
+  --text-xs--letter-spacing: 0.01em;
+  --text-sm: var(--upet-text-sm);
+  --text-sm--line-height: 1.25rem;
+  --text-base: var(--upet-text-base);
+  --text-base--line-height: 1.5rem;
+  --text-lg: var(--upet-text-lg);
+  --text-lg--line-height: 1.75rem;
+  --text-xl: var(--upet-text-xl);
+  --text-xl--line-height: 1.875rem;
+  --text-2xl: var(--upet-text-2xl);
+  --text-2xl--line-height: 2.125rem;
+  --text-2xl--letter-spacing: -0.01em;
+  --text-3xl: var(--upet-text-3xl);
+  --text-3xl--line-height: 2.625rem;
+  --text-3xl--letter-spacing: -0.015em;
+  --text-4xl: var(--upet-text-4xl);
+  --text-4xl--line-height: 3.25rem;
+  --text-4xl--letter-spacing: -0.02em;
+  --text-5xl: var(--upet-text-5xl);
+  --text-5xl--line-height: 4.125rem;
+  --text-5xl--letter-spacing: -0.025em;
+  --text-6xl: var(--upet-text-6xl);
+  --text-6xl--line-height: 5.25rem;
+  --text-6xl--letter-spacing: -0.03em;
+
+  --radius-sm: var(--upet-radius-sm);
+  --radius-md: var(--upet-radius-md);
+  --radius-lg: var(--upet-radius-lg);
+  --radius-xl: var(--upet-radius-xl);
+
+  --container-page: var(--upet-page-max);
+  --spacing-header: var(--upet-header-h);
+  --spacing-rail: var(--upet-rail-w);
+  --spacing-gutter: var(--upet-gutter);
+
+  --color-background: var(--upet-bg);
+  --color-foreground: var(--upet-text);
+  --color-surface: var(--upet-surface);
+  --color-surface-raised: var(--upet-surface-raised);
+  --color-surface-sunken: var(--upet-surface-sunken);
+  --color-line: var(--upet-line);
+  --color-line-strong: var(--upet-line-strong);
+  --color-faint: var(--upet-text-faint);
+  --color-success: var(--upet-success);
+  --color-warning: var(--upet-warning);
+  --color-danger: var(--upet-danger);
+  /* shadcn-compatible names used by the Radix primitives */
+  --color-card: var(--upet-surface);
+  --color-card-foreground: var(--upet-text);
+  --color-popover: var(--upet-surface-raised);
+  --color-popover-foreground: var(--upet-text);
+  --color-primary: var(--upet-accent);
+  --color-primary-foreground: var(--upet-accent-ink);
+  --color-secondary: var(--upet-surface-raised);
+  --color-secondary-foreground: var(--upet-text);
+  --color-muted: var(--upet-surface-raised);
+  --color-muted-foreground: var(--upet-text-muted);
+  --color-accent: var(--upet-surface-raised);
+  --color-accent-foreground: var(--upet-text);
+  --color-destructive: var(--upet-danger);
+  --color-destructive-foreground: var(--upet-accent-ink);
+  --color-border: var(--upet-line);
+  --color-input: var(--upet-line-strong);
+  --color-ring: var(--upet-accent);
+}
+
+/*
+ * Values frozen at what the previous Tailwind version produced, so public
+ * profiles render exactly as before.
+ */
+@theme {
+  --color-indigo-500: #6366f1;
+  --color-red-300: #fca5a5;
+  --color-sky-300: #7dd3fc;
+  --color-sky-400: #38bdf8;
+  --color-sky-600: #0284c7;
+  --color-violet-400: #a78bfa;
+  --default-ring-width: 3px;
+  --default-ring-color: rgb(59 130 246 / 0.5);
+}
 
 @layer base {
   * {
     @apply border-line;
+  }
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
   }
   html {
     background: var(--upet-bg);
@@ -59,15 +161,24 @@
   .page {
     @apply mx-auto w-full max-w-page px-gutter;
   }
-  .scroll-thin {
+  .scroll-thin,
+  .ws-rail-nav,
+  .ws-tabs,
+  .effects-category-tabs {
     scrollbar-width: thin;
     scrollbar-color: var(--upet-line-strong) transparent;
   }
-  .scroll-thin::-webkit-scrollbar {
+  .scroll-thin::-webkit-scrollbar,
+  .ws-rail-nav::-webkit-scrollbar,
+  .ws-tabs::-webkit-scrollbar,
+  .effects-category-tabs::-webkit-scrollbar {
     width: 6px;
     height: 6px;
   }
-  .scroll-thin::-webkit-scrollbar-thumb {
+  .scroll-thin::-webkit-scrollbar-thumb,
+  .ws-rail-nav::-webkit-scrollbar-thumb,
+  .ws-tabs::-webkit-scrollbar-thumb,
+  .effects-category-tabs::-webkit-scrollbar-thumb {
     background: var(--upet-line-strong);
     border-radius: 99px;
   }

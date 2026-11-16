@@ -90,7 +90,7 @@ function WorkspaceSearch({ open, setOpen, items }) {
               if (e.key === "Enter" && results[0]) choose(results[0]);
             }}
             placeholder="Find a setting: background, music, links…"
-            className="h-14 min-w-0 flex-1 bg-transparent text-base text-foreground outline-none"
+            className="h-14 min-w-0 flex-1 bg-transparent text-base text-foreground outline-hidden"
           />
         </div>
         <div className="scroll-thin max-h-[60vh] overflow-auto p-2">

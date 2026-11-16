@@ -94,7 +94,7 @@ function Hero({ draft, user }) {
           <label className="block">
             <span className="label">Your name</span>
             <input value={draft.name} onChange={(e) => draft.setName(e.target.value.slice(0, 24))} maxLength={24} data-testid="hero-name"
-              className="mt-2 h-11 w-full rounded-md border border-line bg-surface-raised px-3 text-base text-foreground outline-none hover:border-line-strong focus:border-primary" />
+              className="mt-2 h-11 w-full rounded-md border border-line bg-surface-raised px-3 text-base text-foreground outline-hidden hover:border-line-strong focus:border-primary" />
           </label>
           <div>
             <p className="label">Colour</p>

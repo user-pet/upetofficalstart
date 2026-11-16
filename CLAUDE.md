@@ -19,11 +19,11 @@ Shops (selling from a profile) and donations are **not live and must not be buil
 - `index.html` still has the "Under Construction" title and meta description. Fix it.
 
 ## Stack
-React 19, Vite 7, Tailwind 3, Radix UI, Firebase (auth, Firestore, storage), Vercel serverless in `api/`, Discord bot in `discord-bot/`.
+React 19, Vite 7, Tailwind CSS 4 (`@tailwindcss/vite`, config in `src/redesign/index.css`), Radix UI, Firebase (auth, Firestore, storage), Vercel serverless in `api/`, Discord bot in `discord-bot/`.
 Copy `.env.example` to `.env.local` and fill in the Firebase values. Run with `npm install` then `npm run dev`.
 
 ## Design system (current)
-- Tokens live in `src/redesign/styles/tokens.css`; Tailwind maps every colour, size and radius to them (`tailwind.config.cjs`). Do not hard-code colours or pixel sizes in the chrome.
+- Tokens live in `src/redesign/styles/tokens.css`; Tailwind maps every colour, size and radius to them in the `@theme` block of `src/redesign/index.css`. Do not hard-code colours or pixel sizes in the chrome.
 - Palette: plum-tinted off-black (`--upet-bg #110f10`), bone-white text, ONE hot accent `--upet-accent #FF3D8B`. Change that one value to re-skin the site.
 - Fonts (self-hosted in `public/fonts/brand`, Fontshare licence): **Alpino** headlines (`font-display`), **Satoshi** UI (`font-sans`), **Cabinet Grotesk** for big numbers/stats only (`font-figure`).
 - Type scale 11/13/15/18/22/28/36/48/64/88px (`text-xs` … `text-6xl`); 11px minimum. Radii `rounded-sm/md/lg/xl` only.

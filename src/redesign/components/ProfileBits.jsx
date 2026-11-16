@@ -92,7 +92,7 @@ export const Avatar = ({
       }}
     >
       <div
-        className="h-full w-full overflow-hidden bg-gradient-to-br from-sky-300 to-sky-600"
+        className="h-full w-full overflow-hidden bg-linear-to-br/srgb from-sky-300 to-sky-600"
         style={{ borderRadius: radius }}
       >
         {media?.src ? (

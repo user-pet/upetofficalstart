@@ -58,6 +58,10 @@ export function checkInviteSignupBurst(request, at = Date.now()) {
   return checkAnonymousBurst(request, 'inviteSignupBurst', at);
 }
 
+export function checkResetLinkBurst(request, at = Date.now()) {
+  return checkAnonymousBurst(request, 'resetLinkBurst', at);
+}
+
 export function checkLinkImportBurst(request, at = Date.now()) {
   return checkAnonymousBurst(request, 'linkImportBurst', at);
 }

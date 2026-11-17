@@ -85,3 +85,12 @@ test('defaults include the new fields', () => {
   assert.deepEqual(profile.tiles, []);
   assert.equal(profile.card.board, 'wall');
 });
+
+import { readFileSync } from 'node:fs';
+test('manual reset links are founder-only, rate limited and audited', () => {
+  const source = readFileSync(new URL('../api/reset-link.js', import.meta.url), 'utf8');
+  assert.match(source, /isFounderIdentity\(actor\)/);
+  assert.match(source, /checkResetLinkBurst/);
+  assert.match(source, /moderationAudit/);
+  assert.doesNotMatch(source, /updateUser\(/, 'never sets a password directly');
+});

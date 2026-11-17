@@ -16,4 +16,6 @@ export const RATE_LIMITS = Object.freeze({
   accountLookupBurst: { max: 30, windowMs: 5 * 60 * 1000 },
   // Linktree import: per IP per server instance.
   linkImportBurst: { max: 6, windowMs: 10 * 60 * 1000 },
+  // Founder-made password reset links: per IP per server instance.
+  resetLinkBurst: { max: 10, windowMs: 10 * 60 * 1000 },
 });

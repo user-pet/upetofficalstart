@@ -51,3 +51,9 @@ test('founder identity honors trusted claims without a mailbox-verification gate
   assert.equal(isFounderIdentity({ uid: 'ordinary', role: 'founder', claims: {} }), false);
   assert.equal(isFounderIdentity({ claims: { founder: true } }), false);
 });
+
+test('the donations preview is for staff only', async () => {
+  const { may: canDo, STAFF_ROLES: roles } = await import('../server/modviewPolicy.js');
+  for (const role of roles) assert.equal(canDo(role, 'donations'), true, role);
+  for (const role of ['', 'member', 'founder', undefined]) assert.equal(canDo(role, 'donations'), false, String(role));
+});

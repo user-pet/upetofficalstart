@@ -1,9 +1,10 @@
 import { Link } from "react-router-dom";
 import { Logo } from "./Logo";
+import { DISCORD_URL } from "../../shared/links.js";
 
 const COLUMNS = [
   ["Product", [["Explore pages", "/explore"], ["How it works", "/#walkthrough"], ["Pricing", "/#pricing"], ["Changelog", "/changelog"]]],
-  ["Help", [["FAQ", "/#faq"], ["Support", "/support"], ["Status", "/status"], ["Discord", "https://discord.gg/upet"]]],
+  ["Help", [["FAQ", "/#faq"], ["Support", "/support"], ["Discord", DISCORD_URL]]],
   ["Legal", [["Privacy", "/privacy"], ["Terms", "/terms"], ["Legal", "/legal"]]],
 ];
 

@@ -4,6 +4,7 @@ import { Loader2, MailCheck, ArrowLeft } from 'lucide-react';
 import { toast } from 'sonner';
 import { useStore } from '../lib/store';
 import { inputCls, btnCls, ghostCls } from '../components/Controls';
+import { DISCORD_URL } from "../../shared/links.js";
 
 export default function Login() {
   const { login, loginWithGoogle, register, resetPassword } = useStore();
@@ -126,7 +127,7 @@ export default function Login() {
           {creating ? 'Already have an account? ' : 'Have an invite? '}
           <button type="button" onClick={() => setCreating(!creating)} className="text-foreground underline underline-offset-4 hover:text-primary">{creating ? 'Log in' : 'Create your account'}</button>
         </p>
-        {creating && <p className="mt-3 text-center text-xs text-faint">No invite yet? <a href="https://discord.gg/upet" target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-foreground">Join the Discord</a> to ask for one.</p>}
+        {creating && <p className="mt-3 text-center text-xs text-faint">No invite yet? <a href={DISCORD_URL} target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-foreground">Join the Discord</a> to ask for one.</p>}
         <p className="mt-4 text-center text-xs text-faint"><Link to="/privacy" className="hover:text-foreground">Privacy</Link></p>
       </div>
       )}

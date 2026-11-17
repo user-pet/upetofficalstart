@@ -23,6 +23,17 @@ function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
+// Radix focuses a tab from its own mousedown handler (a Safari fix). Chrome
+// treats that script focus as keyboard focus and draws the ring after every
+// click. Remember whether the person is using a pointer or the keyboard, so
+// index.css can hide the ring for clicks and keep it for keyboard users.
+if (typeof document !== "undefined" && !document.documentElement.dataset.inputWatch) {
+  const root = document.documentElement;
+  root.dataset.inputWatch = "on";
+  document.addEventListener("pointerdown", () => { root.dataset.input = "pointer"; }, true);
+  document.addEventListener("keydown", (event) => { if (!event.metaKey && !event.ctrlKey && !event.altKey) root.dataset.input = "keyboard"; }, true);
+}
+
 type Look = "segmented" | "underline";
 const LookContext = React.createContext<Look>("segmented");
 

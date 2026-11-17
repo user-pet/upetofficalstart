@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
-import { AlertTriangle, ArrowUpRight, Ban, Check, ClipboardList, Copy, History, Inbox, KeyRound, Loader2, RefreshCw, Search, ShieldCheck, Ticket, UserCog, Users } from "lucide-react";
+import { AlertTriangle, ArrowUpRight, Ban, Check, ClipboardList, Copy, HandCoins, History, Inbox, KeyRound, Loader2, RefreshCw, Search, ShieldCheck, Ticket, UserCog, Users } from "lucide-react";
 import { auth } from "../../../../shared/firebase";
 import { useStore } from "../../../lib/store";
 import { Avatar, BadgeIcon } from "../../../components/ProfileBits";
@@ -18,7 +18,10 @@ const SECTIONS = [
   ["access", "Access", KeyRound],
   ["team", "Team", UserCog],
   ["audit", "Activity", History],
+  ["donations", "Donations", HandCoins],
 ];
+// Staff-only preview of donations. Not live; loads only when opened.
+const DonationsPreview = lazy(() => import("./Donations"));
 const ROLE_NAMES = { owner: "Owner", support_admin: "Support admin", moderator: "Moderator", support_agent: "Support agent" };
 const words = (value) => String(value || "").replaceAll("_", " ");
 const when = (value) => {
@@ -390,6 +393,7 @@ export default function ModviewApp() {
       {section === "access" && <AccessSection call={call} />}
       {section === "team" && <TeamSection call={call} />}
       {section === "audit" && <ActivitySection call={call} />}
+      {section === "donations" && <Suspense fallback={<Loading />}><DonationsPreview role={role} /></Suspense>}
     </div>
   );
 }

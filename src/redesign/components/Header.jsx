@@ -1,5 +1,5 @@
 import { Link, NavLink, useNavigate } from "react-router-dom";
-import { LayoutGrid, ArrowUpRight, LogOut } from "lucide-react";
+import { LayoutGrid, ArrowUpRight, LogOut, Menu } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "./ui/dropdown-menu";
 import { useStore } from "../lib/store";
 import { Logo } from "./Logo";
@@ -39,11 +39,35 @@ const AccountMenu = () => {
   );
 };
 
+// On phones the section links live in a menu; Log in stays visible beside it.
+const MobileMenu = ({ user }) => (
+  <DropdownMenu>
+    <DropdownMenuTrigger asChild>
+      <button type="button" aria-label="Menu" data-testid="header-menu" className="grid size-9 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-surface-raised hover:text-foreground md:hidden">
+        <Menu className="size-5" aria-hidden="true" />
+      </button>
+    </DropdownMenuTrigger>
+    <DropdownMenuContent align="end" className="w-52">
+      {LINKS.map(([label, to]) => (
+        <DropdownMenuItem key={to} asChild>
+          {to.startsWith("/#") ? <a href={to}>{label}</a> : <Link to={to}>{label}</Link>}
+        </DropdownMenuItem>
+      ))}
+      {!user && (
+        <>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem asChild><Link to="/login" data-testid="menu-login">Log in</Link></DropdownMenuItem>
+        </>
+      )}
+    </DropdownMenuContent>
+  </DropdownMenu>
+);
+
 export const Header = () => {
   const { user } = useStore();
   return (
     <header className="glass-bar sticky top-0 z-40 border-b border-line" data-testid="site-header">
-      <div className="page flex h-header items-center gap-6">
+      <div className="page flex h-header items-center gap-3 sm:gap-6">
         <Link to="/" data-testid="header-logo" aria-label="user.pet home"><Logo mark /></Link>
         <nav className="hidden flex-1 items-center gap-1 md:flex" aria-label="Main">
           {LINKS.map(([label, to]) =>
@@ -54,8 +78,7 @@ export const Header = () => {
             ),
           )}
         </nav>
-        <div className="ml-auto flex items-center gap-2 md:ml-0">
-          <NavLink to="/explore" className="rounded-md px-3 py-2 text-sm text-muted-foreground hover:text-foreground md:hidden">Explore</NavLink>
+        <div className="ml-auto flex items-center gap-1.5 sm:gap-2 md:ml-0">
           {user ? (
             <>
               <Link to="/dashboard" className="hidden h-9 items-center rounded-md border border-line-strong px-3 text-sm text-foreground hover:bg-surface-raised sm:inline-flex">Dashboard</Link>
@@ -63,10 +86,11 @@ export const Header = () => {
             </>
           ) : (
             <>
-              <Link to="/login" data-testid="header-login-button" className="hidden h-9 items-center rounded-md px-3 text-sm text-muted-foreground hover:text-foreground sm:inline-flex">Log in</Link>
-              <Link to="/login?mode=signup" className="inline-flex h-9 items-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90">Make yours</Link>
+              <Link to="/login" data-testid="header-login-button" className="hidden h-9 items-center whitespace-nowrap rounded-md px-2.5 text-sm text-muted-foreground hover:text-foreground min-[360px]:inline-flex sm:px-3">Log in</Link>
+              <Link to="/login?mode=signup" className="inline-flex h-9 shrink-0 items-center whitespace-nowrap rounded-md bg-primary px-3.5 text-sm font-medium text-primary-foreground hover:bg-primary/90 sm:px-4">Make yours</Link>
             </>
           )}
+          <MobileMenu user={user} />
         </div>
       </div>
     </header>

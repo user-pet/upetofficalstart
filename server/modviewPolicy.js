@@ -19,6 +19,7 @@ export const may = (role, action) => role === 'owner' || ({
   badges: ['support_admin'],
   team: [],
   audit: ['support_admin'],
+  donations: STAFF_ROLES, // staff-only preview; not live
   businessDecision: ['support_admin'],
   staffDecision: [],
   staffSave: [],

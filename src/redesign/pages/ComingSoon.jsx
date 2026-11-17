@@ -1,7 +1,22 @@
 import { Link } from "react-router-dom";
 import { ArrowLeft, ArrowUpRight } from "lucide-react";
+import { DISCORD_URL } from "../../shared/links.js";
 
 const RELEASES = [
+  {
+    version: "v0.2.0",
+    date: "November 2026",
+    title: "A new user.pet: fonts, the Wall, pages and a calmer dashboard",
+    items: [
+      "A new look for the site and dashboard, with a live preview beside everything you change, undo and redo, and six ready-made looks to start from.",
+      "36 profile fonts with pairings, your own font file, and control over the weight, spacing and case of your name.",
+      "The Wall layout: tiles for links, music, clocks, notes, countdowns and pictures, plus extra pages at user.pet/yourname/page.",
+      "Card frames, new ways for your page to arrive, pointer shapes and a soft link style.",
+      "Pin or schedule links, see link clicks, share with a QR code, and get a proper preview when your link is posted.",
+      "Find synced lyrics with one search, import your links from Linktree, and use yourname.user.pet as well.",
+      "Report a page from its share bar, and a clearer way to reset your password.",
+    ],
+  },
   {
     version: "v0.1.02",
     date: "2026",
@@ -39,7 +54,7 @@ export default function ComingSoon({ name = "Page" }) {
         <div className="panel mt-8 p-6">
           <p className="text-lg text-foreground">There's no live status page yet.</p>
           <p className="mt-2 text-base text-muted-foreground">If your page or the dashboard isn't working, tell us in Discord and we'll look straight away.</p>
-          <a href="https://discord.gg/upet" target="_blank" rel="noreferrer" className={`${action} mt-5 bg-primary font-medium text-primary-foreground hover:bg-primary/90`}>Report a problem on Discord <ArrowUpRight className="size-4" aria-hidden="true" /></a>
+          <a href={DISCORD_URL} target="_blank" rel="noreferrer" className={`${action} mt-5 bg-primary font-medium text-primary-foreground hover:bg-primary/90`}>Report a problem on Discord <ArrowUpRight className="size-4" aria-hidden="true" /></a>
         </div>
       )}
 

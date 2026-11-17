@@ -303,3 +303,8 @@
 @media (prefers-reduced-motion: reduce) {
   .waking-face * { animation-duration: 1ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; }
 }
+
+/* Tabs focused by a click (see ui/tabs.tsx) don't show the keyboard focus ring. */
+:root[data-input="pointer"] [role="tab"]:focus-visible {
+  box-shadow: none;
+}

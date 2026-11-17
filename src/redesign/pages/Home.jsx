@@ -126,6 +126,8 @@ function LogoIntro({ onStart, dustRef }) {
   const geo = useRef({ dx: 0, dy: 0, scale: 1 });
   const started = useRef(false);
   const [box, setBox] = useState(null);
+  // The travelling logo waits for the brand font, so it never jumps when it loads.
+  const [fontsReady, setFontsReady] = useState(() => typeof document === "undefined" || document.fonts?.status === "loaded");
 
   // Where the header logo sits, and how big the intro logo should be.
   useLayoutEffect(() => {
@@ -146,9 +148,17 @@ function LogoIntro({ onStart, dustRef }) {
       setBox({ left: t.left, top: t.top, width: t.width, height: t.height, scale });
     };
     measure();
-    document.fonts?.ready.then(measure).catch(() => {});
+    document.fonts?.ready.then(() => { measure(); setFontsReady(true); }).catch(() => setFontsReady(true));
+    // Phones change the visible height as the address bar hides and shows.
+    const viewport = window.visualViewport;
     window.addEventListener("resize", measure);
-    return () => window.removeEventListener("resize", measure);
+    window.addEventListener("orientationchange", measure);
+    viewport?.addEventListener("resize", measure);
+    return () => {
+      window.removeEventListener("resize", measure);
+      window.removeEventListener("orientationchange", measure);
+      viewport?.removeEventListener("resize", measure);
+    };
   }, []);
 
   // Follow the scroll, at most once a frame.
@@ -183,7 +193,7 @@ function LogoIntro({ onStart, dustRef }) {
       cancelAnimationFrame(frame);
       root.removeAttribute("data-home-intro");
     };
-  }, [box, reduce, onStart, dustRef]);
+  }, [box, fontsReady, reduce, onStart, dustRef]);
 
   return (
     <section ref={introRef} className="relative flex h-[calc(100svh-var(--upet-header-h))] min-h-[26rem] flex-col items-center justify-center" aria-label="user.pet" data-testid="home-intro">
@@ -201,7 +211,7 @@ function LogoIntro({ onStart, dustRef }) {
         Scroll
         <ChevronDown className="size-4" />
       </p>
-      {!reduce && box && createPortal(
+      {!reduce && box && fontsReady && createPortal(
         <div ref={logoRef} aria-hidden="true" className="pointer-events-none fixed z-[45] flex items-center" style={{ left: box.left, top: box.top, width: box.width, height: box.height, transformOrigin: "50% 50%" }} data-testid="intro-logo">
           <Logo mark />
         </div>,

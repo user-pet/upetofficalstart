@@ -921,6 +921,9 @@ const LetterGlitch = ({
     return () => {
       alive = false;
       cancelAnimationFrame(raf);
+      // Hand the WebGL context back: phones allow only a few, and switching
+      // backgrounds otherwise leaks one each time until others start failing.
+      gl?.getExtension('WEBGL_lose_context')?.loseContext();
       wakeRef.current = null;
       canvas.removeEventListener('webglcontextlost', onContextLost);
       canvas.removeEventListener('webglcontextrestored', onContextRestored);

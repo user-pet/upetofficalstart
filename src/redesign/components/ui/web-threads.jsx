@@ -4,7 +4,7 @@
 // supplied. Used as the home page background (owner's request, 2026-11-17).
 // It pauses off screen and in hidden tabs, and stops weaving for reduced motion.
 
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import './web-threads.css';
 
 const ROOT = 'web-threads-container';
@@ -338,6 +338,8 @@ export default function WebThreads({
   style
 }) {
   const containerRef = useRef(null);
+  // Bumped when the browser drops the WebGL context, to build it again.
+  const [generation, setGeneration] = useState(0);
   const colorKey = colors.join('|');
   const palette = useMemo(
     () =>
@@ -403,6 +405,14 @@ export default function WebThreads({
       canvas.remove();
       return undefined;
     }
+    let lost = false;
+    const onLost = (event) => {
+      event.preventDefault();
+      lost = true;
+    };
+    const onRestored = () => setGeneration((n) => n + 1);
+    canvas.addEventListener('webglcontextlost', onLost);
+    canvas.addEventListener('webglcontextrestored', onRestored);
 
     const vertex = compile(gl, gl.VERTEX_SHADER, VERTEX);
     const fragment = compile(gl, gl.FRAGMENT_SHADER, FRAGMENT);
@@ -591,7 +601,7 @@ export default function WebThreads({
 
     const tick = now => {
       state.raf = requestAnimationFrame(tick);
-      if (!state.visible || document.hidden) {
+      if (!state.visible || document.hidden || lost) {
         state.last = now;
         return;
       }
@@ -680,13 +690,17 @@ export default function WebThreads({
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerdown', onDown);
       document.documentElement.removeEventListener('pointerleave', onLeave);
-      gl.deleteProgram(program);
-      gl.deleteBuffer(buffer);
-      gl.deleteVertexArray(vao);
-      gl.getExtension('WEBGL_lose_context')?.loseContext();
+      canvas.removeEventListener('webglcontextlost', onLost);
+      canvas.removeEventListener('webglcontextrestored', onRestored);
+      if (!lost) {
+        gl.deleteProgram(program);
+        gl.deleteBuffer(buffer);
+        gl.deleteVertexArray(vao);
+        gl.getExtension('WEBGL_lose_context')?.loseContext();
+      }
       canvas.remove();
     };
-  }, []);
+  }, [generation]);
 
   return <div ref={containerRef} className={[ROOT, className].filter(Boolean).join(' ')} style={style} />;
 }

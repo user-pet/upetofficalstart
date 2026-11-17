@@ -571,6 +571,9 @@ const Galaxy = ({
 
     return () => {
       cancelAnimationFrame(raf);
+      // Hand the WebGL context back: phones allow only a few, and switching
+      // backgrounds otherwise leaks one each time until others start failing.
+      gl?.getExtension('WEBGL_lose_context')?.loseContext();
       canvas.removeEventListener("webglcontextlost", onLost);
       canvas.removeEventListener("webglcontextrestored", onRestored);
       wakeRef.current = null;

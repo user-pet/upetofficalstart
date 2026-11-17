@@ -88,7 +88,8 @@ const MarqueeRow = () => (
   </div>
 );
 
-const pill = "inline-flex h-9 items-center rounded-full border border-line bg-surface px-4 text-sm text-muted-foreground hover:border-line-strong hover:text-foreground";
+// Fingertip-sized on phones (44px), smaller on larger screens.
+const pill = "inline-flex h-11 sm:h-9 justify-center items-center rounded-full border border-line bg-surface px-4 text-sm text-muted-foreground hover:border-line-strong hover:text-foreground";
 
 function FooterLink({ to, label }: { to: string; label: string }) {
   const testid = `footer-link-${label.toLowerCase().replace(/\s+/g, "-")}`;
@@ -153,7 +154,7 @@ export function CinematicFooter() {
         onFocusCapture={reveal}
         className="fixed inset-x-0 bottom-0 flex h-[100svh] w-full flex-col justify-between overflow-hidden text-foreground [@media(max-height:620px)]:static [@media(max-height:620px)]:h-auto"
       >
-        <div ref={giantTextRef} aria-hidden="true" className="footer-giant pointer-events-none absolute -bottom-[3vh] left-1/2 -translate-x-1/2 select-none whitespace-nowrap font-display">
+        <div ref={giantTextRef} aria-hidden="true" className="footer-giant pointer-events-none absolute -bottom-[3vh] hidden sm:block left-1/2 -translate-x-1/2 select-none whitespace-nowrap font-display">
           user.pet
         </div>
 
@@ -177,7 +178,7 @@ export function CinematicFooter() {
                 See real pages
               </MagneticButton>
             </div>
-            <nav aria-label="Footer" className="flex max-w-xl flex-wrap justify-center gap-2">
+            <nav aria-label="Footer" className="grid w-full max-w-sm grid-cols-3 gap-2.5 sm:flex sm:max-w-xl sm:flex-wrap sm:justify-center sm:gap-2">
               {LINKS.map(([label, to]) => <FooterLink key={label} to={to} label={label} />)}
             </nav>
           </div>

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import WakingFace from "../components/WakingFace";
 import { useParams, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Eye, Loader2 } from 'lucide-react';
@@ -88,6 +89,7 @@ export default function ProfilePage({ hostUsername = '' }) {
   if (!profile) return (
     <div className="grid min-h-screen place-items-center px-6 text-center" data-testid="profile-not-found">
       <div>
+        <WakingFace className="mx-auto mb-6 w-28 text-foreground" />
         <p className="label">Nobody here yet</p>
         <h1 className="mt-4 break-all font-display text-5xl"><span className="text-faint">user.pet/</span>{username}</h1>
         <p className="mt-4 text-lg text-muted-foreground">This name is free. It could be yours.</p>

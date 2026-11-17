@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import UndoDelete from "../../components/UndoDelete";
 import { useNavigate } from 'react-router-dom';
 import { Check, Eye, Loader2, MoreHorizontal, Pencil, Plus, Save, Trash2 } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '../../components/ui/dropdown-menu';
@@ -140,10 +141,10 @@ export default function Presets() {
               </div>
             )}
             {confirmDelete === item.id ? (
-              <div className="mt-3 flex items-center gap-2 rounded-md border border-danger/40 p-2 text-sm">
-                <span className="flex-1 text-muted-foreground">Delete {item.name}?</span>
+              <div className="mt-3 flex items-center gap-2 rounded-md border border-danger/40 p-2 pl-3 text-sm">
+                <span className="min-w-0 flex-1 truncate text-muted-foreground">Delete {item.name}?</span>
                 <button type="button" onClick={() => setConfirmDelete('')} className="h-8 rounded-md px-2 text-muted-foreground hover:text-foreground">Keep</button>
-                <button type="button" disabled={Boolean(busy)} onClick={async () => { await run(`delete-${item.id}`, 'delete', { id: item.id }, 'Look deleted'); setConfirmDelete(''); }} className="h-8 rounded-md bg-danger/15 px-3 text-danger hover:bg-danger/25">Delete</button>
+                <UndoDelete testid={`preset-delete-${item.id}`} disabled={Boolean(busy)} onDelete={async () => { await run(`delete-${item.id}`, 'delete', { id: item.id }, 'Look deleted'); setConfirmDelete(''); }} />
               </div>
             ) : (
               <button type="button" disabled={Boolean(busy) || active} onClick={() => run(`activate-${item.id}`, 'activate', { id: item.id }, `${item.name} is now live`)} className={`${active ? ghostCls : btnCls} mt-3 w-full`}>{busy === `activate-${item.id}` ? <Loader2 className="h-4 w-4 animate-spin" /> : active ? <Check className="h-4 w-4" /> : null}{active ? 'Live now' : 'Make this live'}</button>

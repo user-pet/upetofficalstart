@@ -354,3 +354,80 @@
     transition: none;
   }
 }
+
+/* ── Undo delete (UndoDelete.jsx) ──────────────────────────────
+ * Adapted from an undo button by ashif_6672 on Uiverse.io (MIT).
+ * Armed, it shows an undo badge, "Cancel" and a ten-second countdown. */
+.undo-delete {
+  --ud-h: 1.25rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  height: 2.25rem;
+  padding: 0 0.875rem;
+  border-radius: 9999px;
+  background: var(--upet-danger);
+  color: #fff;
+  font-size: var(--upet-text-sm);
+  font-weight: 500;
+  overflow: hidden;
+  white-space: nowrap;
+  transition: background-color 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.15), padding 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.15), transform 0.1s ease;
+}
+.undo-delete:hover { filter: brightness(1.05); }
+.undo-delete:active { transform: scale(0.98); }
+.undo-delete:disabled { opacity: 0.5; pointer-events: none; }
+.undo-delete[data-armed] {
+  background: color-mix(in oklab, var(--upet-danger) 15%, transparent);
+  padding: 0 0.25rem 0 0.25rem;
+}
+.undo-delete-icon,
+.undo-delete-timer {
+  display: grid;
+  place-items: center;
+  width: 0;
+  height: 1.75rem;
+  border-radius: 9999px;
+  background: var(--upet-danger);
+  opacity: 0;
+  transform: scale(0.5);
+  overflow: hidden;
+  flex: none;
+  transition: width 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.15), opacity 0.35s ease, transform 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.15);
+}
+.undo-delete-icon svg { width: 1rem; height: 1rem; }
+.undo-delete[data-armed] .undo-delete-icon { width: 1.75rem; opacity: 1; transform: scale(1); }
+.undo-delete[data-armed] .undo-delete-timer { width: 2.25rem; opacity: 1; transform: scale(1); }
+.undo-delete-labels { position: relative; display: grid; }
+.undo-delete-labels > span { grid-area: 1 / 1; display: inline-flex; align-items: center; gap: 0.375rem; transition: opacity 0.25s ease, transform 0.25s ease; }
+.undo-delete-go svg { width: 1rem; height: 1rem; }
+.undo-delete-cancel { color: var(--upet-danger); opacity: 0; transform: translateY(0.5rem) scale(0.85); padding: 0 0.25rem; }
+.undo-delete[data-armed] .undo-delete-go { opacity: 0; transform: translateY(-0.5rem) scale(0.85); }
+.undo-delete[data-armed] .undo-delete-cancel { opacity: 1; transform: none; }
+.undo-delete-digits {
+  display: flex;
+  flex-direction: column;
+  height: var(--ud-h);
+  font-variant-numeric: tabular-nums;
+  line-height: var(--ud-h);
+}
+.undo-delete-digits span { height: var(--ud-h); text-align: center; }
+.undo-delete[data-armed] .undo-delete-digits { animation: undo-countdown 10s cubic-bezier(0.25, 1, 0.5, 1) forwards; }
+@keyframes undo-countdown {
+  0%, 9.2% { transform: translateY(0); }
+  10%, 19.2% { transform: translateY(calc(var(--ud-h) * -1)); }
+  20%, 29.2% { transform: translateY(calc(var(--ud-h) * -2)); }
+  30%, 39.2% { transform: translateY(calc(var(--ud-h) * -3)); }
+  40%, 49.2% { transform: translateY(calc(var(--ud-h) * -4)); }
+  50%, 59.2% { transform: translateY(calc(var(--ud-h) * -5)); }
+  60%, 69.2% { transform: translateY(calc(var(--ud-h) * -6)); }
+  70%, 79.2% { transform: translateY(calc(var(--ud-h) * -7)); }
+  80%, 89.2% { transform: translateY(calc(var(--ud-h) * -8)); }
+  90%, 100% { transform: translateY(calc(var(--ud-h) * -9)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .undo-delete,
+  .undo-delete *,
+  .undo-delete-labels > span { transition: none; }
+  .undo-delete[data-armed] .undo-delete-digits { animation-timing-function: steps(1, end); }
+}

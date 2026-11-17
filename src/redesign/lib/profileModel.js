@@ -389,7 +389,7 @@ export function sanitizeRedesignProfile(source = {}, username = '') {
       : { ...fallback.shop },
     linkStyle: {
       mode: oneOf(source.linkStyle?.mode, ['list', 'icons'], 'list'),
-      look: oneOf(source.linkStyle?.look, ['classic', 'tile'], 'classic'),
+      look: oneOf(source.linkStyle?.look, ['classic', 'tile', 'soft'], 'classic'),
       iconColor: text(source.linkStyle?.iconColor || 'brand', 16),
       glow: clamp(source.linkStyle?.glow, 0, 2, 0.6),
       glowColor: source.linkStyle?.glowColor ? color(source.linkStyle.glowColor, '') : '',

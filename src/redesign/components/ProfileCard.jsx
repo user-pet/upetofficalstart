@@ -922,6 +922,7 @@ const Links = ({ p, compact }) => {
   // Half-width links opt a list into two columns; everything else is full width.
   const columns = p.links.some((l) => l.span === "half");
   const tile = ls.look === "tile";
+  const soft = ls.look === "soft";
   return (
     <div className={columns ? "grid grid-cols-2 gap-2" : "space-y-2"}>
       {p.links.map((l) => (
@@ -933,12 +934,16 @@ const Links = ({ p, compact }) => {
           data-testid={`profile-link-${l.id}`}
           data-analytics-feature="Profile links"
           className={`${
-            tile
+            soft
+              ? "upet-link-soft flex items-center gap-3 px-3.5 py-3 text-[0.875rem]/[1.25rem] font-semibold tracking-[0.02em]"
+              : tile
               ? "upet-link-tile flex items-center gap-3 border px-3.5 py-3 text-[0.875rem]/[1.25rem] font-medium"
               : "flex items-center gap-3 border border-white/10 bg-white/5 px-3 py-2.5 text-[0.875rem]/[1.25rem] text-white transition-colors hover:bg-white/10"
           } ${columns && l.span !== "half" ? "col-span-2" : ""}`}
           style={
-            tile
+            soft
+              ? { borderRadius: ls.radius, color: p.card.textColor, "--soft-base": p.card.cardColor, "--link-accent": p.card.accent }
+              : tile
               ? { borderRadius: ls.radius, color: p.card.textColor, "--link-line": hexA(p.card.textColor, 0.12), background: hexA(p.card.textColor, 0.045), "--link-accent": p.card.accent }
               : { borderRadius: ls.radius }
           }

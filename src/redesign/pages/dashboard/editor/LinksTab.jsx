@@ -221,7 +221,7 @@ export default function LinksTab() {
         <div className="space-y-4">
           <div>
             <p className="mb-2 text-xs text-muted-foreground">Button look</p>
-            <ChoiceChips testid="link-look" value={ls.look || "classic"} options={[["classic", "Classic"], ["tile", "Outlined, lifts on hover"]]} onChange={setL("look")} />
+            <ChoiceChips testid="link-look" value={ls.look || "classic"} options={[["classic", "Classic"], ["tile", "Outlined, lifts on hover"], ["soft", "Soft, raised from the card"]]} onChange={setL("look")} />
           </div>
           <div className="flex flex-wrap gap-6">
             {[["mode", ["list", "icons"]], ["iconColor", ["brand", "accent", "white"]]].map(([k, opts]) => (

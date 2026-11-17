@@ -150,6 +150,25 @@
   transform: translate(2px, -2px);
 }
 
+/* ---- Links in the "soft" look --------------------------------------------
+ * Adapted from a button by TimTrayler on Uiverse.io (MIT). Raised out of the
+ * card colour with two soft shadows; pressing fills it with the accent. */
+.upet-link-soft {
+  --soft-dark: color-mix(in srgb, var(--soft-base) 72%, black);
+  --soft-light: color-mix(in srgb, var(--soft-base) 86%, white);
+  background: var(--soft-base);
+  box-shadow: 6px 6px 12px var(--soft-dark), -6px -6px 12px var(--soft-light);
+  transition: box-shadow 0.3s ease-in-out, background-color 0.1s ease-in-out, color 0.1s ease-in-out, transform 0.1s ease-in-out;
+}
+.upet-link-soft:hover {
+  box-shadow: 9px 9px 18px var(--soft-dark), -9px -9px 18px var(--soft-light);
+}
+.upet-link-soft:active {
+  background: var(--link-accent);
+  box-shadow: 9px 9px 18px var(--soft-dark), -9px -9px 18px var(--soft-light), 0 0 24px 3px var(--link-accent);
+  transform: scale(0.97);
+}
+
 /* ---- Wall: a header over a mosaic of tiles ------------------------------ */
 .upet-board {
   display: grid;
@@ -474,4 +493,8 @@
 .upet-profile-scene[data-reduce-motion] .upet-enter-sweep,
 .upet-profile-scene[data-reduce-motion] .upet-enter-ripple {
   animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .upet-link-soft { transition: none; }
+  .upet-link-soft:active { transform: none; }
 }

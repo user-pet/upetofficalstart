@@ -70,6 +70,10 @@ export function checkGameSearchBurst(request, at = Date.now()) {
   return checkAnonymousBurst(request, 'gameSearchBurst', at);
 }
 
+export function checkDiscordDomainBurst(request, at = Date.now()) {
+  return checkAnonymousBurst(request, 'discordDomainBurst', at);
+}
+
 export function checkAccountLookupBurst(request, at = Date.now()) {
   return checkAnonymousBurst(request, 'accountLookupBurst', at);
 }

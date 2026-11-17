@@ -2,6 +2,10 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "rewrites": [
     {
+      "source": "/.well-known/discord",
+      "destination": "/api/discord-domain"
+    },
+    {
       "source": "/:username([a-zA-Z0-9][a-zA-Z0-9._-]{2,19})",
       "has": [
         {

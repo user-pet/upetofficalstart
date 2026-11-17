@@ -6,6 +6,7 @@ import { migrateProfile, toRendererProfile } from '../../shared/profileSchema.js
 import { profileName } from '../../shared/profileIdentity.js';
 import { BADGE_ORDER, OFFICIAL_BADGES, orderBadges } from './profileGrants.js';
 import { sanitizeMusicEmbed } from '../../shared/musicEmbeds.js';
+import { cleanDiscordCode } from '../../shared/discordDomain.js';
 
 // Browser tab, search listing and link previews. Defaults keep things as they were.
 export const SHARE_DEFAULTS = Object.freeze({ tabIcon: 'site', tabIconUrl: '', tabTitles: [], tabEffect: 'none', tabSpeed: 3, searchable: true, searchDescription: '', image: 'avatar', imageUrl: '', blur: false, color: '', caption: 'auto', captionText: '' });
@@ -86,6 +87,8 @@ export const defaultProfile = (username = '') => ({
   pageStyle: { ...PAGE_STYLE_DEFAULTS },
   // How the page looks in a browser tab, in search results and as a shared link.
   share: { ...SHARE_DEFAULTS, tabTitles: [] },
+  // name.user.pet: the code Discord gives to show it on a Discord profile.
+  domain: { discord: '' },
   views: 0,
   viewHistory: [],
   badges: [],
@@ -278,6 +281,7 @@ export function sanitizeRedesignProfile(source = {}, username = '') {
     pages,
     pageStyle,
     share: sanitizeShare(source.share),
+    domain: { discord: cleanDiscordCode(source.domain?.discord) },
     views: clamp(source.views, 0, Number.MAX_SAFE_INTEGER, 0),
     viewHistory: Array.isArray(source.viewHistory) ? source.viewHistory.slice(-30).map((row) => ({ day: text(row?.day, 10), count: clamp(row?.count, 0, 1000000, 0) })) : [],
     badges,

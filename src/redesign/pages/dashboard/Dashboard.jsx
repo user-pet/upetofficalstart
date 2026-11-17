@@ -16,6 +16,8 @@ import {
   Search,
   Compass,
   Sparkles,
+  Globe,
+  Share2,
 } from "lucide-react";
 import { useStore } from "../../lib/store";
 import { useHelpAuth } from "../../../help/context/HelpAuth.jsx";
@@ -36,6 +38,8 @@ const Settings = lazyWithRetry(() => import("./Settings"), "dashboard-settings")
 const VisitorAnalytics = lazyWithRetry(() => import("./VisitorAnalytics"), "dashboard-visitors");
 const Modview = lazyWithRetry(() => import("./Modview"), "dashboard-modview");
 const Presets = lazyWithRetry(() => import("./Presets"), "dashboard-profiles");
+const Domain = lazyWithRetry(() => import("./Domain"), "dashboard-domain");
+const Share = lazyWithRetry(() => import("./Domain").then((module) => ({ default: module.SharePage })), "dashboard-share");
 
 const PAGES = {
   overview: Overview,
@@ -46,6 +50,8 @@ const PAGES = {
   settings: Settings,
   visitors: VisitorAnalytics,
   modview: Modview,
+  domain: Domain,
+  share: Share,
 };
 const warm = (id) => PAGES[id]?.preload?.().catch(() => {});
 
@@ -56,6 +62,8 @@ const NAV = [
   ["editor", "Profile editor", PenLine, "Your page"],
   ["profiles", "Saved looks", GalleryVerticalEnd, "Your page"],
   ["badges", "Badges", Award, "Your page"],
+  ["domain", "Your domain", Globe, "Domain"],
+  ["share", "Share settings", Share2, "Domain"],
   ["leaderboard", "Leaderboard", Trophy, "Community"],
   ["explore", "Explore pages", Compass, "Community", "external"],
   ["settings", "Settings", Cog, "Account"],
@@ -274,6 +282,8 @@ export default function Dashboard() {
             <Route path="notifications/*" element={<Navigate to="/dashboard/overview" replace />} />
             <Route path="profiles" element={<Presets />} />
             <Route path="badges" element={<Badges />} />
+            <Route path="domain" element={<Domain />} />
+            <Route path="share" element={<Share />} />
             <Route path="leaderboard" element={<Leaderboard />} />
             <Route path="settings" element={<Settings />} />
             <Route path="visitors" element={isFounder ? <VisitorAnalytics /> : <Navigate to="/dashboard/overview" replace />} />

@@ -1,5 +1,5 @@
 import { useRef } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Navigate, useSearchParams } from "react-router-dom";
 import { useStore } from "../../lib/store";
 import { PageTitle } from "../../components/Controls";
 import { Tabs, TabsList, TabsTrigger } from "../../components/ui/tabs";
@@ -15,7 +15,6 @@ import EntryTab from "./editor/EntryTab";
 import FontsTab from "./editor/FontsTab";
 import TilesTab from "./editor/TilesTab";
 import PagesTab from "./editor/PagesTab";
-import ShareTab from "./editor/ShareTab";
 import { EDITOR_GROUPS, EDITOR_TABS, TAB_ALIASES, groupOf } from "./editorTabs";
 
 const Background = () => <EffectsTab scope="background" />;
@@ -49,7 +48,6 @@ const PANELS = {
   effects: EffectsTab,
   audio: Music,
   entry: EntryTab,
-  share: ShareTab,
 };
 
 export default function Editor() {
@@ -67,6 +65,8 @@ export default function Editor() {
     if (next) setParams({ tab: lastPart.current[id] || next.tabs[0] });
   };
   const parts = group.tabs.map((id) => EDITOR_TABS.find((item) => item.id === id)).filter(Boolean);
+  // Share settings moved to Domain › Share settings; old links follow them there.
+  if (params.get("tab") === "share") return <Navigate to="/dashboard/share" replace />;
   return (
     <div data-testid="editor-page" className="ws-page">
       <div className="ws-editor">

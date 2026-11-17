@@ -23,7 +23,7 @@ function Password() {
     toast.success('Password updated');
   };
   return (
-    <Panel title={<span className="flex items-center gap-2"><KeyRound className="h-4 w-4 text-primary" />Password</span>} testid="settings-password">
+    <Panel title={<span className="flex items-center gap-2"><KeyRound className="h-4 w-4 text-faint" />Password</span>} testid="settings-password">
       <form onSubmit={save} className="grid gap-3 md:grid-cols-3">
         <Field label="Current password"><input type="password" className={inputCls} value={form.current} onChange={(event) => setForm({ ...form, current: event.target.value })} autoComplete="current-password" /></Field>
         <Field label="New password"><input type="password" className={inputCls} value={form.next} onChange={(event) => setForm({ ...form, next: event.target.value })} autoComplete="new-password" /></Field>
@@ -57,7 +57,7 @@ function Identity() {
     toast.success(`Username changed to @${result.username}`);
   };
   return (
-    <Panel title={<span className="flex items-center gap-2"><AtSign className="h-4 w-4 text-primary" />Identity</span>} desc="Your username controls your public user.pet URL. It is separate from your display name and alias." testid="settings-alias">
+    <Panel title={<span className="flex items-center gap-2"><AtSign className="h-4 w-4 text-faint" />Identity</span>} desc="Your username controls your public user.pet URL. It is separate from your display name and alias." testid="settings-alias">
       <div className="grid gap-3 md:grid-cols-2">
         <Field label="Alias / profile subtitle"><input className={inputCls} value={user.profile.alias} onChange={(event) => setProfile('alias', event.target.value)} /></Field>
         <Field label="Login email"><input className={inputCls} value={user.email} disabled /></Field>
@@ -166,7 +166,7 @@ function Connections() {
     }
   };
   return (
-    <Panel title={<span className="flex items-center gap-2"><Plug className="h-4 w-4 text-primary" />Connections</span>} desc="Authorize Discord, or type and save the username for another account." testid="settings-connections">
+    <Panel title={<span className="flex items-center gap-2"><Plug className="h-4 w-4 text-faint" />Connections</span>} desc="Authorize Discord, or type and save the username for another account." testid="settings-connections">
       <div className="grid gap-3 md:grid-cols-2">
         <div className="flex flex-col rounded-lg border bg-background p-4">
           <div className="flex items-center gap-3">
@@ -211,13 +211,13 @@ function FounderAndAccount() {
 
   return (
     <Panel
-      title={<span className="flex items-center gap-2"><Crown className="h-4 w-4 text-primary" />Founder access</span>}
+      title={<span className="flex items-center gap-2"><Crown className="h-4 w-4 text-faint" />Founder access</span>}
       desc="Refresh the founder badges on your page."
       testid="settings-founder"
     >
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line bg-surface-raised p-4">
         <div>
-          <div className="text-sm font-bold">Current role: <span className="uppercase text-primary">{user.role || 'member'}</span></div>
+          <div className="text-sm font-bold">Current role: <span className="capitalize text-foreground">{user.role || "member"}</span></div>
           <div className="text-xs text-muted-foreground">Signed in as <span className="font-semibold text-foreground">@{user.username}</span> ({user.email})</div>
         </div>
         <button
@@ -338,9 +338,6 @@ export default function Settings() {
       {showFounderPanel && <FounderAndAccount />}
       <Identity />
       <Password />
-      <Panel title={<span className="flex items-center gap-2"><ShieldCheck className="h-4 w-4 text-primary" />Two-factor authentication</span>} desc="Firebase multi-factor authentication will be enabled before public accounts open." testid="settings-2fa">
-        <span className="rounded-full bg-muted px-2.5 py-1 text-xs font-semibold text-muted-foreground">Coming soon</span>
-      </Panel>
       <Connections />
       <ExportPage />
       <DeleteAccount />

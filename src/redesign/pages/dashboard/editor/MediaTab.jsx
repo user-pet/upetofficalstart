@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { Upload, Trash2, SlidersHorizontal, RotateCcw, ArrowUpRight } from "lucide-react";
@@ -21,10 +21,10 @@ function MediaSlot({ slot, frame = "aspect-video" }) {
   const m = user.profile.media[slot];
   const file = useRef(null);
   const set = (k) => (v) => setProfile(`media.${slot}.${k}`, v);
-  const onFile = async (e) => {
-    const f = e.target.files[0];
-    e.target.value = "";
+  const [over, setOver] = useState(false);
+  const take = async (f) => {
     if (!f) return;
+    if (!f.type.startsWith("image/") && !(video && f.type.startsWith("video/"))) return toast.error(`${label}: use ${video ? "an image or a video" : "an image"}.`);
     if (f.size > max * 1024 * 1024) return toast.error(`${label}: choose a file under ${max} MB.`);
     try {
       const src = await fileToDataUrl(f, max, slot);
@@ -33,6 +33,11 @@ function MediaSlot({ slot, frame = "aspect-video" }) {
       toast.error(error?.message || `${label} could not be uploaded.`);
     }
   };
+  const onFile = (e) => {
+    const f = e.target.files[0];
+    e.target.value = "";
+    take(f);
+  };
   const round = slot === "avatar";
   return (
     <div data-testid={`media-box-${slot}`} className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center">
@@ -40,8 +45,12 @@ function MediaSlot({ slot, frame = "aspect-video" }) {
         type="button"
         data-testid={`media-upload-${slot}`}
         onClick={() => file.current.click()}
+        onDragOver={(e) => { e.preventDefault(); setOver(true); }}
+        onDragLeave={() => setOver(false)}
+        onDrop={(e) => { e.preventDefault(); setOver(false); take(e.dataTransfer.files?.[0]); }}
         aria-label={`${m.src ? "Replace" : "Upload"} ${label.toLowerCase()}`}
-        className={`group relative grid shrink-0 place-items-center overflow-hidden border border-dashed border-line-strong bg-surface-sunken hover:border-foreground/40 ${round ? "size-24 rounded-full" : `${frame} w-full rounded-md sm:w-56`}`}
+        title="Click or drop a file here"
+        className={`group relative grid shrink-0 place-items-center overflow-hidden border border-dashed bg-surface-sunken hover:border-foreground/40 ${over ? "border-primary bg-primary/10" : "border-line-strong"} ${round ? "size-24 rounded-full" : `${frame} w-full rounded-md sm:w-56`}`}
       >
         {m.src ? (
           <MediaLayer media={m} className="absolute inset-0 h-full w-full" style={{ backgroundSize: round ? `${m.zoom * 100}%` : "cover" }} />
@@ -97,7 +106,7 @@ function MediaSlot({ slot, frame = "aspect-video" }) {
 export default function MediaTab() {
   const { storageError, user, setProfile } = useStore();
   const p = user.profile;
-  const bannerLayout = ["banner", "poster"].includes(p.card.layout);
+  const bannerLayout = ["banner", "poster", "grid"].includes(p.card.layout);
   return (
     <>
       <Panel title="Name and bio" desc="The first thing people read on your page." testid="identity-settings">
@@ -128,7 +137,7 @@ export default function MediaTab() {
         </div>
       </Panel>
 
-      <Panel title="Pictures" desc="Upload, then adjust zoom, blur, rotation and position." testid="media-pictures">
+      <Panel title="Pictures" desc="Click or drop a file, then adjust zoom, blur, rotation and position." testid="media-pictures">
         {storageError && <p role="alert" className="mb-4 rounded-md border border-danger/40 bg-danger/10 p-3 text-sm text-danger">{storageError}</p>}
         <div className="space-y-6">
           <MediaSlot slot="avatar" />
@@ -136,7 +145,7 @@ export default function MediaTab() {
             <MediaSlot slot="banner" frame="aspect-[3/1]" />
           ) : (
             <p className="rounded-md border border-line bg-surface-sunken p-3 text-sm text-muted-foreground">
-              Banners show with the <strong className="font-medium text-foreground">Banner</strong> and <strong className="font-medium text-foreground">Portrait</strong> layouts. Pick one in <Link to="/dashboard/editor?tab=card" className="underline underline-offset-2 hover:text-foreground">Card › Layout</Link>.
+              Banners show with the <strong className="font-medium text-foreground">Cover</strong>, <strong className="font-medium text-foreground">Poster</strong> and <strong className="font-medium text-foreground">Wall</strong> layouts. Pick one in <Link to="/dashboard/editor?tab=card" className="underline underline-offset-2 hover:text-foreground">Card › Layout</Link>.
             </p>
           )}
         </div>

@@ -65,3 +65,25 @@ test('no text, no picture, and pictures that can not be blurred', () => {
   assert.equal(previewImage({ image: 'https://cdn.discordapp.com/a.png', blur: false }, 'https://user.pet'), 'https://cdn.discordapp.com/a.png');
   assert.equal(previewImage({ image: `${BLOB}/a.png`, blur: false }, 'https://user.pet'), `https://user.pet/api/media-preview?url=${encodeURIComponent(`${BLOB}/a.png`)}&w=1200&format=jpeg`);
 });
+
+test('previews on name.user.pet come from the host; elsewhere from the path', async () => {
+  const { previewTarget } = await import('../server/profileMeta.js');
+  assert.deepEqual(previewTarget({ host: 'lamp.user.pet' }), { origin: 'https://lamp.user.pet', username: 'lamp', pageSlug: '', home: 'https://lamp.user.pet' });
+  assert.deepEqual(previewTarget({ host: 'lamp.user.pet', first: 'games' }), { origin: 'https://lamp.user.pet', username: 'lamp', pageSlug: 'games', home: 'https://lamp.user.pet' });
+  assert.deepEqual(previewTarget({ host: 'www.user.pet', first: 'lamp', second: 'games' }), { origin: 'https://www.user.pet', username: 'lamp', pageSlug: 'games', home: 'https://www.user.pet/lamp' });
+  assert.equal(previewTarget({ host: 'www.user.pet' }).username, '', 'the home page gets the site card');
+  assert.equal(previewTarget({ host: 'www.user.pet', first: 'explore' }).username, '', 'site addresses get the site card');
+  assert.equal(previewTarget({ host: 'www.user.pet', first: 'lamp', second: 'Bad.Slug' }).pageSlug, '');
+  const fields = previewFields({ published: { redesign: { displayName: 'Lamp', pages: [{ slug: 'games', title: 'Games' }] } } }, 'lamp', 'games');
+  const html = previewHtml({ username: 'lamp', origin: 'https://lamp.user.pet', home: 'https://lamp.user.pet', fields });
+  assert.match(html, /og:url" content="https:\/\/lamp\.user\.pet\/games"/);
+});
+
+test('bots are routed by host before the app catches everything', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { rewrites } = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8'));
+  const sources = rewrites.map((rule) => rule.source);
+  assert.equal(sources.at(-1), '/(.*)');
+  assert.ok(sources.includes('/'), 'the root of name.user.pet has a bot rule');
+  for (const rule of rewrites.filter((r) => r.destination.startsWith('/api/profile-meta'))) assert.match(rule.has[0].value, /Discordbot/);
+});

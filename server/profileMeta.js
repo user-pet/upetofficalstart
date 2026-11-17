@@ -1,6 +1,8 @@
 // Builds the small HTML page link-preview bots read for user.pet/name (and
 // user.pet/name/page), following the owner's Share settings.
 import { isAllowedPreviewSource } from './mediaPreview.js';
+import { profileFromHost } from '../src/shared/profileHost.js';
+import { RESERVED_USERNAMES, USERNAME_PATTERN } from '../src/shared/username.js';
 
 const escape = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const clean = (value, max) => String(value ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
@@ -13,6 +15,27 @@ const httpsUrl = (value) => {
   }
 };
 const hex = (value) => (/^#[0-9a-f]{6}$/i.test(String(value || '')) ? String(value) : '');
+
+// Who and what a bot is asking about. On name.user.pet the person comes from the
+// host and the first part of the path is one of their pages; elsewhere
+// (www.user.pet/name/page) both come from the path. `username` is '' for site
+// addresses (explore, dashboard…), which get the site's own card.
+export function previewTarget({ host, first = '', second = '' }) {
+  const cleanHost = String(host || 'www.user.pet').split(',')[0].trim().toLowerCase();
+  const origin = `https://${cleanHost}`;
+  const hostUser = profileFromHost(cleanHost);
+  const a = String(first || '').toLowerCase();
+  const b = String(second || '').toLowerCase();
+  const candidate = hostUser || a;
+  const valid = USERNAME_PATTERN.test(candidate) && !RESERVED_USERNAMES.has(candidate);
+  const page = hostUser ? a : b;
+  return {
+    origin,
+    username: valid ? candidate : '',
+    pageSlug: valid && /^[a-z0-9-]{1,24}$/.test(page) ? page : '',
+    home: valid ? (hostUser ? origin : `${origin}/${candidate}`) : origin,
+  };
+}
 
 // Reads the public fields from a published profile document, whichever
 // shape it was saved in. Locked (password) pages show only the name.
@@ -60,9 +83,9 @@ export function previewImage(fields, origin, publicBaseUrl) {
   return fields.blur ? '' : fields.image;
 }
 
-export function previewHtml({ username, origin, fields, publicBaseUrl }) {
-  const path = username ? `/${username}${fields.page ? `/${fields.page.slug}` : ''}` : '';
-  const url = `${origin}${path}`;
+export function previewHtml({ username, origin, home, fields, publicBaseUrl }) {
+  const base = home || (username ? `${origin}/${username}` : origin);
+  const url = fields.page ? `${base}/${fields.page.slug}` : base;
   const title = username ? `${fields.page?.title ? `${fields.page.title} · ` : ''}${fields.name} (@${username}) · user.pet` : fields.name;
   const caption = fields.caption ?? fields.bio ?? '';
   const description = fields.searchDescription || fields.bio || `${fields.name}'s page on user.pet.`;

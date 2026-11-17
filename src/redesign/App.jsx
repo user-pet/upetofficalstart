@@ -32,7 +32,7 @@ const dashboardImports = {
   modview: () => import('./pages/dashboard/Modview'),
 };
 
-const NAMES = { "": "Home", explore: "Explore", legal: "Legal", login: "Login", privacy: "Privacy", terms: "Terms", support: "Support", status: "Status", changelog: "Changelog", 'business-verification': 'Business verification' };
+const NAMES = { "": "Home", explore: "Explore", legal: "Legal", login: "Login", privacy: "Privacy", terms: "Terms", support: "Support", status: "Status", changelog: "Changelog", 'business-verification': 'Business verification', auth: "Account", claim: "Claim your name", biz: "Business mode", marketplace: "Marketplace", 'shop-auth': "Account" };
 
 function resetWindowScroll() {
   window.scrollTo({ top: 0, left: 0, behavior: "instant" });
@@ -52,8 +52,11 @@ const TitleSync = () => {
   }, [pathname, search, hash]);
   useEffect(() => {
     const [first = "", second] = pathname.split("/").filter(Boolean);
+    // Profiles name their own tab (and may animate it): leave those alone.
+    const known = first === "dashboard" || first === "business" || first in NAMES;
+    if (hostProfile || !known) return;
     const cap = (w) => w[0].toUpperCase() + w.slice(1);
-    const name = first === "dashboard" ? `Dashboard - ${cap(second || "overview")}` : first === 'business' ? 'Business mode' : NAMES[first] || `@${first}`;
+    const name = first === "dashboard" ? `Dashboard - ${cap(second || "overview")}` : first === 'business' ? 'Business mode' : NAMES[first];
     document.title = `user.pet | ${name}`;
   }, [pathname]);
   return null;

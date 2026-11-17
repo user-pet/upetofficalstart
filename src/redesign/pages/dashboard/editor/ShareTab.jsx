@@ -187,7 +187,7 @@ function Previews({ title, caption, image, large, blur, color, address }) {
         </div>
         <div data-testid="share-preview-imessage">
           <p className={label}>iMessage</p>
-          <div className="ml-auto max-w-xs overflow-hidden rounded-[18px] border border-line bg-surface">
+          <div className="ml-auto max-w-[15rem] overflow-hidden rounded-[18px] border border-line bg-surface">
             {image && <Picture src={image} blur={blur} className={large ? "aspect-[1.91/1] w-full" : "aspect-square w-full"} />}
             <div className="bg-surface-raised px-3 py-2"><p className="line-clamp-2 text-sm font-semibold text-foreground">{title}</p><p className="text-xs text-faint">user.pet</p></div>
           </div>

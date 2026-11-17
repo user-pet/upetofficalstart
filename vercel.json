@@ -6,7 +6,7 @@
       "destination": "/api/discord-domain"
     },
     {
-      "source": "/:username([a-zA-Z0-9][a-zA-Z0-9._-]{2,19})",
+      "source": "/",
       "has": [
         {
           "type": "header",
@@ -14,10 +14,10 @@
           "value": ".*(Discordbot|Twitterbot|facebookexternalhit|Facebot|Slackbot|TelegramBot|WhatsApp|LinkedInBot|Applebot|redditbot|Embedly|SkypeUriPreview|Pinterestbot|vkShare|bsky|Mastodon).*"
         }
       ],
-      "destination": "/api/profile-meta?username=:username"
+      "destination": "/api/profile-meta"
     },
     {
-      "source": "/:username([a-zA-Z0-9][a-zA-Z0-9._-]{2,19})/:page([a-z0-9-]{1,24})",
+      "source": "/:first([a-zA-Z0-9][a-zA-Z0-9._-]{0,23})",
       "has": [
         {
           "type": "header",
@@ -25,7 +25,18 @@
           "value": ".*(Discordbot|Twitterbot|facebookexternalhit|Facebot|Slackbot|TelegramBot|WhatsApp|LinkedInBot|Applebot|redditbot|Embedly|SkypeUriPreview|Pinterestbot|vkShare|bsky|Mastodon).*"
         }
       ],
-      "destination": "/api/profile-meta?username=:username&page=:page"
+      "destination": "/api/profile-meta?first=:first"
+    },
+    {
+      "source": "/:first([a-zA-Z0-9][a-zA-Z0-9._-]{0,23})/:second([a-z0-9-]{1,24})",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(Discordbot|Twitterbot|facebookexternalhit|Facebot|Slackbot|TelegramBot|WhatsApp|LinkedInBot|Applebot|redditbot|Embedly|SkypeUriPreview|Pinterestbot|vkShare|bsky|Mastodon).*"
+        }
+      ],
+      "destination": "/api/profile-meta?first=:first&second=:second"
     },
     {
       "source": "/(.*)",

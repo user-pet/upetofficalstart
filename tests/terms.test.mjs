@@ -57,11 +57,12 @@ test('dashboard and sign-in pages cannot be framed by other sites', () => {
   assert.ok(all.headers.some((h) => h.key === 'X-Content-Type-Options' && h.value === 'nosniff'));
 });
 
-test('database rules reserve the same names as the app', async () => {
+test('new name claims reserve the same names as the app', async () => {
   const { RESERVED_USERNAMES } = await import('../src/shared/username.js');
   const rules = readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8');
-  const list = rules.match(/&& !\(username in \[([^\]]+)\]\)/);
-  assert.ok(list, 'validUsername has a reserved list');
+  const list = rules.match(/function claimableUsername\(username\) \{[\s\S]*?!\(username in \[([^\]]+)\]\)/);
+  assert.ok(list, 'claimableUsername has the full reserved list');
+  assert.match(rules, /match \/usernames\/\{username\}[\s\S]*?allow create: if siteMember\(\)\s*&& claimableUsername\(username\)/, 'new claims use it');
   const inRules = new Set([...list[1].matchAll(/'([^']+)'/g)].map((match) => match[1]));
   assert.deepEqual([...inRules].sort(), [...RESERVED_USERNAMES].sort());
 });

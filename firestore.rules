@@ -79,9 +79,16 @@ service cloud.firestore {
     function validUsername(username) {
       return username is string
         && username.matches('^[a-z0-9][a-z0-9._-]{2,19}$')
-        // Same list as RESERVED_USERNAMES in src/shared/username.js (a test keeps them equal).
-        && !(username in ['dashboard', 'business', 'business-verification', 'biz', 'customize', 'analytics', 'settings', 'claim', 'welcome', 'create-account', 'login', 'admin', 'api', 'assets', 'www', 'app', 'auth', 'help', 'support', 'status', 'explore', 'legal', 'privacy', 'terms', 'changelog', 'shop', 'store', 'donate', 'donations', 'pay', 'billing', 'mail', 'email', 'smtp', 'ftp', 'cdn', 'static', 'media', 'img', 'ns1', 'ns2', 'dev', 'staging', 'preview', 'beta', 'test', 'blog', 'docs', 'about', 'home'])
+        && !(username in ['dashboard', 'business', 'business-verification', 'biz', 'customize', 'analytics', 'settings', 'claim', 'welcome', 'create-account', 'login', 'admin', 'api', 'assets'])
         && (username != 'dome' || founder());
+    }
+
+    // New claims also avoid every name the site reserves: the same list as
+    // RESERVED_USERNAMES in src/shared/username.js (a test keeps them equal).
+    // Names claimed before this list grew keep working through validUsername.
+    function claimableUsername(username) {
+      return validUsername(username)
+        && !(username in ['dashboard', 'business', 'business-verification', 'biz', 'customize', 'analytics', 'settings', 'claim', 'welcome', 'create-account', 'login', 'admin', 'api', 'assets', 'www', 'app', 'auth', 'help', 'support', 'status', 'explore', 'legal', 'privacy', 'terms', 'changelog', 'shop', 'store', 'donate', 'donations', 'pay', 'billing', 'mail', 'email', 'smtp', 'ftp', 'cdn', 'static', 'media', 'img', 'ns1', 'ns2', 'dev', 'staging', 'preview', 'beta', 'test', 'blog', 'docs', 'about', 'home']);
     }
 
     match /profileRankingStats/{username} {
@@ -95,7 +102,7 @@ service cloud.firestore {
 
       // A claim and its account profile must be created together in one transaction.
       allow create: if siteMember()
-        && validUsername(username)
+        && claimableUsername(username)
         && request.resource.data.keys().hasOnly(['uid', 'username', 'createdAt'])
         && request.resource.data.keys().hasAll(['uid', 'username', 'createdAt'])
         && request.resource.data.uid == request.auth.uid
@@ -135,6 +142,44 @@ service cloud.firestore {
         && request.resource.data.updatedAt == request.time
         && get(/databases/$(database)/documents/usernames/$(request.resource.data.username)).data.uid == uid;
       allow delete: if false;
+    }
+
+    // Donation rules as deployed on 4 Nov 2026 (kept so a deploy from this file
+    // doesn't remove them). Donations are paused: see CLAUDE.md.
+    function validDonationPage(uid, data) {
+      return data.keys().hasOnly(['slug', 'title', 'story', 'goalAmount', 'published', 'createdAt', 'updatedAt'])
+        && data.keys().hasAll(['slug', 'title', 'story', 'published', 'createdAt', 'updatedAt'])
+        && data.slug == get(/databases/$(database)/documents/users/$(uid)).data.username
+        && data.title is string && data.title.size() > 0 && data.title.size() <= 100
+        && data.story is string && data.story.size() <= 2000
+        && (!('goalAmount' in data) || (data.goalAmount is int && data.goalAmount >= 100))
+        && data.published is bool
+        && (!data.published || get(/databases/$(database)/documents/users/$(uid)).data.donations.stripeStatus == 'ready');
+    }
+
+    match /donationPages/{uid} {
+      allow get: if resource.data.published == true || (siteMember() && request.auth.uid == uid);
+      allow list: if resource.data.published == true;
+      allow create: if siteMember() && request.auth.uid == uid
+        && validDonationPage(uid, request.resource.data)
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+      allow update: if siteMember() && request.auth.uid == uid
+        && validDonationPage(uid, request.resource.data)
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if siteMember() && request.auth.uid == uid;
+    }
+
+    match /donations/{id} {
+      allow get: if siteMember() && resource.data.pageUid == request.auth.uid;
+      allow list: if siteMember() && request.query.limit != null && request.query.limit <= 10
+        && resource.data.pageUid == request.auth.uid;
+      allow create, update, delete: if false;
+    }
+
+    match /stripeEvents/{eventId} {
+      allow read, write: if false;
     }
 
     match /profiles/{username} {

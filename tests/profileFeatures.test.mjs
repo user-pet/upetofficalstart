@@ -94,3 +94,9 @@ test('manual reset links are staff-only and audited, and founders are owners', (
   assert.match(source, /isFounderIdentity\(actor\) \? 'owner'/);
   assert.doesNotMatch(source, /updateUser\(/, 'never sets a password directly');
 });
+
+import { execFileSync } from 'node:child_process';
+test('firebase-admin auth loads without require(esm), as on Vercel', () => {
+  const out = execFileSync(process.execPath, ['--no-experimental-require-module', '-e', "require('firebase-admin/auth'); process.stdout.write('ok')"], { cwd: new URL('..', import.meta.url) }).toString();
+  assert.equal(out, 'ok');
+});

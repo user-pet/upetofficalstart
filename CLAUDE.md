@@ -11,6 +11,7 @@ Shops (selling from a profile) and donations are **not live and must not be buil
 - Leftover data (`profile.shop`) is preserved but never rendered; old `/:username/shop` URLs redirect to the profile.
 - When they return, payments use **Stripe Connect**. Never handle card data or money ourselves. Plan it before writing code.
 - Keep layouts flexible so a shop/donate section can slot into the profile and the dashboard rail later.
+- Exception (owner, 2026-11-17): a **staff-only donations preview** lives in Modview › Donations (`modview/Donations.jsx`, policy key `donations`). It takes no money and makes no Stripe calls. Fee maths: `src/shared/donationMath.js` (tested). Plan: Connect accounts made with controller properties (Express dashboard), Stripe Checkout, destination charges with an application fee; Stripe lists creator tips as restricted, so expect a review; members 18+. Real Stripe work starts only in test mode, with keys in Vercel, after the owner says so.
 
 ## Source of truth
 - Trust the code. The `.md` files in the repo root are unreliable. Ignore them.
@@ -29,7 +30,9 @@ Copy `.env.example` to `.env.local` and fill in the Firebase values. Run with `n
 - Fonts (self-hosted in `public/fonts/brand`, Fontshare licence): **Alpino** headlines (`font-display`), **Satoshi** UI (`font-sans`), **Cabinet Grotesk** for big numbers only (`font-figure`).
 - Type scale 11/13/15/18/22/28/36/48/64/88px (`text-xs` … `text-6xl`); 11px minimum. Radii `rounded-sm/md/lg/xl`.
 - Components: Liro (tabs, sortable list, file upload, colour picker, accordion, field, popover) and the Magic UI iPhone frame live in `src/redesign/components/ui/`. Their shadcn variables are pointed at our tokens in `index.css`, and their enter/exit animations are switched off. Install more with the shadcn CLI (`components.json` has the @liro registry).
-- Motion only inside profile previews and public profiles.
+- Motion only inside profile previews and public profiles, plus the home page pieces the owner approved on 2026-11-17: the logo intro that docks into the header on scroll, the drifting dust (`ui/fluid-particles-background.tsx`, fades in after the intro), sparkles under the intro logo (`ui/sparkles.tsx`, tsParticles v3 in its own lazy `particles` chunk) and the cinematic footer (`ui/motion-footer.tsx`, home page only). Keep them subtle, paused off screen, and still for reduced motion.
+- Never use GSAP: its free licence bans tools that let people build visual animations without code, which is what the editor does. Use framer-motion (MIT) or plain CSS.
+- Outside links live in `src/shared/links.js` (the Discord invite was dead until 2026-11-17).
 - Dark-only for now (site, dashboard and Help).
 - **Public profiles keep each user's own styling.** The renderer (`ProfileCard`, `ProfileBits`, `ProfileTiles`, `ProfilePages`, `EffectRenderer`, `EntryGate`, `Widgets`, `StreamingPlayer`, `ProfileFloatingLayer`) uses frozen values from `styles/profile-legacy.css`; never point it at site tokens. New profile options are opt-in, so pages that never set them render exactly as before.
 - Profile features: 36 Google fonts loaded only where used (`lib/profileFonts.js`) plus custom font upload; Wall layout with tiles; extra pages at `user.pet/name/page`; frames, entrances, pointer shapes (`lib/pointers.js`); share and QR; `name.user.pet` (`src/shared/profileHost.js`, needs the `*.user.pet` domain on Vercel).

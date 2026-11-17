@@ -308,3 +308,30 @@
 :root[data-input="pointer"] [role="tab"]:focus-visible {
   box-shadow: none;
 }
+
+/* Home page footer (ui/motion-footer.tsx): the giant wordmark and the marquee. */
+.footer-giant {
+  font-size: clamp(4.5rem, 19vw, 20rem);
+  line-height: 0.8;
+  letter-spacing: -0.05em;
+  color: transparent;
+  -webkit-text-stroke: 1px color-mix(in oklab, var(--upet-text) 8%, transparent);
+  background: linear-gradient(180deg, color-mix(in oklab, var(--upet-text) 12%, transparent) 0%, transparent 65%);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+@keyframes footer-marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+.footer-marquee {
+  animation: footer-marquee 40s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .footer-marquee { animation: none; }
+}
+
+/* While the home page logo intro plays, the big logo stands in for the header's. */
+:root[data-home-intro] [data-testid="header-logo"] {
+  opacity: 0;
+}

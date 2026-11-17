@@ -18,6 +18,8 @@ const Login = lazyWithRetry(() => import('./pages/Login'), 'login');
 const AuthAction = lazyWithRetry(() => import('./pages/AuthAction'), 'auth-action');
 const ClaimUsername = lazyWithRetry(() => import('./pages/ClaimUsername'), 'claim');
 const Privacy = lazyWithRetry(() => import('./pages/Privacy'), 'privacy');
+// The home page ends with its own footer; it loads separately so other pages stay light.
+const HomeFooter = lazyWithRetry(() => import('./components/ui/motion-footer'), 'home-footer');
 
 const dashboardImports = {
   overview: () => import('./pages/dashboard/Overview'),
@@ -97,7 +99,7 @@ const Shell = ({ children }) => {
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-primary focus:px-4 focus:py-2 focus:text-primary-foreground">Skip to content</a>
       <Header />
       <main id="main" className={pathname === "/" ? "" : "min-h-[60vh] pb-24 pt-12"}>{children}</main>
-      <Footer />
+      {pathname === "/" ? <Suspense fallback={<Footer />}><HomeFooter /></Suspense> : <Footer />}
     </>
   );
 };

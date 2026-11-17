@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { FileUpload } from "../../../components/ui/file-upload-2";
 import { FileStack, ListOrdered, Images, AlignLeft, Plus, Trash2, ArrowUpRight, X } from "lucide-react";
 import { toast } from "sonner";
 import { useStore, fileToDataUrl } from "../../../lib/store";
@@ -36,9 +37,8 @@ function Rows({ page, onChange }) {
 function Pictures({ page, onChange }) {
   const items = page.items || [];
   const [busy, setBusy] = useState(false);
-  const add = async (event) => {
-    const files = [...(event.target.files || [])].slice(0, 16 - items.length);
-    event.target.value = "";
+  const addFiles = async (picked) => {
+    const files = [...picked].slice(0, 16 - items.length);
     if (!files.length) return;
     setBusy(true);
     const added = [];
@@ -52,7 +52,7 @@ function Pictures({ page, onChange }) {
   const set = (id, patch) => onChange({ items: items.map((item) => (item.id === id ? { ...item, ...patch } : item)) });
   return (
     <div className="grid gap-3">
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+      <div className={items.length ? "grid grid-cols-2 gap-2 sm:grid-cols-4" : "hidden"}>
         {items.map((item) => (
           <div key={item.id} className="min-w-0 rounded-md border border-line bg-surface-sunken p-1.5">
             <div className="relative aspect-[4/3] overflow-hidden rounded-sm">
@@ -62,14 +62,24 @@ function Pictures({ page, onChange }) {
             <input className="mt-1.5 w-full bg-transparent px-1 text-xs text-foreground outline-hidden" aria-label="Caption" maxLength={80} value={item.title} onChange={(e) => set(item.id, { title: e.target.value })} placeholder="Caption" />
           </div>
         ))}
-        {items.length < 16 && (
-          <label className="grid aspect-[4/3] cursor-pointer place-items-center rounded-md border border-dashed border-line-strong bg-surface-sunken text-center text-xs text-faint hover:border-foreground/40">
-            <span><Plus className="mx-auto mb-1 size-4" aria-hidden="true" />{busy ? "Uploading…" : "Add pictures"}</span>
-            <input type="file" accept="image/*" multiple hidden onChange={add} />
-          </label>
-        )}
       </div>
-      <p className="text-xs text-faint">Up to 16 pictures, 10 MB each.</p>
+      {items.length < 16 ? (
+        <FileUpload
+          testid="gallery-upload"
+          accept="image/*"
+          acceptedFileTypes={[{ label: "Picture", icon: Images }]}
+          multiple
+          showFileList={false}
+          busy={busy}
+          busyLabel="Uploading…"
+          title="Click to add pictures, or drop them here"
+          description={`${16 - items.length} more can go in this gallery, up to 10 MB each.`}
+          browseLabel="Choose pictures"
+          onFilesAccepted={addFiles}
+        />
+      ) : (
+        <p className="text-xs text-faint">This gallery is full: 16 pictures.</p>
+      )}
     </div>
   );
 }

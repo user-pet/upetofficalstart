@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { Type as TypeIcon } from "lucide-react";
+import { FileUpload } from "../../../components/ui/file-upload-2";
 import { Check, Upload, X, Search } from "lucide-react";
 import { toast } from "sonner";
 import { useStore } from "../../../lib/store";
@@ -80,9 +82,7 @@ export default function FontsTab() {
   const headFamily = useMemo(() => profileFontFamily(c.nameFont, c.customFontUrl) || textFamily, [c.nameFont, c.customFontUrl, textFamily]);
   useEffect(() => { loadProfileFonts([c.font, c.nameFont].filter(Boolean), c.customFontUrl); }, [c.font, c.nameFont, c.customFontUrl]);
 
-  const upload = async (event) => {
-    const file = event.target.files?.[0];
-    event.target.value = "";
+  const uploadFile = async (file) => {
     if (!file) return;
     try {
       const url = await readFontFile(file);
@@ -91,6 +91,11 @@ export default function FontsTab() {
     } catch (error) {
       toast.error(error.message);
     }
+  };
+  const upload = (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    uploadFile(file);
   };
   const useUrl = () => {
     if (!/^https:\/\/\S+\.(woff2?|ttf|otf)(\?\S*)?$/i.test(urlDraft.trim())) return toast.error("Paste a full https:// link ending in .woff2, .woff, .ttf or .otf.");
@@ -147,11 +152,17 @@ export default function FontsTab() {
             <button type="button" className={ghostCls} onClick={removeCustom} data-testid="remove-custom-font"><X className="size-4" aria-hidden="true" />Remove</button>
           </div>
         ) : (
-          <button type="button" data-testid="upload-custom-font-btn" onClick={() => fileRef.current.click()} className="flex w-full flex-col items-center gap-2 rounded-lg border border-dashed border-line-strong bg-surface-sunken px-4 py-8 text-center hover:border-foreground/40">
-            <Upload className="size-5 text-faint" aria-hidden="true" />
-            <span className="text-sm text-foreground">Upload a font file</span>
-            <span className="text-xs text-faint">.woff2 is smallest. Max 250 KB.</span>
-          </button>
+          <FileUpload
+            testid="upload-custom-font-btn"
+            accept=".woff2,.woff,.ttf,.otf"
+            acceptedFileTypes={[{ label: "Font", icon: TypeIcon }]}
+            multiple={false}
+            showFileList={false}
+            title="Click to upload a font, or drop it here"
+            description=".woff2, .woff, .ttf or .otf, up to 250 KB. .woff2 is smallest."
+            browseLabel="Choose a font"
+            onFilesAccepted={(files) => uploadFile(files[0])}
+          />
         )}
         <div className="mt-4 flex flex-wrap items-end gap-2">
           <Field label="Or link to a font file">

@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
-import { ArrowRight, ArrowUpRight, Check, RotateCcw, LayoutGrid, FileStack, Type, CalendarClock, Palette, Sparkles, Music2, Share2 } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Check, ChevronDown, RotateCcw, LayoutGrid, FileStack, Type, CalendarClock, Palette, Sparkles, Music2, Share2 } from "lucide-react";
 import { useStore } from "../lib/store";
 import LiveProfilePreview from "../components/LiveProfilePreview";
 import { HeroProfile, useHeroDraft, HERO_ACCENTS, HERO_LOOKS, HERO_BACKGROUNDS, HERO_FONTS, HERO_LAYOUTS, HERO_ENTRANCES, HERO_FRAMES } from "../components/HeroStudio";
@@ -10,6 +11,11 @@ import { Iphone } from "../components/ui/iphone";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "../components/ui/tabs";
 import { Accordion, AccordionItem } from "../components/ui/accordion";
 import { DISCORD_URL } from "../../shared/links.js";
+import { Logo } from "../components/Logo";
+import { FluidParticlesBackground } from "../components/ui/fluid-particles-background";
+
+// The particle engine is large, so the sparkles load after the page shows.
+const SparklesCore = lazy(() => import("../components/ui/sparkles"));
 
 // Real counts from the registries; "none" options don't count.
 const real = (list) => list.filter((item) => item.id && item.id !== "none").length;
@@ -78,6 +84,118 @@ function MakeYours({ user, testid, className = "" }) {
     <Link to={user ? "/dashboard/editor" : "/login?mode=signup"} data-testid={testid} className={`inline-flex h-12 shrink-0 items-center gap-2 rounded-md bg-primary px-6 text-base font-medium text-primary-foreground hover:bg-primary/90 ${className}`}>
       {user ? "Open your editor" : "Make yours"} <ArrowRight className="size-4" aria-hidden="true" />
     </Link>
+  );
+}
+
+const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
+const clamp01 = (value) => Math.min(1, Math.max(0, value));
+
+function useReducedMotion() {
+  const [reduce, setReduce] = useState(() => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  useEffect(() => {
+    const query = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const update = () => setReduce(query.matches);
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
+  return reduce;
+}
+
+// The first screen: the logo on its own, big, with sparkles falling from a line
+// under it and no background. Scrolling shrinks the logo into its place in the
+// header while the site scrolls up underneath. The travelling logo is the same
+// component as the header's, so the two swap without a jump.
+function LogoIntro({ onStart, dustRef }) {
+  const reduce = useReducedMotion();
+  const introRef = useRef(null);
+  const placeRef = useRef(null);
+  const logoRef = useRef(null);
+  const fadeRefs = useRef([]);
+  const geo = useRef({ dx: 0, dy: 0, scale: 1 });
+  const started = useRef(false);
+  const [box, setBox] = useState(null);
+
+  // Where the header logo sits, and how big the intro logo should be.
+  useLayoutEffect(() => {
+    const measure = () => {
+      const target = document.querySelector('[data-testid="header-logo"]');
+      const place = placeRef.current;
+      if (!target || !place) return;
+      const t = target.getBoundingClientRect();
+      if (!t.width) return;
+      const scale = Math.max(1.5, Math.min(6, (window.innerWidth * 0.7) / t.width));
+      place.style.height = `${t.height * scale}px`;
+      const p = place.getBoundingClientRect();
+      geo.current = {
+        scale,
+        dx: p.left + p.width / 2 - (t.left + t.width / 2),
+        dy: p.top + window.scrollY + p.height / 2 - (t.top + t.height / 2),
+      };
+      setBox({ left: t.left, top: t.top, width: t.width, height: t.height, scale });
+    };
+    measure();
+    document.fonts?.ready.then(measure).catch(() => {});
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, []);
+
+  // Follow the scroll, at most once a frame.
+  useEffect(() => {
+    if (!box) return undefined;
+    const root = document.documentElement;
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const height = introRef.current?.offsetHeight || window.innerHeight;
+      const p = clamp01(window.scrollY / height);
+      const docked = p >= 0.999;
+      fadeRefs.current.forEach((el) => { if (el) el.style.opacity = String(clamp01(1 - p / 0.35)); });
+      if (dustRef.current) dustRef.current.style.opacity = String(clamp01((p - 0.3) / 0.7));
+      if (p > 0.01 && !started.current) { started.current = true; onStart(); }
+      if (reduce) return;
+      const e = easeInOut(p);
+      const { dx, dy, scale } = geo.current;
+      if (logoRef.current) {
+        logoRef.current.style.transform = `translate3d(${dx * (1 - e)}px, ${dy * (1 - e)}px, 0) scale(${1 + (scale - 1) * (1 - e)})`;
+        logoRef.current.style.opacity = docked ? "0" : "1";
+      }
+      root.toggleAttribute("data-home-intro", !docked);
+    };
+    const onScroll = () => { if (!frame) frame = requestAnimationFrame(update); };
+    update();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+      cancelAnimationFrame(frame);
+      root.removeAttribute("data-home-intro");
+    };
+  }, [box, reduce, onStart, dustRef]);
+
+  return (
+    <section ref={introRef} className="relative flex h-[calc(100svh-var(--upet-header-h))] min-h-[26rem] flex-col items-center justify-center" aria-label="user.pet" data-testid="home-intro">
+      <div ref={placeRef} className="grid w-full place-items-center" style={{ height: 120 }}>
+        {reduce && box && <div style={{ transform: `scale(${box.scale})` }}><Logo mark /></div>}
+      </div>
+      <div ref={(el) => { fadeRefs.current[0] = el; }} className="pointer-events-none relative mt-6 h-28 w-[min(38rem,88vw)] [mask-image:radial-gradient(60%_100%_at_50%_0%,black_45%,transparent)]" aria-hidden="true" data-testid="hero-sparkles">
+        <div className="absolute inset-x-12 top-0 h-px bg-gradient-to-r from-transparent via-primary to-transparent" />
+        <div className="absolute inset-x-40 top-0 h-[2px] bg-gradient-to-r from-transparent via-primary/70 to-transparent" />
+        <Suspense fallback={null}>
+          <SparklesCore background="transparent" minSize={0.4} maxSize={1} particleDensity={1200} speed={2} particleColor="#f3ebdd" className="h-full w-full" />
+        </Suspense>
+      </div>
+      <p ref={(el) => { fadeRefs.current[1] = el; }} className="absolute inset-x-0 bottom-8 flex flex-col items-center gap-1 text-sm text-faint" aria-hidden="true">
+        Scroll
+        <ChevronDown className="size-4" />
+      </p>
+      {!reduce && box && createPortal(
+        <div ref={logoRef} aria-hidden="true" className="pointer-events-none fixed z-[45] flex items-center" style={{ left: box.left, top: box.top, width: box.width, height: box.height, transformOrigin: "50% 50%" }} data-testid="intro-logo">
+          <Logo mark />
+        </div>,
+        document.body,
+      )}
+    </section>
   );
 }
 
@@ -280,8 +398,16 @@ function Backgrounds({ draft }) {
 export default function Home() {
   const { user } = useStore();
   const draft = useHeroDraft();
+  // The dust starts once someone scrolls past the logo, and fades in with it.
+  const dustRef = useRef(null);
+  const [dust, setDust] = useState(false);
+  const startDust = useRef(() => setDust(true)).current;
   return (
-    <div data-testid="home-page">
+    <div data-testid="home-page" className="relative isolate">
+      <div ref={dustRef} className="pointer-events-none fixed inset-0 -z-10" style={{ opacity: 0 }} aria-hidden="true">
+        {dust && <FluidParticlesBackground className="h-full w-full" maxOpacity={0.1} />}
+      </div>
+      <LogoIntro onStart={startDust} dustRef={dustRef} />
       <Hero draft={draft} user={user} />
 
       <section className="border-y border-line" aria-label="What you can change">
@@ -369,12 +495,6 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="border-t border-line" data-testid="the-end-section">
-        <div className="page flex flex-col items-start gap-8 py-24 md:flex-row md:items-end md:justify-between">
-          <h2 className="max-w-3xl font-display text-5xl sm:text-6xl">Your corner of the internet is <span className="text-primary">waiting.</span></h2>
-          <MakeYours user={user} testid="end-cta" />
-        </div>
-      </section>
     </div>
   );
 }

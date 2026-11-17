@@ -12,6 +12,8 @@ export const may = (role, action) => role === 'owner' || ({
   tickets: STAFF_ROLES,
   reports: STAFF_ROLES,
   accounts: ['support_admin', 'moderator'],
+  case: STAFF_ROLES,
+  resetLink: ['support_admin'],
   businesses: ['support_admin', 'moderator'],
   applications: ['support_admin', 'moderator'],
   badges: ['support_admin'],

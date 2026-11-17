@@ -33,7 +33,9 @@ Copy `.env.example` to `.env.local` and fill in the Firebase values. Run with `n
 - Dark-only for now (site, dashboard and Help).
 - **Public profiles keep each user's own styling.** The renderer (`ProfileCard`, `ProfileBits`, `ProfileTiles`, `ProfilePages`, `EffectRenderer`, `EntryGate`, `Widgets`, `StreamingPlayer`, `ProfileFloatingLayer`) uses frozen values from `styles/profile-legacy.css`; never point it at site tokens. New profile options are opt-in, so pages that never set them render exactly as before.
 - Profile features: 36 Google fonts loaded only where used (`lib/profileFonts.js`) plus custom font upload; Wall layout with tiles; extra pages at `user.pet/name/page`; frames, entrances, pointer shapes (`lib/pointers.js`); share and QR; `name.user.pet` (`src/shared/profileHost.js`, needs the `*.user.pet` domain on Vercel).
-- Founder access comes only from the Firebase custom claim `founder: true`. Use `node scripts/founder-claim.mjs <email> [--grant]` with `FIREBASE_SERVICE_ACCOUNT_JSON` set.
+- Founder access comes only from the Firebase custom claim `founder: true`. Use `node scripts/founder-claim.mjs <email> [--grant]` with `FIREBASE_SERVICE_ACCOUNT_JSON` set. Founders are always Modview owners.
+- Modview (`/dashboard/modview`, `src/redesign/pages/dashboard/modview/ModviewApp.jsx`, API `api/modview.js`, roles in `server/modviewPolicy.js`): Inbox, Reports, People (case view: restrict/restore, badges, password reset link, member access, history), Applications, Access, Team, Activity. Ticket threads still use the Help Centre staff pages. Every action writes to `moderationAudit`.
+- Password resets: Firebase emails link to `/auth/action` (our page). Staff can also make a one-time reset link in Modview › People when an email never arrives; never set passwords directly.
 - Dashboard edits are a draft: the unsaved-changes bar offers Revert/Save, and Save writes once (`saveChanges`/`revertChanges` in the store).
 - To look at the app without touching production, run Vite with the `VITE_FIREBASE_*` variables blanked; dev mode falls back to a browser-local account.
 

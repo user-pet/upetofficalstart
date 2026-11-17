@@ -87,10 +87,10 @@ test('defaults include the new fields', () => {
 });
 
 import { readFileSync } from 'node:fs';
-test('manual reset links are founder-only, rate limited and audited', () => {
-  const source = readFileSync(new URL('../api/reset-link.js', import.meta.url), 'utf8');
-  assert.match(source, /isFounderIdentity\(actor\)/);
-  assert.match(source, /checkResetLinkBurst/);
-  assert.match(source, /moderationAudit/);
+test('manual reset links are staff-only and audited, and founders are owners', () => {
+  const source = readFileSync(new URL('../api/modview.js', import.meta.url), 'utf8');
+  assert.match(source, /action === 'resetLink'/);
+  assert.match(source, /password_reset_link_made/);
+  assert.match(source, /isFounderIdentity\(actor\) \? 'owner'/);
   assert.doesNotMatch(source, /updateUser\(/, 'never sets a password directly');
 });

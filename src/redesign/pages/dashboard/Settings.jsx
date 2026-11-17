@@ -257,47 +257,6 @@ function ExportPage() {
   );
 }
 
-// Founders only: a reset link for someone whose reset email never arrives.
-function ResetLinkTool() {
-  const [email, setEmail] = useState('');
-  const [link, setLink] = useState('');
-  const [busy, setBusy] = useState(false);
-  const make = async (event) => {
-    event.preventDefault();
-    setBusy(true);
-    setLink('');
-    try {
-      const token = await auth?.currentUser?.getIdToken();
-      if (!token) throw new Error('Sign in with your real account to use this.');
-      const response = await fetch('/api/reset-link', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify({ email }) });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(data.error || 'The link could not be made.');
-      setLink(data.link);
-    } catch (error) {
-      toast.error(error.message);
-    } finally {
-      setBusy(false);
-    }
-  };
-  const copy = async () => {
-    try { await navigator.clipboard.writeText(link); toast.success('Link copied'); } catch { toast.error('Select the link and copy it by hand.'); }
-  };
-  return (
-    <Panel title="Help someone back in" desc="For a member whose reset email never arrives. Check it's really them first (for example in a Discord DM), then send them this link. It works once, for one hour, and is logged." testid="settings-reset-link">
-      <form onSubmit={make} className="flex flex-wrap items-end gap-2">
-        <div className="min-w-56 flex-1"><Field label="Their account email"><input type="email" required className={inputCls} value={email} onChange={(e) => setEmail(e.target.value)} data-testid="reset-link-email" /></Field></div>
-        <button type="submit" disabled={busy} className={ghostCls} data-testid="reset-link-make">{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}Make reset link</button>
-      </form>
-      {link && (
-        <div className="mt-4 flex items-center gap-2 rounded-md border border-line bg-surface-sunken p-2">
-          <input readOnly value={link} className="min-w-0 flex-1 bg-transparent px-1 text-xs text-muted-foreground outline-hidden" onFocus={(e) => e.target.select()} aria-label="Reset link" />
-          <button type="button" onClick={copy} className={ghostCls}>Copy</button>
-        </div>
-      )}
-    </Panel>
-  );
-}
-
 function DeleteAccount() {
   const { user, deleteUser } = useStore();
   const navigate = useNavigate();
@@ -377,7 +336,6 @@ export default function Settings() {
     <div className="space-y-4" data-testid="settings-page">
       <PageTitle title="Settings" sub="Security, identity and connected accounts." />
       {showFounderPanel && <FounderAndAccount />}
-      {showFounderPanel && <ResetLinkTool />}
       <Identity />
       <Password />
       <Connections />

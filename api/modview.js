@@ -1,4 +1,6 @@
 import { Timestamp, FieldValue } from 'firebase-admin/firestore';
+import { getAuth } from 'firebase-admin/auth';
+import { RateLimitError, checkResetLinkBurst } from '../server/rateLimit.js';
 import { database } from '../server/visitorStore.js';
 import { bearerToken, verifyFirebaseIdentity } from '../server/firebaseAuth.js';
 import { ACCOUNT_STATUSES, assertBusinessReady, GRANTABLE_BADGES, isFounderIdentity, may, STAFF_DEPARTMENTS, STAFF_ROLES, validUsername } from '../server/modviewPolicy.js';
@@ -37,7 +39,8 @@ export default async function handler(req, res) {
       if (!invite?.exists || invite.data()?.active !== true || invite.data()?.role !== 'member') return fail(res, 403, 'Active Upet member access is required.');
     }
     const member = await db.collection('supportStaff').doc(actor.uid).get();
-    const role = member.data()?.active === true && STAFF_ROLES.includes(member.data()?.role) ? member.data().role : '';
+    // Founders (signed claim) are always owners, with or without a staff record.
+    const role = isFounderIdentity(actor) ? 'owner' : member.data()?.active === true && STAFF_ROLES.includes(member.data()?.role) ? member.data().role : '';
     if (!role) return fail(res, 403, 'Staff access required.');
     if (req.method === 'GET') {
       const section = String(req.query?.section || 'overview');
@@ -54,6 +57,35 @@ export default async function handler(req, res) {
         const data = account.data();
         const restriction = await db.collection('moderationCases').doc(data.username).get();
         return res.status(200).json({ item: { uid: account.id, username: data.username, email: data.email, createdAt: data.createdAt, restriction: restriction.data() || null } });
+      }
+      if (section === 'case') {
+        // Everything about one person in one place: account, page, status,
+        // badges, staff role, member access and what staff did to them.
+        const account = await accountByQuery(db, req.query?.q);
+        if (!account?.exists) return res.status(200).json({ item: null });
+        const data = account.data();
+        const username = String(data.username || '').toLowerCase();
+        const email = String(data.email || '').toLowerCase();
+        const [profile, restriction, grants, staffRow, invite, byName, byUid] = await Promise.all([
+          username ? db.collection('profiles').doc(username).get() : null,
+          username ? db.collection('moderationCases').doc(username).get() : null,
+          username ? db.collection('profileBadgeGrants').doc(username).get() : null,
+          db.collection('supportStaff').doc(account.id).get(),
+          email ? db.collection('accessInvites').doc(email).get() : null,
+          username ? db.collection('moderationAudit').where('target', '==', username).limit(20).get() : null,
+          db.collection('moderationAudit').where('target', '==', account.id).limit(20).get(),
+        ]);
+        const page = profile?.exists ? profile.data().published?.redesign || {} : null;
+        const history = [...(byName ? rows(byName) : []), ...rows(byUid)].sort((a, b) => (b.at?._seconds || 0) - (a.at?._seconds || 0)).slice(0, 20);
+        return res.status(200).json({ item: {
+          uid: account.id, username, email: role === 'moderator' || role === 'support_agent' ? '' : email, createdAt: data.createdAt || null,
+          page: page ? { displayName: page.displayName || username, bio: String(page.bio || '').slice(0, 200), avatar: page.media?.avatar?.src || '', links: Array.isArray(page.links) ? page.links.length : 0 } : null,
+          restriction: restriction?.data() || null,
+          badges: grants?.data()?.badges || [],
+          staff: staffRow.exists ? { role: staffRow.data().role, department: staffRow.data().department, jobTitle: staffRow.data().jobTitle || '', active: staffRow.data().active === true } : null,
+          access: invite?.exists ? { active: invite.data().active === true } : null,
+          history,
+        } });
       }
       if (section === 'businesses') return BUSINESS_PROGRAM_ENABLED ? res.status(200).json({ items: rows(await db.collection('businesses').limit(50).get()) }) : fail(res, 404, 'This section is unavailable.');
       if (section === 'applications') {
@@ -118,6 +150,23 @@ export default async function handler(req, res) {
       batch.create(db.collection('moderationAudit').doc(), auditEntry(actor, active ? 'member_access_granted' : 'member_access_revoked', email));
       await batch.commit();
       return res.status(200).json({ ok: true });
+    }
+    if (action === 'resetLink') {
+      // A one-time reset link for someone whose reset email never arrives.
+      // Staff pass it on themselves after checking who they're talking to.
+      try { checkResetLinkBurst(req); } catch (error) {
+        if (error instanceof RateLimitError) { res.setHeader('Retry-After', String(error.retryAfterSeconds)); return fail(res, 429, error.message); }
+        throw error;
+      }
+      const email = shortText(body.email, 254).toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return fail(res, 400, 'Enter a valid email address.');
+      try { await getAuth().getUserByEmail(email); } catch (error) {
+        if (error?.code === 'auth/user-not-found') return fail(res, 404, 'There is no account with that email.');
+        throw error;
+      }
+      const link = await getAuth().generatePasswordResetLink(email, { url: 'https://user.pet/login?reset=done' });
+      await db.collection('moderationAudit').add(auditEntry(actor, 'password_reset_link_made', email));
+      return res.status(200).json({ link });
     }
     if (action === 'businessDecision') {
       const uid = shortText(body.uid, 128);

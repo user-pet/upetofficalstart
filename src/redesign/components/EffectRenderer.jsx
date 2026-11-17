@@ -287,68 +287,93 @@ export function CursorFx({
     const ctx = c.getContext("2d");
     if (!ctx) return undefined;
     const host = c.parentElement;
-    let raf = 0,
-      points = [];
-    let width = 1,
-      height = 1;
-    const draw = () => {
+    // Marks fade over time, not per frame, so the trail looks the same at 60
+    // or 144 Hz. A mark's size can never go below zero (a negative arc throws
+    // and froze the trail mid-fade).
+    const LIFE_MS = 480;
+    const SPACING = kind === "trail" ? 4 : 8;
+    const MAX_POINTS = kind === "trail" ? 160 : 60;
+    let raf = 0;
+    let points = [];
+    let width = 1;
+    let height = 1;
+    let lastPoint = null;
+    const fit = () => {
+      const r = host.getBoundingClientRect();
+      width = Math.max(1, r.width);
+      height = Math.max(1, r.height);
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.round(width * dpr);
+      const h = Math.round(height * dpr);
+      if (c.width !== w || c.height !== h) {
+        c.width = w;
+        c.height = h;
+      }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+    const draw = (now) => {
       raf = 0;
       ctx.clearRect(0, 0, width, height);
-      points = points.filter((p) => p.life > 0);
+      points = points.filter((p) => now - p.born < LIFE_MS);
       ctx.strokeStyle = color;
       ctx.fillStyle = color;
-      points.forEach((p) => {
-        p.life -= 0.035;
-        ctx.globalAlpha = Math.max(0, p.life) * 0.65;
+      for (const p of points) {
+        const life = Math.min(1, Math.max(0, 1 - (now - p.born) / LIFE_MS));
+        ctx.globalAlpha = life * 0.65;
         ctx.beginPath();
         if (kind === "ripple" || kind === "dot") {
-          ctx.arc(
-            p.x,
-            p.y,
-            kind === "ripple" ? (1 - p.life) * 45 + 5 : 12,
-            0,
-            Math.PI * 2,
-          );
+          ctx.arc(p.x, p.y, kind === "ripple" ? (1 - life) * 45 + 5 : 12, 0, Math.PI * 2);
           ctx.stroke();
         } else {
-          ctx.arc(
-            p.x,
-            p.y,
-            kind === "sparkle" ? 1.5 : 3 * p.life,
-            0,
-            Math.PI * 2,
-          );
+          ctx.arc(p.x, p.y, kind === "sparkle" ? 1.5 : Math.max(0.1, 3 * life), 0, Math.PI * 2);
           ctx.fill();
         }
-      });
+      }
+      ctx.globalAlpha = 1;
       if (points.length) raf = requestAnimationFrame(draw);
     };
     const move = (e) => {
-      const r = host.getBoundingClientRect();
-      width = r.width;
-      height = r.height;
-      if (c.width !== Math.round(width) || c.height !== Math.round(height)) {
-        c.width = Math.round(width);
-        c.height = Math.round(height);
-      }
       if (kind === "ripple" && e.type !== "pointerdown") return;
-      if (kind === "dot") points = [];
-      points.push({ x: e.clientX - r.left, y: e.clientY - r.top, life: 1 });
-      points = points.slice(-40);
+      const r = host.getBoundingClientRect();
+      const x = e.clientX - r.left;
+      const y = e.clientY - r.top;
+      const born = performance.now();
+      if (kind === "dot" || kind === "ripple") {
+        if (kind === "dot") points = [];
+        points.push({ x, y, born });
+      } else if (!lastPoint) {
+        points.push({ x, y, born });
+        lastPoint = { x, y };
+      } else {
+        // Fill fast moves with evenly spaced marks instead of leaving gaps.
+        const dx = x - lastPoint.x;
+        const dy = y - lastPoint.y;
+        const distance = Math.hypot(dx, dy);
+        if (distance < SPACING) return;
+        const steps = Math.min(24, Math.floor(distance / SPACING));
+        for (let i = 1; i <= steps; i++) points.push({ x: lastPoint.x + (dx * i) / steps, y: lastPoint.y + (dy * i) / steps, born });
+        lastPoint = { x, y };
+      }
+      if (points.length > MAX_POINTS) points = points.slice(-MAX_POINTS);
       if (!raf) raf = requestAnimationFrame(draw);
     };
     const clear = () => {
       points = [];
+      lastPoint = null;
       cancelAnimationFrame(raf);
       raf = 0;
       ctx.clearRect(0, 0, width, height);
     };
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(host);
     host.addEventListener("pointermove", move);
     host.addEventListener("pointerdown", move);
     host.addEventListener("pointerleave", clear);
     document.addEventListener("visibilitychange", clear);
     return () => {
       cancelAnimationFrame(raf);
+      observer.disconnect();
       host.removeEventListener("pointermove", move);
       host.removeEventListener("pointerdown", move);
       host.removeEventListener("pointerleave", clear);

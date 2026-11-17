@@ -2,6 +2,7 @@ import { bearerToken, verifyFirebaseIdentity } from '../server/firebaseAuth.js';
 import { createDiscordState, discordRedirectUri, requestOrigin } from '../server/discordOAuth.js';
 import { isFounderIdentity } from '../server/modviewPolicy.js';
 import { database } from '../server/visitorStore.js';
+import { publicMessage } from '../server/publicError.js';
 
 async function requireMemberAccess(identity) {
   if (isFounderIdentity(identity)) return;
@@ -30,6 +31,6 @@ export default async function handler(request, response) {
     });
     return response.status(200).json({ url: `https://discord.com/oauth2/authorize?${params}` });
   } catch (error) {
-    return response.status(400).json({ error: error instanceof Error ? error.message : 'Discord connection could not start.' });
+    return response.status(400).json({ error: publicMessage(error, 'Discord connection could not start.') });
   }
 }

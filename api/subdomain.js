@@ -2,6 +2,8 @@ import { FieldValue } from 'firebase-admin/firestore';
 import { database } from '../server/visitorStore.js';
 import { bearerToken, verifyFirebaseIdentity } from '../server/firebaseAuth.js';
 import { resolveSubdomain, suggestAlias, validAlias } from '../server/subdomains.js';
+import { remember } from '../server/memo.js';
+import { RateLimitError, checkAccountWriteBurst, checkPublicReadBurst } from '../server/rateLimit.js';
 
 const fail = (response, status, error) => response.status(status).json({ error });
 
@@ -16,10 +18,11 @@ export default async function handler(request, response) {
     if (request.method === 'GET' && request.query?.name) {
       const name = String(request.query.name).toLowerCase();
       if (!validAlias(name)) return fail(response, 404, 'Not found.');
-      const found = await resolveSubdomain(db, name);
-      if (!found) return fail(response, 404, 'Not found.');
+      checkPublicReadBurst(request);
+      const username = await remember('subdomain', name, 60_000, async () => (await resolveSubdomain(db, name))?.username || '');
+      if (!username) return fail(response, 404, 'Not found.');
       response.setHeader('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=300');
-      return response.status(200).json({ username: found.username });
+      return response.status(200).json({ username });
     }
     let identity;
     try { identity = await verifyFirebaseIdentity(bearerToken(request)); }
@@ -30,6 +33,7 @@ export default async function handler(request, response) {
     const mine = await db.collection('usernames').where('uid', '==', identity.uid).where('alias', '==', true).get();
     const current = mine.docs.map((entry) => entry.id)[0] || '';
     if (request.method === 'GET') return response.status(200).json({ username, alias: current, suggestion: suggestAlias(username) });
+    checkAccountWriteBurst(request);
     if (request.method === 'DELETE') {
       const batch = db.batch();
       mine.docs.forEach((entry) => batch.delete(entry.ref));
@@ -51,6 +55,10 @@ export default async function handler(request, response) {
     });
     return response.status(200).json({ alias });
   } catch (error) {
+    if (error instanceof RateLimitError) {
+      response.setHeader('Retry-After', String(error.retryAfterSeconds));
+      return fail(response, 429, error.message);
+    }
     if (error?.status === 409) return fail(response, 409, error.message);
     console.error('Subdomain request failed', error?.message);
     return fail(response, 500, 'Could not update your address. Try again.');

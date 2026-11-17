@@ -3,6 +3,7 @@ import { bearerToken, verifyFirebaseIdentity } from '../server/firebaseAuth.js';
 import { isFounderIdentity } from '../server/modviewPolicy.js';
 import { database } from '../server/visitorStore.js';
 import { renameProfileDocument, usernameChangeStatus, validateUsernameChange } from '../server/usernamePolicy.js';
+import { publicMessage } from '../server/publicError.js';
 
 const fail = (response, status, error, extra = {}) => response.status(status).json({ error, ...extra });
 
@@ -142,7 +143,7 @@ export default async function handler(request, response) {
     ]);
     return response.status(200).json({ ok: true, username: newUsername, nextChangeAt: Date.now() + 2 * 60 * 60 * 1000 });
   } catch (error) {
-    const message = error instanceof Error ? error.message : 'Username could not be changed.';
+    const message = publicMessage(error, 'Username could not be changed. Try again.');
     const cooldown = message.match(/^You can change your username again in (\d+) minute/);
     if (cooldown) {
       response.setHeader('Retry-After', String(Number(cooldown[1]) * 60));

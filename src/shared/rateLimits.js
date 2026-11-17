@@ -26,4 +26,9 @@ export const RATE_LIMITS = Object.freeze({
   termsBurst: { max: 30, windowMs: 10 * 60 * 1000 },
   // Picture previews the CDN hasn't cached yet: per IP per server instance.
   mediaPreviewBurst: { max: 60, windowMs: 60 * 1000 },
+  // Public reads the CDN didn't answer (link previews, view counts, top pages,
+  // name.user.pet lookups): per IP per server instance.
+  publicReadBurst: { max: 120, windowMs: 60 * 1000 },
+  // Signed-in writes that aren't uploads (saved looks, own address): per IP per server instance.
+  accountWriteBurst: { max: 30, windowMs: 10 * 60 * 1000 },
 });

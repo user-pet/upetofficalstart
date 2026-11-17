@@ -1,6 +1,7 @@
 import { database } from '../server/visitorStore.js';
 import { bearerToken, verifyFirebaseToken } from '../server/firebaseAuth.js';
 import { BUSINESS_PROGRAM_ENABLED } from '../src/shared/featureFlags.js';
+import { publicMessage } from '../server/publicError.js';
 
 const fail = (res, status, error) => res.status(status).json({ error });
 const validId = (value) => /^[a-z0-9][a-z0-9._-]{2,19}$/.test(String(value || ''));
@@ -68,6 +69,6 @@ export default async function handler(req, res) {
     return res.status(200).json({ ok: true, member: { uid: memberUid, username: personal.data().username, email: personal.data().email, role } });
   } catch (error) {
     console.error('Business team update failed:', error);
-    return fail(res, 400, error.message || 'Could not update the team.');
+    return fail(res, 400, publicMessage(error, 'Could not update the team.'));
   }
 }

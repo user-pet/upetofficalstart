@@ -79,7 +79,8 @@ service cloud.firestore {
     function validUsername(username) {
       return username is string
         && username.matches('^[a-z0-9][a-z0-9._-]{2,19}$')
-        && !(username in ['dashboard', 'business', 'business-verification', 'biz', 'customize', 'analytics', 'settings', 'claim', 'welcome', 'create-account', 'login', 'admin', 'api', 'assets'])
+        // Same list as RESERVED_USERNAMES in src/shared/username.js (a test keeps them equal).
+        && !(username in ['dashboard', 'business', 'business-verification', 'biz', 'customize', 'analytics', 'settings', 'claim', 'welcome', 'create-account', 'login', 'admin', 'api', 'assets', 'www', 'app', 'auth', 'help', 'support', 'status', 'explore', 'legal', 'privacy', 'terms', 'changelog', 'shop', 'store', 'donate', 'donations', 'pay', 'billing', 'mail', 'email', 'smtp', 'ftp', 'cdn', 'static', 'media', 'img', 'ns1', 'ns2', 'dev', 'staging', 'preview', 'beta', 'test', 'blog', 'docs', 'about', 'home'])
         && (username != 'dome' || founder());
     }
 
@@ -219,6 +220,17 @@ service cloud.firestore {
     match /shopMessages/{id} { allow read, write: if false; }
     match /shopConversations/{id}/{document=**} { allow read, write: if false; }
 
+    // Official badges on a directory row must come from the staff grant for that
+    // name (founders excepted). Other legacy badge names are left alone.
+    function directoryBadgesAllowed(username) {
+      let claimed = request.resource.data.get('badges', []);
+      let official = ['founder', 'staff', 'verified', 'premium', 'og', 'booster', 'bughunter', 'donor', 'seller', 'owner'].toSet();
+      let grantsPath = /databases/$(database)/documents/profileBadgeGrants/$(username);
+      let granted = exists(grantsPath) ? get(grantsPath).data.get('badges', []) : [];
+      return founder()
+        || (claimed is list && claimed.size() <= 20 && claimed.toSet().intersection(official).difference(granted.toSet()).size() == 0);
+    }
+
     match /directoryProfiles/{username} {
       // Restricted profiles are removed from this collection by modview.
       allow get: if true;
@@ -227,6 +239,7 @@ service cloud.firestore {
         && profileVisible(username)
         && validUsername(username)
         && request.resource.data.keys().hasOnly(['ownerUid', 'username', 'displayName', 'alias', 'avatar', 'badges', 'shop', 'updatedAt'])
+        && directoryBadgesAllowed(username)
         && request.resource.data.ownerUid == request.auth.uid
         && request.resource.data.username == username
         && request.resource.data.updatedAt == request.time
@@ -479,6 +492,8 @@ service cloud.firestore {
         allow get, list: if supportStaff();
         allow create: if signedIn()
           && request.resource.data.keys().hasOnly(['actorUid', 'action', 'changes', 'createdAt'])
+          && request.resource.data.action is string && request.resource.data.action.size() <= 64
+          && (!('changes' in request.resource.data) || (request.resource.data.changes is map && request.resource.data.changes.size() <= 20))
           && request.resource.data.actorUid == request.auth.uid
           && request.resource.data.createdAt == request.time
           && (supportStaff() || (auditTicket().requesterUid == request.auth.uid && request.resource.data.action in ['ticket_created', 'public_reply_added']));
@@ -506,9 +521,8 @@ service cloud.firestore {
     }
 
     match /helpFeedback/{feedbackId} {
-      allow create: if signedIn()
-        && request.resource.data.uid == request.auth.uid
-        && request.resource.data.createdAt == request.time;
+      // Nothing in the app writes feedback; closed so it can't be used as free storage.
+      allow create: if false;
       allow get, list, update, delete: if supportStaff();
     }
 

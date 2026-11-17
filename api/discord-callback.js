@@ -1,5 +1,6 @@
 import { discordRedirectUri, requestOrigin, verifyDiscordState } from '../server/discordOAuth.js';
 import { discordPublicProfile } from '../src/shared/discordProfile.js';
+import { publicMessage } from '../server/publicError.js';
 
 export const discordCallbackPage = (origin, message) => {
   const data = JSON.stringify(message).replace(/</g, '\\u003c');
@@ -40,6 +41,6 @@ export default async function handler(request, response) {
   } catch (error) {
     response.setHeader('Content-Type', 'text/html; charset=utf-8');
     response.setHeader('Cache-Control', 'no-store');
-    return response.status(400).send(discordCallbackPage(origin, { type: 'upet-discord-error', error: error instanceof Error ? error.message : 'Discord connection failed.' }));
+    return response.status(400).send(discordCallbackPage(origin, { type: 'upet-discord-error', error: publicMessage(error, 'Discord connection failed. Try again.') }));
   }
 }

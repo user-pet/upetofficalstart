@@ -4,6 +4,8 @@ import { bearerToken, verifyFirebaseIdentity } from '../server/firebaseAuth.js';
 import { isFounderIdentity } from '../server/modviewPolicy.js';
 import { cleanPresetName, MAX_PROFILE_PRESETS, presetPreview } from '../server/profilePresetPolicy.js';
 import { applyProfileGrants } from '../src/redesign/lib/profileGrants.js';
+import { publicMessage } from '../server/publicError.js';
+import { RateLimitError, checkAccountWriteBurst } from '../server/rateLimit.js';
 
 const fail = (res, status, error) => res.status(status).json({ error });
 
@@ -46,6 +48,7 @@ export default async function handler(req, res) {
       });
     }
 
+    checkAccountWriteBurst(req);
     const body = typeof req.body === 'object' && req.body ? req.body : JSON.parse(req.body || '{}');
     const action = String(body.action || '');
     const presetId = String(body.id || '').trim();
@@ -125,7 +128,10 @@ export default async function handler(req, res) {
 
     return fail(res, 400, 'Unknown profile preset action.');
   } catch (error) {
-    console.error('Profile preset request failed:', error);
-    return fail(res, 400, error?.message || 'Profile preset request failed.');
+    if (error instanceof RateLimitError) {
+      res.setHeader('Retry-After', String(error.retryAfterSeconds));
+      return fail(res, 429, error.message);
+    }
+    return fail(res, 400, publicMessage(error, 'Profile preset request failed.'));
   }
 }

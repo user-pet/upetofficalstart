@@ -6,6 +6,7 @@ import { bearerToken, verifyFirebaseIdentity } from '../server/firebaseAuth.js';
 import { ACCOUNT_STATUSES, assertBusinessReady, GRANTABLE_BADGES, isFounderIdentity, may, STAFF_DEPARTMENTS, STAFF_ROLES, validUsername } from '../server/modviewPolicy.js';
 import { BUSINESS_PROGRAM_ENABLED } from '../src/shared/featureFlags.js';
 import { applyProfileGrants } from '../src/redesign/lib/profileGrants.js';
+import { publicMessage } from '../server/publicError.js';
 
 const fail = (res, status, error) => res.status(status).json({ error });
 const rows = (snapshot) => snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
@@ -268,6 +269,6 @@ export default async function handler(req, res) {
     return fail(res, 400, 'Unknown action.');
   } catch (error) {
     console.error('Modview request failed:', error);
-    return fail(res, 400, error.message || 'Modview request failed.');
+    return fail(res, 400, publicMessage(error, 'Modview request failed.'));
   }
 }

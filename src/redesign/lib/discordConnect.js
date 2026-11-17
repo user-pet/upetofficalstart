@@ -5,6 +5,21 @@ import { useStore } from "./store";
 
 const WIDGET_FIELDS = ["userId", "username", "handle", "avatar", "banner", "decoration", "guildTag", "guildBadge"];
 
+// A result that comes back in the address is only trusted when this tab
+// started a connection a moment ago, so a link someone sends you can't put
+// made-up Discord details (or messages) into your page.
+const PENDING_KEY = "upet-discord-pending";
+const markPending = () => { try { sessionStorage.setItem(PENDING_KEY, String(Date.now())); } catch { /* private mode */ } };
+const takePending = () => {
+  try {
+    const at = Number(sessionStorage.getItem(PENDING_KEY));
+    sessionStorage.removeItem(PENDING_KEY);
+    return Boolean(at) && Date.now() - at < 15 * 60 * 1000;
+  } catch {
+    return false;
+  }
+};
+
 // Connecting Discord: a popup to Discord, back through /api/discord-callback,
 // which hands the public account details (never tokens) to this page.
 // Used where the widget lives (editor › Widgets) and in Settings.
@@ -38,15 +53,18 @@ export function useDiscordConnect() {
       toast.success(`Discord connected as ${c.username}. Press Save to publish.`);
     };
     const receive = (event) => {
-      if (event.origin !== window.location.origin || event.data?.uid !== user.uid) return;
+      if (event.origin !== window.location.origin || !["upet-discord-connected", "upet-discord-error"].includes(event.data?.type)) return;
+      takePending();
       receiveResult(event.data);
     };
     // Without a popup, the callback comes back with the result in the address.
     const hash = window.location.hash;
     if (hash.startsWith("#discord-result=")) {
       window.history.replaceState(window.history.state, "", `${window.location.pathname}${window.location.search}`);
-      try { receiveResult(JSON.parse(decodeURIComponent(hash.slice("#discord-result=".length)))); }
-      catch { toast.error("Discord couldn't finish connecting. Try again."); }
+      if (takePending()) {
+        try { receiveResult(JSON.parse(decodeURIComponent(hash.slice("#discord-result=".length)))); }
+        catch { toast.error("Discord couldn't finish connecting. Try again."); }
+      }
     }
     window.addEventListener("message", receive);
     return () => window.removeEventListener("message", receive);
@@ -54,6 +72,7 @@ export function useDiscordConnect() {
 
   const connect = useCallback(async () => {
     const popup = window.open("", "upet-discord-connect", "popup,width=520,height=760");
+    markPending();
     setBusy(true);
     try {
       const token = await auth?.currentUser?.getIdToken();

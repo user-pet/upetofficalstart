@@ -6,6 +6,7 @@ import { database } from '../server/visitorStore.js';
 import { createR2Upload, deleteR2Media, listR2Media, r2MediaConfigured } from '../server/r2Media.js';
 import { AUDIO_MIME_TYPES } from '../src/shared/mediaTypes.js';
 import { consumeUploadQuota, RateLimitError } from '../server/rateLimit.js';
+import { publicMessage } from '../server/publicError.js';
 
 async function requireMemberAccess(identity) {
   if (isFounderIdentity(identity)) return;
@@ -116,11 +117,15 @@ export default async function handler(request, response) {
 
     return response.status(405).json({ error: 'Method not allowed.' });
   } catch (error) {
-    const message = error instanceof Error ? error.message : 'Blob request failed.';
+    const message = error instanceof RateLimitError ? error.message : publicMessage(error, 'That upload could not be handled. Try again.');
     if (error instanceof RateLimitError) {
       response.setHeader('Retry-After', String(error.retryAfterSeconds));
       return response.status(429).json({ error: message, retryAfter: error.retryAfterSeconds });
     }
-    return response.status(message.includes('Sign in') ? 401 : 400).json({ error: message });
+    // An expired or forged sign-in token (jose errors are ERR_JW…) means "sign in again".
+    if (String(error?.code || '').startsWith('ERR_JW') || message.includes('Sign in')) {
+      return response.status(401).json({ error: 'Sign in again to manage your files.' });
+    }
+    return response.status(400).json({ error: message });
   }
 }

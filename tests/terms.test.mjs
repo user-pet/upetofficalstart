@@ -56,3 +56,22 @@ test('dashboard and sign-in pages cannot be framed by other sites', () => {
   const all = headers.find((rule) => rule.source === '/(.*)');
   assert.ok(all.headers.some((h) => h.key === 'X-Content-Type-Options' && h.value === 'nosniff'));
 });
+
+test('database rules reserve the same names as the app', async () => {
+  const { RESERVED_USERNAMES } = await import('../src/shared/username.js');
+  const rules = readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8');
+  const list = rules.match(/&& !\(username in \[([^\]]+)\]\)/);
+  assert.ok(list, 'validUsername has a reserved list');
+  const inRules = new Set([...list[1].matchAll(/'([^']+)'/g)].map((match) => match[1]));
+  assert.deepEqual([...inRules].sort(), [...RESERVED_USERNAMES].sort());
+});
+
+test('directory rows can only carry official badges a grant backs', async () => {
+  const { BADGE_ORDER } = await import('../src/redesign/lib/profileGrants.js');
+  const rules = readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8');
+  const directory = rules.slice(rules.indexOf('match /directoryProfiles/{username}'), rules.indexOf('allow delete', rules.indexOf('match /directoryProfiles/{username}')));
+  assert.match(directory, /directoryBadgesAllowed\(username\)/);
+  const official = rules.match(/let official = \[([^\]]+)\]/)[1];
+  for (const id of BADGE_ORDER) assert.ok(official.includes(`'${id}'`), id);
+  assert.match(rules, /match \/helpFeedback\/\{feedbackId\} \{[^}]*allow create: if false;/);
+});

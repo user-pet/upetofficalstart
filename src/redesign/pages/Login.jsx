@@ -8,6 +8,14 @@ import { DISCORD_URL } from "../../shared/links.js";
 import { auth } from "../../shared/firebase.js";
 import { acceptTerms } from "../lib/terms";
 
+
+// Only paths on this site: a link like /login?next=//evil.com must not send
+// someone elsewhere right after they log in.
+const safeNext = (value) => {
+  const path = String(value || '');
+  return /^\/(?![/\\])/.test(path) ? path : '';
+};
+
 export default function Login() {
   const { login, loginWithGoogle, register, resetPassword } = useStore();
   const navigate = useNavigate();
@@ -43,7 +51,7 @@ export default function Login() {
       return;
     }
     toast.success(creating ? 'Your account is ready.' : 'Welcome back');
-    const requested = params.get('next');
+    const requested = safeNext(params.get('next'));
     navigate(result.needsClaim ? `/claim${params.get('claim') ? `?username=${encodeURIComponent(params.get('claim'))}` : ''}` : requested || '/dashboard');
   };
 
@@ -68,7 +76,7 @@ export default function Login() {
       return;
     }
     toast.success('Welcome back');
-    navigate(result.needsClaim ? '/claim' : params.get('next') || '/dashboard');
+    navigate(result.needsClaim ? '/claim' : safeNext(params.get('next')) || '/dashboard');
   };
 
   return (

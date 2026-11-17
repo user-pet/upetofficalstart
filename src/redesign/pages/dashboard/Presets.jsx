@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Check, Eye, Loader2, Pencil, Plus, Save, Sparkles, Trash2 } from 'lucide-react';
+import { Check, Eye, Loader2, MoreHorizontal, Pencil, Plus, Save, Trash2 } from 'lucide-react';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '../../components/ui/dropdown-menu';
 import { toast } from 'sonner';
 import { PageTitle, btnCls, ghostCls, inputCls } from '../../components/Controls';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../../components/ui/dialog';
@@ -27,6 +28,8 @@ export default function Presets() {
   const [renaming, setRenaming] = useState('');
   const [renameValue, setRenameValue] = useState('');
   const [createNextOpen, setCreateNextOpen] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState('');
+  const current = useMemo(() => ({ ...user.profile, audio: { ...user.profile.audio, autoplay: false } }), [user.profile]);
 
   const load = async () => {
     try { setData(await listProfilePresets()); }
@@ -88,44 +91,67 @@ export default function Presets() {
     setRenaming('');
   };
 
-  return <div data-testid="profile-presets-page">
-    <PageTitle eyebrow="Your page" title="Saved looks" sub="Keep up to five versions of your page, preview them, and choose which one is live." />
+  const full = data.items.length >= data.max;
+  return <div data-testid="profile-presets-page" className="ws-page">
+    <PageTitle title="Saved looks" sub={`Keep up to ${data.max} versions of your page and switch which one is live in one click.`} />
 
-    <section className="panel mb-5 overflow-hidden rounded-lg border border-line p-4 sm:p-5">
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-center">
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2"><Sparkles className="h-4 w-4 text-primary" /><h2 className="font-display text-base font-bold">Save your current profile</h2></div>
-          <p className="mt-1 text-xs leading-relaxed text-muted-foreground">This captures the page that is live right now. Activate a saved profile to continue editing that version.</p>
-        </div>
-        <form onSubmit={create} className="flex w-full flex-col gap-2 sm:flex-row lg:max-w-xl">
-          <input data-testid="preset-name" className={inputCls} maxLength={40} value={name} onChange={(event) => setName(event.target.value)} placeholder="Preset name, e.g. Blue winter" disabled={data.items.length >= data.max} />
-          <button data-testid="preset-create" disabled={busy || working || data.items.length >= data.max} className={`${btnCls} shrink-0`}><Plus className="h-4 w-4" />Save profile</button>
-        </form>
+    <section className="panel mb-6 grid gap-6 p-5 sm:grid-cols-[10rem_minmax(0,1fr)] sm:items-center sm:p-6">
+      <div className="pointer-events-none hidden h-[17.3rem] w-40 overflow-hidden rounded-md border border-line sm:block" aria-hidden="true">
+        {/* Drawn at a real phone's size (390px), then scaled down to fit. */}
+        <div className="origin-top-left" style={{ width: 390, height: 844, transform: 'scale(0.41)' }}><PreviewFrame profile={current} view="profile" className="h-full w-full" /></div>
       </div>
-      <div className="mt-4 flex items-center gap-3"><div className="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-raised"><div className="h-full rounded-full bg-primary transition-all" style={{ width: `${(data.items.length / data.max) * 100}%` }} /></div><span className="text-xs tabular-nums text-muted-foreground">{data.items.length}/{data.max}</span></div>
+      <div>
+        <h2 className="text-lg font-semibold">Save what you have now</h2>
+        <p className="mt-1 text-sm text-muted-foreground">Keeps a copy of your current page, so you can try something new and come back to it.</p>
+        <form onSubmit={create} className="mt-4 flex flex-col gap-2 sm:flex-row">
+          <input data-testid="preset-name" className={inputCls} maxLength={40} value={name} onChange={(event) => setName(event.target.value)} placeholder="Name it, e.g. Winter blue" disabled={full} />
+          <button data-testid="preset-create" disabled={busy || working || full} className={`${btnCls} shrink-0`}><Plus className="h-4 w-4" />Save look</button>
+        </form>
+        <p className="mt-2 text-xs tabular-nums text-faint">{full ? `All ${data.max} slots are used. Delete one to save another.` : `${data.items.length} of ${data.max} used`}</p>
+      </div>
     </section>
 
-    {loading ? <div className="grid min-h-72 place-items-center"><Loader2 className="h-5 w-5 animate-spin text-primary" /></div> : profiles.length ? <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+    {loading ? <div className="grid min-h-72 place-items-center"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div> : profiles.length ? <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
       {profiles.map((item) => {
         const active = item.id === data.activePresetId;
-        return <article key={item.id} className={`panel overflow-hidden rounded-lg border p-3 transition-colors ${active ? 'border-primary ring-2 ring-line' : 'border-line'}`}>
-          <button type="button" onClick={() => setPreviewId(item.id)} className="relative block w-full text-left" aria-label={`Preview ${item.name}`}>
+        return <article key={item.id} data-testid={`preset-${item.id}`} className={`panel overflow-hidden ${active ? 'border-primary/60' : ''}`}>
+          <button type="button" onClick={() => setPreviewId(item.id)} className="group relative block w-full text-left" aria-label={`Preview ${item.name}`}>
             <PresetPreview profile={item.profile} />
-            <span className="absolute left-3 top-3 rounded-full bg-surface-sunken px-2.5 py-1 text-xs font-bold uppercase tracking-wider text-foreground ">{active ? 'Live now' : 'Saved profile'}</span>
-            <span className="absolute bottom-3 right-3 grid h-9 w-9 place-items-center rounded-full bg-surface-sunken text-foreground "><Eye className="h-4 w-4" /></span>
+            {active && <span className="absolute left-3 top-3 rounded-full bg-primary px-2.5 py-0.5 text-xs font-medium text-primary-foreground">Live</span>}
+            <span className="absolute bottom-3 right-3 hidden items-center gap-1.5 rounded-md bg-background/90 px-2.5 py-1.5 text-xs text-foreground group-hover:inline-flex"><Eye className="h-3.5 w-3.5" />Preview</span>
           </button>
-          <div className="px-1 pb-1 pt-3">
-            {renaming === item.id ? <div className="flex gap-2"><input autoFocus className={`${inputCls} py-2`} maxLength={40} value={renameValue} onChange={(event) => setRenameValue(event.target.value)} /><button type="button" onClick={() => rename(item.id)} className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-primary text-primary-foreground"><Check className="h-4 w-4" /></button></div> : <div className="flex items-center gap-2"><h3 className="min-w-0 flex-1 truncate font-display font-bold">{item.name}</h3><button type="button" aria-label={`Rename ${item.name}`} onClick={() => { setRenaming(item.id); setRenameValue(item.name); }} className="grid h-8 w-8 place-items-center rounded-lg text-muted-foreground hover:bg-surface-raised hover:text-primary"><Pencil className="h-3.5 w-3.5" /></button></div>}
-            <p className="mt-1 truncate text-xs text-muted-foreground">@{item.profile.alias || user.username} · {item.profile.links.length} links</p>
-            <div className="mt-3 grid grid-cols-2 gap-2">
-              <button type="button" disabled={busy || active} onClick={() => run(`activate-${item.id}`, 'activate', { id: item.id }, `${item.name} is now live`)} className={`${btnCls} px-3`}>{busy === `activate-${item.id}` ? <Loader2 className="h-4 w-4 animate-spin" /> : active ? <Check className="h-4 w-4" /> : null}{active ? 'Live' : 'Use profile'}</button>
-              <button type="button" disabled={busy || working} onClick={() => run(`update-${item.id}`, 'update', { id: item.id }, `${item.name} updated`)} className={`${ghostCls} px-3`}><Save className="h-4 w-4" />Update</button>
-            </div>
-            <button type="button" disabled={busy} onClick={() => run(`delete-${item.id}`, 'delete', { id: item.id }, 'Profile preset deleted')} className="mt-2 flex w-full items-center justify-center gap-1.5 rounded-lg py-2 text-xs text-danger hover:bg-danger/10"><Trash2 className="h-3.5 w-3.5" />Delete preset</button>
+          <div className="p-4">
+            {renaming === item.id ? (
+              <form onSubmit={(e) => { e.preventDefault(); rename(item.id); }} className="flex gap-2"><input autoFocus className={inputCls} maxLength={40} value={renameValue} onChange={(event) => setRenameValue(event.target.value)} /><button type="submit" aria-label="Save name" className="grid h-10 w-10 shrink-0 place-items-center rounded-md bg-primary text-primary-foreground"><Check className="h-4 w-4" /></button></form>
+            ) : (
+              <div className="flex items-start gap-2">
+                <div className="min-w-0 flex-1">
+                  <h3 className="truncate text-base font-semibold text-foreground">{item.name}</h3>
+                  <p className="mt-0.5 truncate text-xs text-faint">{item.profile.links.length} links · {item.profile.card.layout === 'grid' ? 'Wall' : item.profile.card.layout} layout</p>
+                </div>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild><button type="button" aria-label={`More for ${item.name}`} className="grid size-8 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-surface-raised hover:text-foreground"><MoreHorizontal className="h-4 w-4" /></button></DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuItem onSelect={() => { setRenaming(item.id); setRenameValue(item.name); }}><Pencil className="h-4 w-4" />Rename</DropdownMenuItem>
+                    <DropdownMenuItem disabled={Boolean(busy) || working} onSelect={() => run(`update-${item.id}`, 'update', { id: item.id }, `${item.name} now matches your current page`)}><Save className="h-4 w-4" />Replace with current page</DropdownMenuItem>
+                    <DropdownMenuItem className="text-danger" onSelect={() => setConfirmDelete(item.id)}><Trash2 className="h-4 w-4" />Delete</DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </div>
+            )}
+            {confirmDelete === item.id ? (
+              <div className="mt-3 flex items-center gap-2 rounded-md border border-danger/40 p-2 text-sm">
+                <span className="flex-1 text-muted-foreground">Delete {item.name}?</span>
+                <button type="button" onClick={() => setConfirmDelete('')} className="h-8 rounded-md px-2 text-muted-foreground hover:text-foreground">Keep</button>
+                <button type="button" disabled={Boolean(busy)} onClick={async () => { await run(`delete-${item.id}`, 'delete', { id: item.id }, 'Look deleted'); setConfirmDelete(''); }} className="h-8 rounded-md bg-danger/15 px-3 text-danger hover:bg-danger/25">Delete</button>
+              </div>
+            ) : (
+              <button type="button" disabled={Boolean(busy) || active} onClick={() => run(`activate-${item.id}`, 'activate', { id: item.id }, `${item.name} is now live`)} className={`${active ? ghostCls : btnCls} mt-3 w-full`}>{busy === `activate-${item.id}` ? <Loader2 className="h-4 w-4 animate-spin" /> : active ? <Check className="h-4 w-4" /> : null}{active ? 'Live now' : 'Make this live'}</button>
+            )}
           </div>
         </article>;
       })}
-    </div> : <div className="panel grid min-h-72 place-items-center rounded-lg border border-dashed p-8 text-center"><div><Sparkles className="mx-auto h-7 w-7 text-primary" /><h2 className="mt-3 font-display text-lg font-bold">Save your first profile</h2><p className="mt-1 text-sm text-muted-foreground">Your current live design will appear here as a visual preset.</p></div></div>}
+    </div> : <div className="panel grid min-h-56 place-items-center border-dashed p-8 text-center"><div><h2 className="text-lg font-semibold">No saved looks yet</h2><p className="mt-1 text-sm text-muted-foreground">Save your current page above, then try something completely different.</p></div></div>}
 
     <Dialog open={Boolean(selected)} onOpenChange={(open) => !open && setPreviewId('')}>
       <DialogContent className="grid h-[calc(100dvh-1rem)] max-h-screen w-[calc(100vw-1rem)] max-w-4xl grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden rounded-lg p-3 sm:h-[92dvh] sm:p-5">
@@ -136,7 +162,7 @@ export default function Presets() {
     </Dialog>
 
     <Dialog open={createNextOpen} onOpenChange={setCreateNextOpen}>
-      <DialogContent className="panel max-w-md rounded-lg">
+      <DialogContent className="max-w-md">
         <DialogHeader className="text-left"><DialogTitle className="font-display text-xl">Create a new profile?</DialogTitle></DialogHeader>
         <div className="rounded-lg border border-line bg-surface-raised p-4">
           <p className="text-sm leading-relaxed text-muted-foreground">Your profile was saved safely as a preset. You can keep editing it, or start a clean profile and build another look.</p>

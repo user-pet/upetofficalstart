@@ -148,8 +148,44 @@ function QrDialog({ url, open, onOpenChange }) {
   );
 }
 
+// Where visitors came from and what they clicked, from the latest visits.
+function ClickStats({ analytics, links }) {
+  const label = (id) => links.find((link) => link.id === id)?.label || "A removed link";
+  const top = (map = {}) => Object.entries(map).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  const topLinks = top(analytics?.byLink);
+  const sources = top(analytics?.byReferrer);
+  const devices = Object.entries(analytics?.byDevice || {});
+  const deviceTotal = devices.reduce((sum, [, n]) => sum + n, 0);
+  const Bar = ({ name, value, max }) => (
+    <li className="text-sm">
+      <div className="flex items-baseline justify-between gap-3"><span className="min-w-0 truncate text-foreground">{name}</span><span className="tabular-nums text-faint">{value}</span></div>
+      <div className="mt-1 h-1.5 rounded-full bg-surface-raised"><div className="h-full rounded-full bg-primary" style={{ width: `${max ? Math.max(4, (value / max) * 100) : 0}%` }} /></div>
+    </li>
+  );
+  return (
+    <section className="panel p-5 sm:p-6" data-testid="overview-clicks" aria-labelledby="clicks-title">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h2 id="clicks-title" className="font-display text-2xl">Clicks and visitors</h2>
+          <p className="mt-1 text-sm text-muted-foreground">From your latest {analytics?.sampleLimit || 40} visits and clicks.</p>
+        </div>
+        {analytics && <p className="text-right"><span className="font-figure text-3xl text-foreground">{number.format(analytics.clicks || 0)}</span><span className="block text-xs text-faint">clicks · {analytics.clickRate || 0}% of views</span></p>}
+      </div>
+      {!analytics ? (
+        <p className="mt-6 text-sm text-muted-foreground">Stats show up once your page has had visitors.</p>
+      ) : (
+        <div className="mt-6 grid gap-6 md:grid-cols-3">
+          <div><h3 className="label mb-3">Top links</h3>{topLinks.length ? <ul className="space-y-3">{topLinks.map(([id, n]) => <Bar key={id} name={label(id)} value={n} max={topLinks[0][1]} />)}</ul> : <p className="text-sm text-faint">No clicks yet.</p>}</div>
+          <div><h3 className="label mb-3">Where they came from</h3>{sources.length ? <ul className="space-y-3">{sources.map(([site, n]) => <Bar key={site} name={site === "direct" ? "Direct or app" : site} value={n} max={sources[0][1]} />)}</ul> : <p className="text-sm text-faint">No visits yet.</p>}</div>
+          <div><h3 className="label mb-3">Devices</h3>{deviceTotal ? <ul className="space-y-3">{devices.map(([device, n]) => <Bar key={device} name={device === "mobile" ? "Phone" : "Computer"} value={n} max={deviceTotal} />)}</ul> : <p className="text-sm text-faint">No visits yet.</p>}</div>
+        </div>
+      )}
+    </section>
+  );
+}
+
 export default function Overview() {
-  const { user, refreshProfileAnalytics, isPreview } = useStore();
+  const { user, refreshProfileAnalytics, isPreview, profileAnalytics } = useStore();
   const p = user.profile;
   const [copied, setCopied] = useState(false);
   const [qrOpen, setQrOpen] = useState(false);
@@ -297,6 +333,8 @@ export default function Overview() {
       </section>
 
       <ActivityChart history={p.viewHistory} isPreview={isPreview} state={analyticsState} onRetry={refresh} />
+
+      <ClickStats analytics={profileAnalytics} links={p.links} />
 
       <div className="grid gap-6 lg:grid-cols-2">
         <section className="panel p-5 sm:p-6" data-testid="overview-suggestions" aria-labelledby="setup-title">

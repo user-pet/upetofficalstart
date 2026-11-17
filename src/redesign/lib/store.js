@@ -785,6 +785,8 @@ export function StoreProvider({ children }) {
   }, [firebaseUser]);
 
   const recordView = useCallback((username) => recordProfileEvent(username, 'view'), []);
+  const recordClick = useCallback((username, linkId) => recordProfileEvent(username, 'click', linkId), []);
+  const [profileAnalytics, setProfileAnalytics] = useState(null);
   const refreshProfileAnalytics = useCallback(async () => {
     const username = currentUserRef.current?.username;
     if (!username || firebaseUser?.isLocalDev) return;
@@ -800,6 +802,7 @@ export function StoreProvider({ children }) {
           viewHistory: Object.entries(analytics.byDay || {}).sort(([a], [b]) => String(a).localeCompare(String(b))).map(([day, count]) => ({ day, count })),
         },
       } : current);
+      setProfileAnalytics({ clicks: analytics.clicks, clickRate: analytics.clickRate, byLink: analytics.byLink, byDevice: analytics.byDevice, byReferrer: analytics.byReferrer, sampleLimit: analytics.sampleLimit });
     })();
     profileAnalyticsLoad.current = { username, until: Date.now() + 5 * 60 * 1000, promise };
     try { await promise; }
@@ -957,6 +960,8 @@ export function StoreProvider({ children }) {
     isTaken,
     recordView,
     refreshProfileAnalytics,
+    profileAnalytics,
+    recordClick,
     switchTo,
     switchToAccount,
     refreshDirectory,

@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useStore } from "../../lib/store";
 import { PageTitle } from "../../components/Controls";
@@ -14,7 +15,8 @@ import EntryTab from "./editor/EntryTab";
 import FontsTab from "./editor/FontsTab";
 import TilesTab from "./editor/TilesTab";
 import PagesTab from "./editor/PagesTab";
-import { EDITOR_TABS, TAB_ALIASES } from "./editorTabs";
+import ShareTab from "./editor/ShareTab";
+import { EDITOR_GROUPS, EDITOR_TABS, TAB_ALIASES, groupOf } from "./editorTabs";
 
 const Background = () => <EffectsTab scope="background" />;
 // Music has two parts: the track and its player, and the lyrics.
@@ -47,6 +49,7 @@ const PANELS = {
   effects: EffectsTab,
   audio: Music,
   entry: EntryTab,
+  share: ShareTab,
 };
 
 export default function Editor() {
@@ -55,6 +58,15 @@ export default function Editor() {
   const asked = TAB_ALIASES[params.get("tab")] || params.get("tab");
   const tab = PANELS[asked] ? asked : "media";
   const Active = PANELS[tab];
+  const group = groupOf(tab);
+  // Going back to a group opens the part you last had open in it.
+  const lastPart = useRef({});
+  lastPart.current[group.id] = tab;
+  const openGroup = (id) => {
+    const next = EDITOR_GROUPS.find((item) => item.id === id);
+    if (next) setParams({ tab: lastPart.current[id] || next.tabs[0] });
+  };
+  const parts = group.tabs.map((id) => EDITOR_TABS.find((item) => item.id === id)).filter(Boolean);
   return (
     <div data-testid="editor-page" className="ws-page">
       <div className="ws-editor">
@@ -63,18 +75,30 @@ export default function Editor() {
             title="Profile editor"
             sub={`Everything here changes user.pet/${user.username}. The preview updates as you go; press Save to publish.`}
           />
-          {/* One pill bar; the open tab is a bone-white pill. */}
-          <Tabs value={tab} onValueChange={(id) => setParams({ tab: id })}>
-            <TabsList aria-label="Editor sections" className="flex h-auto max-w-full flex-nowrap justify-start gap-1 overflow-x-auto rounded-lg [scrollbar-width:none] sm:inline-flex sm:flex-wrap border border-line bg-surface p-1 [corner-shape:round] dark:bg-surface">
-              {EDITOR_TABS.map(({ id, label, Icon }) => (
-                <TabsTrigger key={id} value={id} id={`editor-tab-${id}`} data-testid={`editor-tab-${id}`} className="h-9 shrink-0 gap-2 rounded-md px-3 text-sm text-muted-foreground [corner-shape:round] hover:bg-surface-raised data-[state=active]:bg-foreground data-[state=active]:text-background dark:data-[state=active]:bg-foreground [&_svg]:size-4">
+          {/* A few groups in one pill bar (the open one is a bone-white pill), and the open group's parts underneath. */}
+          <Tabs value={group.id} onValueChange={openGroup}>
+            <TabsList aria-label="Editor sections" data-testid="editor-groups" className="flex h-auto max-w-full flex-nowrap justify-start gap-1 overflow-x-auto rounded-lg [scrollbar-width:none] sm:inline-flex sm:flex-wrap border border-line bg-surface p-1 [corner-shape:round] dark:bg-surface">
+              {EDITOR_GROUPS.map(({ id, label, Icon }) => (
+                <TabsTrigger key={id} value={id} id={`editor-group-${id}`} data-testid={`editor-group-${id}`} className="h-9 shrink-0 gap-2 rounded-md px-3 text-sm text-muted-foreground [corner-shape:round] hover:bg-surface-raised data-[state=active]:bg-foreground data-[state=active]:text-background dark:data-[state=active]:bg-foreground [&_svg]:size-4">
                   <Icon aria-hidden="true" />
                   {label}
                 </TabsTrigger>
               ))}
             </TabsList>
           </Tabs>
-          <div id="editor-panel" role="tabpanel" aria-labelledby={`editor-tab-${tab}`} className="editor-sections mt-6">
+          {parts.length > 1 && (
+            <Tabs value={tab} onValueChange={(id) => setParams({ tab: id })} className="mt-3">
+              <TabsList aria-label={`${group.label} parts`} data-testid="editor-parts" className="max-w-full overflow-x-auto [scrollbar-width:none]">
+                {parts.map(({ id, label, Icon }) => (
+                  <TabsTrigger key={id} value={id} id={`editor-tab-${id}`} data-testid={`editor-tab-${id}`} className="shrink-0 gap-1.5 [&_svg]:size-3.5">
+                    <Icon aria-hidden="true" />
+                    {label}
+                  </TabsTrigger>
+                ))}
+              </TabsList>
+            </Tabs>
+          )}
+          <div id="editor-panel" role="tabpanel" aria-labelledby={parts.length > 1 ? `editor-tab-${tab}` : `editor-group-${group.id}`} className="editor-sections mt-6">
             <Active />
           </div>
         </div>

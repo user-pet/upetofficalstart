@@ -9,8 +9,9 @@ import { ProfileScene, ProfileCard } from '../components/ProfileCard';
 import EntryGate from '../components/EntryGate';
 import { Logo } from '../components/Logo';
 import ProfileShare from '../components/ProfileShare';
-import { PageView } from '../components/ProfilePages';
+import { PageView, stacksPages } from '../components/ProfilePages';
 import { mainSiteUrl, profileFromHost, reportUrl } from '../../shared/profileHost.js';
+import { playTabTitle, tabTitleFrames } from '../lib/tabTitle';
 
 // `hostUsername` is set when the page is opened as name.user.pet.
 export default function ProfilePage({ hostUsername = '' }) {
@@ -56,17 +57,50 @@ export default function ProfilePage({ hostUsername = '' }) {
     return () => { active = false; unsubscribe(); };
   }, [normalized, recordView]);
 
+  // Share settings: tab titles, tab icon and search listing. A locked page
+  // keeps the plain title and icon until it's opened.
+  const locked = Boolean(profile) && !entered && profile.entry?.mode === 'password' && Boolean(profile.entry?.passwordHash && profile.entry?.passwordSalt);
+  const share = profile?.share || {};
+  const ownTitles = !locked && (share.tabTitles || []).length > 0;
+  const titleKey = ownTitles ? JSON.stringify([share.tabTitles, share.tabEffect || 'none', share.tabSpeed || 3]) : '';
+  useEffect(() => {
+    if (!titleKey) return undefined;
+    const [titles, effect, seconds] = JSON.parse(titleKey);
+    return playTabTitle(tabTitleFrames(titles, effect, seconds), (text) => { document.title = text; });
+  }, [titleKey]);
+  const avatar = profile?.media?.avatar;
+  const iconHref = !profile || locked ? '' : share.tabIcon === 'custom' ? share.tabIconUrl || '' : share.tabIcon === 'avatar' && avatar?.src && avatar.type !== 'video' ? avatar.src : '';
+  useEffect(() => {
+    const link = iconHref && document.head.querySelector('link[rel="icon"]');
+    if (!link) return undefined;
+    const before = { href: link.getAttribute('href'), type: link.getAttribute('type') };
+    link.setAttribute('href', iconHref);
+    link.removeAttribute('type');
+    return () => {
+      if (before.href) link.setAttribute('href', before.href);
+      if (before.type) link.setAttribute('type', before.type);
+    };
+  }, [iconHref]);
+  const unlisted = share.searchable === false;
+  useEffect(() => {
+    if (!unlisted) return undefined;
+    const tag = document.createElement('meta');
+    tag.setAttribute('name', 'robots');
+    tag.setAttribute('content', 'noindex');
+    document.head.appendChild(tag);
+    return () => tag.remove();
+  }, [unlisted]);
+
   useEffect(() => {
     if (!profile) return undefined;
-    const locked = !entered && profile.entry?.mode === 'password' && Boolean(profile.entry?.passwordHash && profile.entry?.passwordSalt);
     const pageTitle = !locked && profile.pages?.find((item) => item.slug === pageSlug)?.title;
     const title = locked
       ? `@${profile.username} · user.pet`
       : `${pageTitle ? `${pageTitle} · ` : ''}${profile.displayName || profile.username} (@${profile.username}) · user.pet`;
     const desc = locked
       ? `Protected profile for @${profile.username} on user.pet.`
-      : (profile.bio || `Check out ${profile.displayName || `@${profile.username}`}'s links, music, and profile on user.pet.`);
-    document.title = title;
+      : (profile.share?.searchDescription || profile.bio || `Check out ${profile.displayName || `@${profile.username}`}'s links, music, and profile on user.pet.`);
+    if (!ownTitles) document.title = title;
     const setMeta = (attr, key, content) => {
       let tag = document.head.querySelector(`meta[${attr}="${key}"]`);
       if (!tag) {
@@ -79,9 +113,9 @@ export default function ProfilePage({ hostUsername = '' }) {
     setMeta('name', 'description', desc);
     setMeta('property', 'og:title', title);
     setMeta('property', 'og:description', desc);
-    setMeta('name', 'theme-color', profile.card?.accent || '#07111f');
+    setMeta('name', 'theme-color', profile.share?.color || profile.card?.accent || '#07111f');
     return undefined;
-  }, [profile, entered, pageSlug]);
+  }, [profile, locked, ownTitles, pageSlug]);
 
   const cursorSrc = profile?.media.cursor?.src;
 
@@ -131,8 +165,11 @@ export default function ProfilePage({ hostUsername = '' }) {
     : profile;
 
   const page = entered ? profile.pages?.find((item) => item.slug === pageSlug) : null;
+  // Pages under the profile, reached by scrolling: the address follows the
+  // section on screen without filling the back button's history.
+  const stacked = entered && stacksPages(profile);
   const base = hostUsername ? '' : `/${normalized}`;
-  const openPage = (slug) => navigate(`${base}${slug ? `/${slug}` : ''}` || '/');
+  const openPage = (slug) => navigate(`${base}${slug ? `/${slug}` : ''}` || '/', stacked ? { replace: true } : undefined);
   const address = `${window.location.origin}${base}${page ? `/${page.slug}` : ''}`;
   // A chosen entrance replaces the default arrival, so the two never stack.
   const ownEntrance = (profile.card.entrance || 'none') !== 'none';
@@ -143,19 +180,23 @@ export default function ProfilePage({ hostUsername = '' }) {
       const link = event.target.closest?.('[data-analytics-feature="Profile links"][data-testid^="profile-link-"]');
       if (link) recordClick(normalized, link.dataset.testid.slice('profile-link-'.length));
     }} onMouseMove={onMove} onMouseLeave={() => setTilt({ x: 0, y: 0 })} style={cursorSrc ? { '--upet-custom-cursor': `url("${cursorSrc.replace(/["'()\\\r\n]/g, '')}") 16 16, auto` } : undefined}>
-      {entered && profile.card.layout === 'slideshow' ? <ProfileScene p={profile} fitDesktop className="h-full w-full" /> : <ProfileScene p={sceneProfile} scrollable={entered} fitDesktop={entered && !page} pageNav={entered} activePage={page ? page.slug : ''} onPageChange={openPage} className="h-full w-full">
+      {entered && profile.card.layout === 'slideshow' ? <ProfileScene p={profile} fitDesktop className="h-full w-full" /> : <ProfileScene p={sceneProfile} scrollable={entered} fitDesktop={entered && (stacked || !page)} pageNav={entered} activePage={page ? page.slug : ''} onPageChange={openPage} className="h-full w-full">
         {!entered ? (
           <EntryGate key={normalized} entry={profile.entry} reducedMotion={profile.effects.reducedMotion} speed={profile.effects.speed} accent={profile.card.accent} onEnter={() => setEntered(true)} />
-        ) : page ? (
-          <motion.div key={page.slug} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }} className="w-full">
-            <PageView p={profile} page={page} />
-          </motion.div>
         ) : (
-          <motion.div initial={ownEntrance ? false : { opacity: 0, y: 30, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.6 }} className="w-full" style={{ perspective: 1000 }}>
-            <div style={{ transform: `rotateX(${tilt.x}deg) rotateY(${tilt.y}deg)`, transition: 'transform .15s ease-out' }}>
-              <ProfileCard p={profile} />
-            </div>
-          </motion.div>
+          <>
+            {!stacked && page && (
+              <motion.div key={page.slug} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }} className="w-full">
+                <PageView p={profile} page={page} />
+              </motion.div>
+            )}
+            {/* Stays mounted while a page shows, so the music keeps playing. */}
+            <motion.div hidden={!stacked && Boolean(page)} initial={ownEntrance ? false : { opacity: 0, y: 30, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.6 }} className="w-full" style={{ perspective: 1000 }}>
+              <div style={{ transform: `rotateX(${tilt.x}deg) rotateY(${tilt.y}deg)`, transition: 'transform .15s ease-out' }}>
+                <ProfileCard p={profile} />
+              </div>
+            </motion.div>
+          </>
         )}
       </ProfileScene>}
       <div className="absolute bottom-[max(.75rem,env(safe-area-inset-bottom))] left-3 z-20 flex items-center gap-2">

@@ -12,10 +12,22 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "../components/ui/tabs"
 import { Accordion, AccordionItem } from "../components/ui/accordion";
 import { DISCORD_URL } from "../../shared/links.js";
 import { Logo } from "../components/Logo";
-import { FluidParticlesBackground } from "../components/ui/fluid-particles-background";
 
 // The particle engine is large, so the sparkles load after the page shows.
 const SparklesCore = lazy(() => import("../components/ui/sparkles"));
+// The woven threads behind the page load once someone scrolls past the logo.
+const WebThreads = lazy(() => import("../components/ui/web-threads"));
+
+// The site accent, read from the tokens so re-skinning the site re-skins the
+// threads; the second colour is the accent mixed 45% towards white.
+const accentColors = () => {
+  const accent = (typeof window !== "undefined" && getComputedStyle(document.documentElement).getPropertyValue("--upet-accent").trim()) || "#ff3d8b";
+  const match = /^#?([0-9a-f]{6})$/i.exec(accent);
+  if (!match) return ["#ff3d8b", "#ff94bf"];
+  const n = parseInt(match[1], 16);
+  const light = [n >> 16, (n >> 8) & 255, n & 255].map((c) => Math.round(c + (255 - c) * 0.45));
+  return [`#${match[1]}`, `#${light.map((c) => c.toString(16).padStart(2, "0")).join("")}`];
+};
 
 // Real counts from the registries; "none" options don't count.
 const real = (list) => list.filter((item) => item.id && item.id !== "none").length;
@@ -398,14 +410,19 @@ function Backgrounds({ draft }) {
 export default function Home() {
   const { user } = useStore();
   const draft = useHeroDraft();
-  // The dust starts once someone scrolls past the logo, and fades in with it.
+  // The threads start once someone scrolls past the logo, and fade in with it.
   const dustRef = useRef(null);
   const [dust, setDust] = useState(false);
   const startDust = useRef(() => setDust(true)).current;
+  const [threadColors] = useState(accentColors);
   return (
     <div data-testid="home-page" className="relative isolate">
       <div ref={dustRef} className="pointer-events-none fixed inset-0 -z-10" style={{ opacity: 0 }} aria-hidden="true">
-        {dust && <FluidParticlesBackground className="h-full w-full" maxOpacity={0.1} />}
+        {dust && (
+          <Suspense fallback={null}>
+            <WebThreads colors={threadColors} coreColor="#FFFFFF" threadCount={6} spread={0.18} speed={0.15} frequency={5.7} position={0.51} angle={-15} glow={0.017} falloff={0.56} brightness={0.5} depth={0.01} dpr={1.5} />
+          </Suspense>
+        )}
       </div>
       <LogoIntro onStart={startDust} dustRef={dustRef} />
       <Hero draft={draft} user={user} />

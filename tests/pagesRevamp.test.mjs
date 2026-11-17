@@ -112,3 +112,8 @@ test('uploads: animated pictures are spotted and left alone', async () => {
   const file = new File(['x'], 'a.png', { type: 'image/png' });
   assert.equal(await prepareImage(file, 'banner'), file);
 });
+
+test('text pages keep their paragraphs', () => {
+  const [page] = sanitizeRedesignProfile({ pages: [{ id: 't', type: 'text', title: 'About', body: 'One.\r\n\nTwo.\u0007\tEnd' }] }, 'mika').pages;
+  assert.equal(page.body, 'One.\n\nTwo.\tEnd');
+});

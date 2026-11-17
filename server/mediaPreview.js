@@ -19,5 +19,11 @@ export function isAllowedPreviewSource(value, publicBaseUrl) {
 
 export function previewWidth(value) {
   const width = Math.round(Number(value) || 640);
-  return Math.min(900, Math.max(160, width));
+  return Math.min(1200, Math.max(160, width));
+}
+
+// blur=1 softens the picture; format=jpeg is for link previews.
+export function previewOptions(query = {}) {
+  const one = (value) => (Array.isArray(value) ? value[0] : value);
+  return { blur: one(query.blur) === '1', format: one(query.format) === 'jpeg' ? 'jpeg' : 'webp' };
 }

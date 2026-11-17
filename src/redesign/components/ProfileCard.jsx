@@ -1,4 +1,5 @@
 import {
+  AnimatePresence,
   motion,
   useSpring,
   useReducedMotion,
@@ -39,13 +40,13 @@ import { platformName } from "../lib/platforms";
 import { isSection, isCopy, copyText } from "../lib/links";
 import PlatformIcon from "./PlatformIcon";
 import { BRAND, BADGES } from "../lib/catalog";
-import { activeLyricIndex, waitingForLyric } from "../lib/lyrics";
+import { activeLyricIndex, nextLyricIndex, waitingForLyric } from "../lib/lyrics";
 import StreamingPlayer from "./StreamingPlayer";
 import ProfileFloatingLayer from "./ProfileFloatingLayer";
 import { useProfileFont, nameStyle, profileFontFamily } from "../lib/profileFonts";
 import { pointerCss } from "../lib/pointers";
 import { LinkTile, ClockTile, NoteTile, CountdownTile, ImageTile, boardTiles, tileStyle, liveLinks } from "./ProfileTiles";
-import { PageDots, PageView } from "./ProfilePages";
+import { PageDots, PageView, PageReveal, pageDotsSide, stacksPages } from "./ProfilePages";
 
 const formatTime = (seconds) => {
   const safe = Math.max(0, Number(seconds) || 0);
@@ -503,6 +504,7 @@ const SideLyrics = ({ audio, currentTime, accent, side, cardWidth = 440 }) => {
   return (
     <aside
       data-testid="profile-side-lyrics"
+      data-lyrics-on-pages={audio.lyrics.onPages || "show"}
       aria-label="Synced lyrics"
       className={`upet-side-lyrics pointer-events-none absolute ${side === "left" ? "left-[var(--lyric-inset)]" : "right-[var(--lyric-inset)]"} ${position} z-20`}
       style={{
@@ -552,6 +554,82 @@ const SideLyrics = ({ audio, currentTime, accent, side, cardWidth = 440 }) => {
         )}
       </div>
     </aside>
+  );
+};
+
+const hasSyncedLines = (lines) => (lines || []).some((line) => line.synced !== false);
+
+// The current line in the owner's colours and text effect.
+const currentLineStyle = (lyrics, accent) => {
+  const ink = lyrics.activeColor || "#ffffff";
+  const effect = lyrics.textEffect || "none";
+  return effect === "gradient"
+    ? { color: "transparent", backgroundImage: `linear-gradient(90deg, ${ink}, ${accent})`, WebkitBackgroundClip: "text", backgroundClip: "text" }
+    : { color: ink, textShadow: effect === "glow" ? `0 0 18px ${accent}` : undefined };
+};
+
+// Lyrics as captions across the top or bottom of the screen, like subtitles:
+// shown once the song has started, and empty between lines.
+const CaptionLyrics = ({ audio, currentTime, playing, accent, place, narrowOnly = false }) => {
+  const reduce = useReducedMotion() || audio.reducedMotion;
+  const lyrics = audio.lyrics || {};
+  const lines = lyrics.lines || [];
+  if (!lyrics.enabled || !hasSyncedLines(lines) || (!playing && currentTime === 0)) return null;
+  const active = activeLyricIndex(lines, currentTime);
+  const line = active >= 0 ? lines[active] : null;
+  const backdrop = lyrics.captionBackdrop !== false;
+  const lift = place === "top" ? -8 : 8;
+  return (
+    <aside
+      data-testid="profile-lyric-captions"
+      data-lyrics-on-pages={lyrics.onPages || "show"}
+      aria-label="Synced lyrics"
+      className={`pointer-events-none absolute inset-x-0 z-20 flex justify-center px-4 ${place === "top" ? "top-[max(4.5rem,calc(env(safe-area-inset-top)+3.5rem))]" : "bottom-[max(4.75rem,calc(env(safe-area-inset-bottom)+4.25rem))]"} ${narrowOnly ? "upet-lyrics-narrow-only" : ""}`}
+    >
+      <AnimatePresence mode="wait" initial={false}>
+        {line && (
+          <motion.p
+            key={line.id}
+            initial={reduce ? false : { opacity: 0, y: lift }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={reduce ? { opacity: 0, transition: { duration: 0 } } : { opacity: 0, y: -lift / 2 }}
+            transition={{ duration: reduce ? 0 : 0.28, ease: [0.16, 1, 0.3, 1] }}
+            className="max-w-[min(92%,44rem)] break-words text-center font-bold"
+            style={{ fontSize: `${lyrics.captionSize || 28}px`, lineHeight: 1.22 }}
+          >
+            <span
+              style={backdrop ? { background: "rgba(0,0,0,.58)", padding: "0.1em 0.45em", borderRadius: "0.4em", WebkitBoxDecorationBreak: "clone", boxDecorationBreak: "clone" } : { textShadow: "0 2px 12px rgba(0,0,0,.8)" }}
+            >
+              <span style={currentLineStyle(lyrics, accent)}>{line.text}</span>
+            </span>
+          </motion.p>
+        )}
+      </AnimatePresence>
+    </aside>
+  );
+};
+
+// Lyrics under the player: the line before, the current line, the next one.
+// Before the song starts, and between lines, the next line waits faintly.
+const InlineLyrics = ({ audio, currentTime, accent, narrowOnly = false }) => {
+  const lyrics = audio.lyrics || {};
+  const lines = lyrics.lines || [];
+  if (!lyrics.enabled || !hasSyncedLines(lines)) return null;
+  const active = activeLyricIndex(lines, currentTime);
+  const upcoming = nextLyricIndex(lines, currentTime);
+  const focus = active >= 0 ? active : upcoming >= 0 ? upcoming : lines.length - 1;
+  const quiet = { color: lyrics.textColor || "#b8c0cc", opacity: 0.6 };
+  return (
+    <div
+      data-testid="profile-inline-lyrics"
+      aria-label="Synced lyrics"
+      className={`flex h-[5.75rem] w-full min-w-0 flex-col justify-center gap-1 overflow-hidden px-1 ${narrowOnly ? "upet-lyrics-narrow-only" : ""}`}
+      style={{ textAlign: lyrics.alignment || "center" }}
+    >
+      <p className="truncate text-[0.8125rem]/[1.125rem]" style={quiet}>{lines[focus - 1]?.text || "\u00a0"}</p>
+      <p className="line-clamp-2 break-words text-[1.0625rem]/[1.375rem] font-bold" style={{ ...currentLineStyle(lyrics, accent), opacity: active >= 0 ? 1 : 0.5 }}>{lines[focus]?.text || "\u00a0"}</p>
+      <p className="truncate text-[0.8125rem]/[1.125rem]" style={quiet}>{lines[focus + 1]?.text || "\u00a0"}</p>
+    </div>
   );
 };
 
@@ -616,10 +694,14 @@ export const AudioBar = ({ audio, accent, cardWidth = 440, showcase = false }) =
   const positionClass =
     placement === "left" ? "left-4 sm:left-6" : "right-4 sm:right-6";
   const compactButton = placement === "button";
-  const mobileSideLyrics =
-    mobileViewport &&
-    audio.lyrics?.enabled &&
-    ["left", "right"].includes(audio.lyrics?.display);
+  // Where the lyrics go. Beside the card needs room; phones (and narrow
+  // screens) get the owner's choice for them instead.
+  const lyricDisplay = audio.lyrics?.enabled ? audio.lyrics.display || "player" : "";
+  const besideCard = lyricDisplay === "left" || lyricDisplay === "right";
+  const phonePlace = besideCard ? audio.lyrics.phone || "player" : "";
+  const captionPlace = lyricDisplay === "top" || lyricDisplay === "bottom" ? lyricDisplay : "";
+  const showInline = lyricDisplay === "card" || phonePlace === "card";
+  const mobileSideLyrics = mobileViewport && besideCard && phonePlace === "player";
   const expandedAvailable = Boolean(audio.expandedEnabled) || mobileSideLyrics;
   const openExpanded = () => {
     if (expandedAvailable) setPlayerOpen(true);
@@ -772,13 +854,19 @@ export const AudioBar = ({ audio, accent, cardWidth = 440, showcase = false }) =
           >
             {playerControls({ compact: compactButton, isFloating: true })}
           </div>
+          {showInline && (
+            <div className={`mt-2 rounded-xl bg-black/40 px-2 ${compactButton ? "w-64 max-w-full" : "w-full"}`}>
+              <InlineLyrics audio={audio} currentTime={currentTime} accent={accent} narrowOnly={lyricDisplay !== "card"} />
+            </div>
+          )}
         </ProfileFloatingLayer>
       ) : (
         <div
           data-testid="profile-audio"
-          className="flex w-full min-w-0 justify-center"
+          className={showInline ? "flex w-full min-w-0 flex-col items-center gap-1" : "flex w-full min-w-0 justify-center"}
         >
           {playerControls()}
+          {showInline && <InlineLyrics audio={audio} currentTime={currentTime} accent={accent} narrowOnly={lyricDisplay !== "card"} />}
         </div>
       )}
       {!showcase && popupVisible && (
@@ -863,6 +951,8 @@ export const AudioBar = ({ audio, accent, cardWidth = 440, showcase = false }) =
               side="right"
               cardWidth={cardWidth}
             />
+            {captionPlace && <CaptionLyrics audio={audio} currentTime={currentTime} playing={playing} accent={accent} place={captionPlace} />}
+            {phonePlace === "bottom" && <CaptionLyrics audio={audio} currentTime={currentTime} playing={playing} accent={accent} place="bottom" narrowOnly />}
           </>,
           overlayRoot,
         )}
@@ -1767,6 +1857,106 @@ export const SlideshowPage = ({ p: source }) => {
   );
 };
 
+// Stacked pages: notices which section is on screen as the visitor scrolls,
+// and scrolls to a section chosen from outside (the dots, the editor or the
+// address). While it scrolls itself, the sections it passes are not reported.
+function useStackedPages({ stacked, target, onChange, reducedMotion }) {
+  const regionRef = useRef(null);
+  const shownRef = useRef("");
+  const steerUntil = useRef(0);
+  const arrived = useRef(false);
+  const changeRef = useRef(onChange);
+  const [shown, setShown] = useState("");
+  const reduce = useReducedMotion() || reducedMotion;
+  useEffect(() => {
+    changeRef.current = onChange;
+  });
+  const sectionFor = (slug) => regionRef.current?.querySelector(`[data-page-section="${slug}"]`);
+  const scrollToSection = (slug, smooth) => {
+    const region = regionRef.current;
+    const section = sectionFor(slug);
+    if (!region || !section) return false;
+    steerUntil.current = Date.now() + 1200;
+    shownRef.current = slug;
+    setShown(slug);
+    region.scrollTo({ top: section.offsetTop, behavior: smooth ? "smooth" : "auto" });
+    return true;
+  };
+  // A dot was pressed: go there, then tell the page (which may update the address).
+  const goTo = (slug) => {
+    if (scrollToSection(slug, !reduce)) changeRef.current?.(slug);
+  };
+  useEffect(() => {
+    if (!stacked) {
+      arrived.current = false;
+      shownRef.current = "";
+      return undefined;
+    }
+    const region = regionRef.current;
+    const wanted = target || "";
+    if (!region || wanted === shownRef.current || !sectionFor(wanted)) {
+      arrived.current = true;
+      return undefined;
+    }
+    const first = !arrived.current;
+    arrived.current = true;
+    scrollToSection(wanted, !first && !reduce);
+    if (!first) return undefined;
+    // Opened at a page's address: pictures above can still change height as
+    // they load, so keep that page in place until the visitor scrolls.
+    let stopped = false;
+    const stop = () => {
+      stopped = true;
+    };
+    const timers = [150, 450, 1000, 2000].map((ms) =>
+      setTimeout(() => {
+        const section = sectionFor(wanted);
+        if (!stopped && section) region.scrollTo({ top: section.offsetTop });
+      }, ms),
+    );
+    const events = ["wheel", "touchstart", "pointerdown", "keydown"];
+    events.forEach((name) => region.addEventListener(name, stop, { passive: true }));
+    return () => {
+      timers.forEach(clearTimeout);
+      events.forEach((name) => region.removeEventListener(name, stop));
+    };
+    // scrollToSection and sectionFor only read refs and a state setter.
+  }, [stacked, target, reduce]);
+  useEffect(() => {
+    const region = regionRef.current;
+    if (!stacked || !region) return undefined;
+    let frame = 0;
+    const check = () => {
+      frame = 0;
+      const line = region.scrollTop + region.clientHeight * 0.4;
+      let current = "";
+      region.querySelectorAll("[data-page-section]").forEach((section) => {
+        if (section.offsetTop <= line) current = section.dataset.pageSection || "";
+      });
+      if (Date.now() < steerUntil.current) {
+        if (current === shownRef.current) steerUntil.current = 0;
+        return;
+      }
+      if (current === shownRef.current) return;
+      shownRef.current = current;
+      setShown(current);
+      changeRef.current?.(current);
+    };
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(check);
+    };
+    region.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      region.removeEventListener("scroll", onScroll);
+      cancelAnimationFrame(frame);
+    };
+  }, [stacked]);
+  return { regionRef, shown, goTo };
+}
+
+// Page sections leave this much room on each side of a page for side lyrics.
+const PAGE_HALF_WIDTH = 360;
+
 export const ProfileScene = ({
   p,
   className = "",
@@ -1785,10 +1975,31 @@ export const ProfileScene = ({
   fitPreview = fitPreview && p.card.scrollMode !== "scroll" && !board;
   const [localPage, setLocalPage] = useState("");
   const pages = slideshow ? [] : p.pages || [];
+  // Pages sit under the profile and are reached by scrolling (small home-page
+  // previews keep one screen).
+  const stacked = scrollable && !fitPreview && stacksPages(p);
   const pageSlug = activePage ?? localPage;
-  const page = pages.find((item) => item.slug === pageSlug);
+  const changePage = onPageChange || setLocalPage;
+  const { regionRef, shown, goTo } = useStackedPages({ stacked, target: pageSlug, onChange: changePage, reducedMotion: p.effects.reducedMotion });
+  const page = stacked ? null : pages.find((item) => item.slug === pageSlug);
+  const viewing = stacked ? shown : page?.slug || "";
+  const dotsSide = pageDotsSide(p);
   const content =
-    children || (page ? <PageView p={p} page={page} /> : slideshow ? <SlideshowPage p={p} /> : <ProfileCard p={p} />);
+    children ||
+    (slideshow ? (
+      <SlideshowPage p={p} />
+    ) : stacked ? (
+      <ProfileCard p={p} />
+    ) : (
+      <>
+        {/* The card stays mounted while a page shows, so its music keeps playing. */}
+        <div hidden={Boolean(page)} className="w-full">
+          <ProfileCard p={p} />
+        </div>
+        {page && <PageView p={p} page={page} />}
+      </>
+    ));
+  const pad = "px-4 pb-[max(5.5rem,calc(env(safe-area-inset-bottom)+4.5rem))] pt-[max(1.5rem,env(safe-area-inset-top),var(--preview-safe-top,0px))] sm:px-6 sm:pb-8 sm:pt-[max(2rem,var(--preview-safe-top,0px))]";
   const bg = p.media.background;
   const fontFamily = useProfileFont(p.card.font, p.card.customFontUrl);
   const headlineFamily = useProfileFont(p.card.nameFont, p.card.customFontUrl);
@@ -1799,12 +2010,15 @@ export const ProfileScene = ({
       data-profile-font={fontFamily ? "" : undefined}
       data-profile-headline={headlineFamily ? "" : undefined}
       data-reduce-motion={p.effects.reducedMotion || undefined}
+      data-stacked={stacked || undefined}
+      data-viewing-page={viewing || undefined}
       className={`upet-profile-scene relative overflow-hidden ${pointer ? "upet-custom-cursor" : ""} ${className}`}
       style={{
         background: p.card.bgColor,
         ...(fontFamily ? { "--profile-font": fontFamily } : {}),
         ...(headlineFamily ? { "--profile-headline": headlineFamily } : {}),
         ...(pointer ? { "--upet-custom-cursor": pointer } : {}),
+        ...(viewing ? { "--content-half": `${PAGE_HALF_WIDTH}px` } : {}),
       }}
     >
       {bg.src && (
@@ -1835,15 +2049,19 @@ export const ProfileScene = ({
         <div className="absolute inset-0 z-10">{content}</div>
       ) : scrollable ? (
         <div
+          ref={regionRef}
           data-testid="profile-scroll-region"
-          className={`scroll-thin relative z-10 h-full w-full overflow-x-hidden overscroll-y-contain ${fitPreview ? "overflow-y-hidden" : `overflow-y-auto ${fitDesktop ? "md:overflow-y-hidden" : ""}`}`}
+          className={`scroll-thin relative z-10 h-full w-full overflow-x-hidden overscroll-y-contain ${fitPreview ? "overflow-y-hidden" : `overflow-y-auto ${fitDesktop && !stacked ? "md:overflow-y-hidden" : ""}`}`}
           style={{
             WebkitOverflowScrolling: "touch",
             touchAction: fitPreview ? "none" : "pan-y",
+            ...(stacked ? { scrollSnapType: "y proximity" } : {}),
           }}
         >
           <div
-            className={`flex min-h-full w-full items-start justify-center ${fitPreview ? "p-3 pt-[max(0.75rem,var(--preview-safe-top,0px))]" : "px-4 pb-[max(5.5rem,calc(env(safe-area-inset-bottom)+4.5rem))] pt-[max(1.5rem,env(safe-area-inset-top),var(--preview-safe-top,0px))] sm:px-6 sm:pb-8 sm:pt-[max(2rem,var(--preview-safe-top,0px))]"}`}
+            data-page-section=""
+            className={`flex min-h-full w-full items-start justify-center ${fitPreview ? "p-3 pt-[max(0.75rem,var(--preview-safe-top,0px))]" : pad}`}
+            style={stacked ? { scrollSnapAlign: "start" } : undefined}
           >
             <DesktopFit
               enabled={fitDesktop || fitPreview}
@@ -1853,6 +2071,19 @@ export const ProfileScene = ({
               {content}
             </DesktopFit>
           </div>
+          {stacked &&
+            pages.map((item) => (
+              <div
+                key={item.id}
+                data-page-section={item.slug}
+                className={`flex min-h-full w-full items-start justify-center ${pad}`}
+                style={{ scrollSnapAlign: "start" }}
+              >
+                <PageReveal reducedMotion={p.effects.reducedMotion} className="my-auto w-full">
+                  <PageView p={p} page={item} />
+                </PageReveal>
+              </div>
+            ))}
         </div>
       ) : (
         <div className="relative z-10 flex h-full w-full items-center justify-center p-6">
@@ -1868,8 +2099,8 @@ export const ProfileScene = ({
         data-profile-overlay-root
         className="pointer-events-none absolute inset-0 z-20 overflow-hidden"
       />
-      {pageNav && pages.length > 0 && (
-        <PageDots p={p} active={page ? page.slug : ""} onChange={onPageChange || setLocalPage} />
+      {pageNav && pages.length > 0 && dotsSide && (
+        <PageDots p={p} active={viewing} side={dotsSide} stacked={stacked} onChange={stacked ? goTo : changePage} />
       )}
     </div>
   );

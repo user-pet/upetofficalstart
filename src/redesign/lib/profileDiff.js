@@ -21,7 +21,7 @@ const GROUPS = {
   media: 'Media', effects: 'Effects', entry: 'Entry screen', card: 'Card', links: 'Links',
   widgets: 'Widgets', audio: 'Audio', tooltips: 'Tooltips', badgeStyle: 'Badges', badges: 'Badges',
   shownBadges: 'Badges', badgeOrder: 'Badges', linkStyle: 'Links', integrations: 'Connections',
-  pages: 'Pages', pageStyle: 'Page style',
+  pages: 'Pages', pageStyle: 'Page style', share: 'Share',
 };
 
 // "card.accent" -> "Card · accent", "audio.lyrics.lines" -> "Audio · lyrics lines"

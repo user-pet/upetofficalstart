@@ -7,6 +7,9 @@ import { profileName } from '../../shared/profileIdentity.js';
 import { BADGE_ORDER, OFFICIAL_BADGES, orderBadges } from './profileGrants.js';
 import { sanitizeMusicEmbed } from '../../shared/musicEmbeds.js';
 
+// Browser tab, search listing and link previews. Defaults keep things as they were.
+export const SHARE_DEFAULTS = Object.freeze({ tabIcon: 'site', tabIconUrl: '', tabTitles: [], tabEffect: 'none', tabSpeed: 3, searchable: true, searchDescription: '', image: 'avatar', imageUrl: '', blur: false, color: '', caption: 'auto', captionText: '' });
+
 const clamp = (value, min, max, fallback) => {
   const number = Number(value);
   return Number.isFinite(number) ? Math.min(max, Math.max(min, number)) : fallback;
@@ -81,6 +84,8 @@ export const defaultProfile = (username = '') => ({
   pages: [],
   // How extra pages look. Classic keeps pages as they first were.
   pageStyle: { ...PAGE_STYLE_DEFAULTS },
+  // How the page looks in a browser tab, in search results and as a shared link.
+  share: { ...SHARE_DEFAULTS, tabTitles: [] },
   views: 0,
   viewHistory: [],
   badges: [],
@@ -95,7 +100,7 @@ export const defaultProfile = (username = '') => ({
     discord: { enabled: false, userId: '', username: '', handle: '', avatar: '', banner: '', decoration: '', guildTag: '', guildBadge: '', publicFlags: 0, layout: 'compact', showBanner: true, showBadges: true, glow: 0, alpha: 0.5, radius: 16, accent: '#5865f2' },
     tiktok: { enabled: false, username: '', videoUrl: '', alpha: 0.5, radius: 16, accent: '#25f4ee' },
   },
-  audio: { src: '', sourceType: 'upload', sourceUrl: '', embedUrl: '', embedProvider: '', title: '', artist: '', cover: '', autoplay: false, volume: 0.6, loop: true, playerPlacement: 'card', popupOnLoad: false, popupSide: 'left', playerBackground: '#000000', playerTextColor: '#ffffff', playerOpacity: 0.3, playerScale: 100, playerRadius: 12, playerBlur: 0, playerCoverSize: 36, playerEffect: 'none', playerShowProgress: false, playerProgressStyle: 'rounded', playerProgressHeight: 4, playerProgressColor: '#6cc4ff', playerProgressGlow: false, playerShowCover: true, playerShowArtist: true, playerBorder: true, expandedEnabled: false, expandedStyle: 'vinyl', expandedBackground: '#111319', expandedTextColor: '#ffffff', expandedOpacity: 0.98, expandedRadius: 30, expandedBlur: 16, expandedWidth: 512, expandedArtworkSize: 250, expandedEffect: 'none', expandedShowTimes: true, expandedShowSkip: true, expandedShowLyrics: true, lyrics: { enabled: false, lines: [], textEffect: 'none', alignment: 'center', display: 'player', textColor: '#b8c0cc', activeColor: '#ffffff', textSize: 42, panelStyle: 'clear', sideVertical: 'center', sideWidth: 420, sideInset: 4, sideTextSize: 56, popout: true } },
+  audio: { src: '', sourceType: 'upload', sourceUrl: '', embedUrl: '', embedProvider: '', title: '', artist: '', cover: '', autoplay: false, volume: 0.6, loop: true, playerPlacement: 'card', popupOnLoad: false, popupSide: 'left', playerBackground: '#000000', playerTextColor: '#ffffff', playerOpacity: 0.3, playerScale: 100, playerRadius: 12, playerBlur: 0, playerCoverSize: 36, playerEffect: 'none', playerShowProgress: false, playerProgressStyle: 'rounded', playerProgressHeight: 4, playerProgressColor: '#6cc4ff', playerProgressGlow: false, playerShowCover: true, playerShowArtist: true, playerBorder: true, expandedEnabled: false, expandedStyle: 'vinyl', expandedBackground: '#111319', expandedTextColor: '#ffffff', expandedOpacity: 0.98, expandedRadius: 30, expandedBlur: 16, expandedWidth: 512, expandedArtworkSize: 250, expandedEffect: 'none', expandedShowTimes: true, expandedShowSkip: true, expandedShowLyrics: true, lyrics: { enabled: false, lines: [], textEffect: 'none', alignment: 'center', display: 'player', phone: 'player', onPages: 'show', captionSize: 28, captionBackdrop: true, textColor: '#b8c0cc', activeColor: '#ffffff', textSize: 42, panelStyle: 'clear', sideVertical: 'center', sideWidth: 420, sideInset: 4, sideTextSize: 56, popout: true } },
   tooltips: { enabled: true, style: 'glass', color: '#0b1626', textColor: '#ffffff', position: 'top' },
   badgeStyle: { style: 'soft', bgAlpha: 0.15, size: 14, glow: 0, monochrome: false, color: '#6cc4ff' },
   shop: { enabled: false, private: true, name: '', description: '', contactUrl: '', currency: 'GBP', design: {}, products: [] },
@@ -113,6 +118,25 @@ const cleanMedia = (source = {}) => ({
   x: clamp(source.x, 0, 100, 50),
   y: clamp(source.y, 0, 100, 50),
 });
+
+export function sanitizeShare(source = {}) {
+  const share = source && typeof source === 'object' ? source : {};
+  return {
+    tabIcon: oneOf(share.tabIcon, ['site', 'avatar', 'custom'], 'site'),
+    tabIconUrl: assetUrl(share.tabIconUrl),
+    tabTitles: Array.isArray(share.tabTitles) ? share.tabTitles.map((title) => text(title, 60).trim()).filter(Boolean).slice(0, 5) : [],
+    tabEffect: oneOf(share.tabEffect, ['none', 'typewriter', 'scroll'], 'none'),
+    tabSpeed: clamp(share.tabSpeed, 1, 10, 3),
+    searchable: share.searchable !== false,
+    searchDescription: text(share.searchDescription, 160).trim(),
+    image: oneOf(share.image, ['avatar', 'banner', 'custom', 'none'], 'avatar'),
+    imageUrl: assetUrl(share.imageUrl),
+    blur: Boolean(share.blur),
+    color: color(share.color, ''),
+    caption: oneOf(share.caption, ['auto', 'own', 'none'], 'auto'),
+    captionText: text(share.captionText, 200).trim(),
+  };
+}
 
 export function sanitizeRedesignProfile(source = {}, username = '') {
   const fallback = defaultProfile(username);
@@ -176,7 +200,8 @@ export function sanitizeRedesignProfile(source = {}, username = '') {
       platforms: type === 'games' && Array.isArray(item?.platforms) ? [...new Set(item.platforms)].filter((id) => GAME_PLATFORMS.some((entry) => entry.id === id)).slice(0, 8) : [],
       hidePast: type === 'dates' && Boolean(item?.hidePast),
       heading: text(item?.heading, 40),
-      body: text(String(item?.body ?? '').replace(/\r/g, ''), 2000),
+      // Text pages keep their line breaks (and only those).
+      body: String(item?.body ?? '').replace(/\r/g, '').replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, '').slice(0, 2000),
       rows: Array.isArray(item?.rows) ? item.rows.slice(0, 24).map((row) => ({ label: text(row?.label, 40), value: text(row?.value, 120) })).filter((row) => row.label || row.value) : [],
       // Blank items are dropped before the limit, so they never cost a real one its place.
       items: Array.isArray(item?.items) ? item.items.slice(0, 64).map((entry, entryIndex) => ({
@@ -207,6 +232,8 @@ export function sanitizeRedesignProfile(source = {}, username = '') {
     headingEffect: effectChoice(HEADING_EFFECTS, ps.headingEffect, 'none'),
     headingGlow: clamp(ps.headingGlow, 0, 1, 0),
     glowColor: color(ps.glowColor, ''),
+    nav: oneOf(ps.nav, ['scroll', 'single'], 'scroll'),
+    dots: oneOf(ps.dots, ['auto', 'left', 'right', 'hidden'], 'auto'),
   };
   const lyricLines = Array.isArray(source.audio?.lyrics?.lines) ? source.audio.lyrics.lines.slice(0, 150).map((line, index) => ({
     id: text(line?.id || `lyric-${index}`, 80),
@@ -250,6 +277,7 @@ export function sanitizeRedesignProfile(source = {}, username = '') {
     tiles,
     pages,
     pageStyle,
+    share: sanitizeShare(source.share),
     views: clamp(source.views, 0, Number.MAX_SAFE_INTEGER, 0),
     viewHistory: Array.isArray(source.viewHistory) ? source.viewHistory.slice(-30).map((row) => ({ day: text(row?.day, 10), count: clamp(row?.count, 0, 1000000, 0) })) : [],
     badges,
@@ -409,7 +437,15 @@ export function sanitizeRedesignProfile(source = {}, username = '') {
         lines: lyricLines,
         textEffect: oneOf(source.audio?.lyrics?.textEffect, ['none', 'glow', 'fade', 'gradient'], 'none'),
         alignment: oneOf(source.audio?.lyrics?.alignment, ['center', 'left', 'right'], 'center'),
-        display: oneOf(source.audio?.lyrics?.display, ['left', 'right', 'player'], 'player'),
+        // player: in the expanded player; left/right: beside the card; card: under the
+        // player; top/bottom: captions across the screen.
+        display: oneOf(source.audio?.lyrics?.display, ['left', 'right', 'player', 'card', 'top', 'bottom'], 'player'),
+        // Where side lyrics go on phones, which have no room beside the card.
+        phone: oneOf(source.audio?.lyrics?.phone, ['player', 'bottom', 'card'], 'player'),
+        // Side lyrics and captions while a page is on screen.
+        onPages: oneOf(source.audio?.lyrics?.onPages, ['show', 'hide'], 'show'),
+        captionSize: clamp(source.audio?.lyrics?.captionSize, 18, 48, 28),
+        captionBackdrop: source.audio?.lyrics?.captionBackdrop !== false,
         textColor: color(source.audio?.lyrics?.textColor, '#b8c0cc'),
         activeColor: color(source.audio?.lyrics?.activeColor, '#ffffff'),
         textSize: clamp(source.audio?.lyrics?.textSize, 18, 72, 42),

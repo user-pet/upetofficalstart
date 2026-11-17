@@ -1,9 +1,11 @@
 import { useState } from "react";
+import { motion, useReducedMotion } from "framer-motion";
 import { ArrowUpRight, ChevronLeft, ChevronRight } from "lucide-react";
 import { tileStyle } from "./ProfileTiles";
 import { FxText } from "./ProfileBits";
 import { hexA } from "./Widgets";
 import { GAME_PLATFORMS, PAGE_STYLE_DEFAULTS } from "../lib/effectRegistry";
+export { stacksPages, pageDotsSide } from "../lib/pageNav";
 
 /*
  * Extra pages on a profile (user.pet/name/page). Part of the public profile
@@ -17,10 +19,21 @@ import { GAME_PLATFORMS, PAGE_STYLE_DEFAULTS } from "../lib/effectRegistry";
 const TEXT_STYLES = ["classic", "magazine", "spine", "numbers"];
 const ROTATIONS = [-4, 3, -2, 5, -3, 2, -5, 4];
 
-export function PageDots({ p, active, onChange }) {
+// A page fades up the first time it scrolls into view.
+export function PageReveal({ children, reducedMotion = false, className = "" }) {
+  const reduce = useReducedMotion() || reducedMotion;
+  if (reduce) return <div className={className}>{children}</div>;
+  return (
+    <motion.div className={className} initial={{ opacity: 0, y: 24 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.15 }} transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}>
+      {children}
+    </motion.div>
+  );
+}
+
+export function PageDots({ p, active, onChange, side = "left", stacked = false }) {
   const stops = [{ slug: "", title: "Profile" }, ...p.pages];
   return (
-    <nav className="upet-page-dots" aria-label="Pages" data-testid="profile-page-dots">
+    <nav className="upet-page-dots" aria-label="Pages" data-testid="profile-page-dots" data-side={side} data-stacked={stacked || undefined}>
       {stops.map((stop) => {
         const current = (active || "") === stop.slug;
         return (

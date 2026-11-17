@@ -98,7 +98,9 @@ export const PAGE_TYPES = entries([
 ]);
 
 // How extra pages look until someone changes it: as pages first looked.
-export const PAGE_STYLE_DEFAULTS = Object.freeze({ style: "classic", panel: "auto", hideHeadings: false, headingColor: "", headingShadow: false, counter: true, bigNumbers: true, headingSize: 100, headingEffect: "none", headingGlow: 0, glowColor: "" });
+// nav: "scroll" stacks pages under the profile; "single" shows one at a time.
+// dots: where the page dots sit ("auto" keeps them clear of side lyrics).
+export const PAGE_STYLE_DEFAULTS = Object.freeze({ style: "classic", panel: "auto", hideHeadings: false, headingColor: "", headingShadow: false, counter: true, bigNumbers: true, headingSize: 100, headingEffect: "none", headingGlow: 0, glowColor: "", nav: "scroll", dots: "auto" });
 
 // How the items on a page are laid out. Classic is how pages first looked.
 export const PAGE_STYLES = entries([

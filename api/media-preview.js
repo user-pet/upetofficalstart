@@ -1,5 +1,5 @@
 import sharp from 'sharp';
-import { isAllowedPreviewSource, previewWidth } from '../server/mediaPreview.js';
+import { isAllowedPreviewSource, previewOptions, previewWidth } from '../server/mediaPreview.js';
 
 const MAX_SOURCE_BYTES = 50 * 1024 * 1024;
 
@@ -18,13 +18,17 @@ export default async function handler(request, response) {
 
     const input = Buffer.from(await upstream.arrayBuffer());
     if (!input.length || input.length > MAX_SOURCE_BYTES) throw new Error('Media is too large for a preview.');
-    const output = await sharp(input, { animated: false, failOn: 'none', limitInputPixels: 50_000_000 })
+    // Link previews ask for JPEG (some apps can't show WebP), sometimes blurred.
+    const { blur, format } = previewOptions(request.query);
+    let image = sharp(input, { animated: false, failOn: 'none', limitInputPixels: 50_000_000 })
       .rotate()
-      .resize({ width: previewWidth(request.query?.w), fit: 'inside', withoutEnlargement: true })
-      .webp({ quality: 68, effort: 3 })
-      .toBuffer();
+      .resize({ width: previewWidth(request.query?.w), fit: 'inside', withoutEnlargement: true });
+    if (blur) image = image.blur(24);
+    const output = format === 'jpeg'
+      ? await image.flatten({ background: '#000000' }).jpeg({ quality: 82, mozjpeg: true }).toBuffer()
+      : await image.webp({ quality: 68, effort: 3 }).toBuffer();
 
-    response.setHeader('Content-Type', 'image/webp');
+    response.setHeader('Content-Type', format === 'jpeg' ? 'image/jpeg' : 'image/webp');
     response.setHeader('Cache-Control', 'public, max-age=31536000, s-maxage=31536000, immutable');
     return response.status(200).send(output);
   } catch (error) {

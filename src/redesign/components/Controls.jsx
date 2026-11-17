@@ -113,25 +113,50 @@ export const ToggleRow = ({ label, checked, onChange, testid, hint }) => (
   </label>
 );
 
-export const ChoiceChips = ({ value, options, onChange, testid }) => (
-  <div className="flex flex-wrap gap-2">
-    {options.map((option) => {
-      const [id, label] = Array.isArray(option) ? option : [option, option];
-      return (
+// Two or three short choices sit in one compact row; anything longer is a
+// dropdown, which keeps the editor tidy. `as` forces "chips" or "menu".
+const humanize = (testid = "") => testid.replace(/[-_]+/g, " ").replace(/^./, (c) => c.toUpperCase());
+export const ChoiceChips = ({ value, options, onChange, testid, label, as }) => {
+  const list = options.map((option) => (Array.isArray(option) ? option : [option, option]));
+  const plainText = list.every(([, text]) => typeof text === "string" || typeof text === "number");
+  const menu = plainText && as !== "chips" && (as === "menu" || list.length > 3 || list.some(([, text]) => String(text).length > 16));
+  if (menu) {
+    const index = list.findIndex(([id]) => id === value);
+    return (
+      <div className="relative w-full max-w-sm">
+        <select
+          data-testid={testid}
+          aria-label={label || humanize(testid) || "Choose"}
+          value={index < 0 ? "" : String(index)}
+          onChange={(event) => onChange(list[Number(event.target.value)][0])}
+          className="h-10 w-full appearance-none rounded-md border border-line bg-surface-raised pl-3 pr-9 text-sm text-foreground outline-hidden hover:border-line-strong focus:border-primary focus:ring-2 focus:ring-primary/20"
+        >
+          {index < 0 && <option value="" disabled>Choose…</option>}
+          {list.map(([id, text], optionIndex) => (
+            <option key={String(id)} value={String(optionIndex)}>{text}</option>
+          ))}
+        </select>
+        <ChevronDown className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-faint" aria-hidden="true" />
+      </div>
+    );
+  }
+  return (
+    <div className="inline-flex max-w-full flex-wrap gap-0.5 rounded-md border border-line bg-surface-sunken p-0.5" role="group" aria-label={label || humanize(testid) || undefined} data-testid={testid}>
+      {list.map(([id, text]) => (
         <button
           type="button"
-          key={id}
+          key={String(id)}
           data-testid={testid ? `${testid}-${id}` : undefined}
           onClick={() => onChange(id)}
           aria-pressed={value === id}
-          className={`h-9 rounded-md border px-3 text-sm ${value === id ? "border-primary bg-primary/10 text-foreground" : "border-line bg-transparent text-muted-foreground hover:border-line-strong hover:text-foreground"}`}
+          className={`h-8 rounded-[5px] px-3 text-sm ${value === id ? "bg-primary/15 text-foreground" : "text-muted-foreground hover:bg-surface-raised hover:text-foreground"}`}
         >
-          {label}
+          {text}
         </button>
-      );
-    })}
-  </div>
-);
+      ))}
+    </div>
+  );
+};
 
 export const Field = ({ label, children, hint }) => (
   <label className="block space-y-2">

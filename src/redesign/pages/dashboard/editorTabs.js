@@ -1,4 +1,4 @@
-import { UserRound, CreditCard, Wand2, Link2, Music, DoorOpen, LayoutGrid, FileStack, Type, Image, Puzzle } from "lucide-react";
+import { UserRound, CreditCard, Wand2, Link2, Music, DoorOpen, LayoutGrid, FileStack, Type, Image, Puzzle, Share2, Palette, LayoutTemplate } from "lucide-react";
 
 // The single list of editor sections. The tab row and Ctrl+K both read it,
 // so the editor has exactly one navigation.
@@ -14,7 +14,20 @@ export const EDITOR_TABS = [
   { id: "effects", label: "Effects", Icon: Wand2 },
   { id: "audio", label: "Music", Icon: Music },
   { id: "entry", label: "Entry", Icon: DoorOpen },
+  { id: "share", label: "Share", Icon: Share2 },
 ];
+// The editor's top bar: a few groups, each with its parts in a row underneath.
+// Parts keep their own addresses (?tab=pages), so old links still work.
+export const EDITOR_GROUPS = [
+  { id: "you", label: "You", Icon: UserRound, tabs: ["media"] },
+  { id: "links", label: "Links", Icon: Link2, tabs: ["links", "widgets"] },
+  { id: "layout", label: "Layout", Icon: LayoutTemplate, tabs: ["card", "tiles", "pages"] },
+  { id: "style", label: "Style", Icon: Palette, tabs: ["background", "fonts", "effects"] },
+  { id: "music", label: "Music", Icon: Music, tabs: ["audio"] },
+  { id: "share", label: "Entry & share", Icon: Share2, tabs: ["entry", "share"] },
+];
+export const groupOf = (tab) => EDITOR_GROUPS.find((group) => group.tabs.includes(tab)) || EDITOR_GROUPS[0];
+
 // Older addresses that still open the right section.
 export const TAB_ALIASES = { lyrics: "audio" };
 // tab=lyrics opens Music › Lyrics (see Editor.jsx).
@@ -44,4 +57,9 @@ export const EDITOR_SEARCH = [
   ["/dashboard/editor?tab=audio", "Music player", "Music"],
   ["/dashboard/editor?tab=audio&part=lyrics", "Find and sync lyrics", "Music"],
   ["/dashboard/editor?tab=entry", "Click-to-enter screen and password", "Entry"],
+  ["/dashboard/editor?tab=share", "Browser tab: icon, titles and title effects", "Share"],
+  ["/dashboard/editor?tab=share", "Search engines: listing and description", "Share"],
+  ["/dashboard/editor?tab=share", "Link previews: picture, blur, colour, Discord, X and iMessage", "Share"],
+  ["/dashboard/editor?tab=audio&part=lyrics", "Lyric placement: captions, under the player, beside the card", "Music"],
+  ["/dashboard/editor?tab=pages&part=style", "Scroll down to pages, page dots", "Pages"],
 ];

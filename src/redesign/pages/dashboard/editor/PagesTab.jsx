@@ -557,12 +557,12 @@ function StyleSketch({ id }) {
   );
 }
 
-function StylePart({ pages, openId }) {
+function StylePart({ pages, previewId }) {
   const { user, setProfile } = useStore();
   const p = user.profile;
   const s = { ...PAGE_STYLE_DEFAULTS, ...(p.pageStyle || {}) };
   const set = (key) => (value) => setProfile(`pageStyle.${key}`, value);
-  const shown = pages.find((page) => page.id === openId);
+  const shown = pages.find((page) => page.id === previewId);
   const overrides = pages.filter((page) => page.style && page.style !== s.style);
   return (
     <>
@@ -590,6 +590,20 @@ function StylePart({ pages, openId }) {
           })}
         </div>
         {overrides.length > 0 && <p className="mt-3 text-xs text-faint">{overrides.map((page) => page.title || "Untitled").join(", ")} {overrides.length === 1 ? "has" : "have"} a style of {overrides.length === 1 ? "its" : "their"} own.</p>}
+      </Panel>
+
+      <Panel title="Getting around" desc="How visitors move from your profile to your pages." testid="page-nav-panel">
+        <div className="space-y-5">
+          <div>
+            <ChoiceChips testid="page-nav" value={s.nav} options={[["scroll", "Scroll down"], ["single", "One at a time"]]} onChange={set("nav")} />
+            <p className="mt-3 text-xs text-faint">{s.nav === "scroll" ? "Your pages sit under your profile. Visitors scroll down to them; the dots show where they are and jump straight to a page." : "Each page replaces your profile on screen. Visitors switch with the dots, and your music keeps playing."}</p>
+          </div>
+          <div>
+            <p className="label">Page dots</p>
+            <div className="mt-2"><ChoiceChips testid="page-dots" value={s.dots} options={[["auto", "Automatic"], ["left", "Left"], ["right", "Right"], ["hidden", "Hidden"]]} onChange={set("dots")} /></div>
+            <p className="mt-3 text-xs text-faint">{s.dots === "auto" ? "On the left, or on the right when your lyrics are on the left." : s.dots === "hidden" ? (s.nav === "single" ? "Without dots, visitors can only reach a page by its address." : "Visitors still reach your pages by scrolling.") : "On phones they sit along the same edge, out of the way."}</p>
+          </div>
+        </div>
       </Panel>
 
       <Panel title="Panel" desc="The box behind a page's content, in your card's colours." testid="page-panel-panel">
@@ -638,23 +652,34 @@ export default function PagesTab() {
   const setPart = (value) => setParams({ tab: "pages", ...(value === "style" ? { part: "style" } : {}) }, { replace: true });
   const choosePart = (value) => {
     // Style changes need a page in the preview to be seen.
-    if (value === "style" && !openId && pages[0]) setPreviewPage(pages[0].id);
+    if (value === "style" && !pages.some((page) => page.id === previewId) && pages[0]) setPreviewPage(openId || pages[0].id);
     setPart(value);
   };
   const previewId = usePreviewPage();
-  const openId = pages.some((page) => page.id === previewId) ? previewId : "";
+  const [openId, setOpenId] = useState(() => (pages.some((page) => page.id === previewId) ? previewId : pages[0]?.id || ""));
   const [choosing, setChoosing] = useState(false);
   const [freshId, setFreshId] = useState("");
   const globalStyle = p.pageStyle?.style || "classic";
 
   // The preview follows the page being edited, and goes back to the profile
   // when you leave this tab. A page is shown straight away if there is one.
-  const firstId = pages[0]?.id || "";
-  const [arrival] = useState(() => openId || firstId);
+  const [arrival] = useState(openId);
   useEffect(() => {
     setPreviewPage(arrival);
     return () => setPreviewPage("");
   }, [arrival]);
+  // Picking a page in the preview (its dots, or scrolling to it) opens it here
+  // too; scrolling back up to the profile leaves your page open.
+  const [seenPreview, setSeenPreview] = useState(previewId);
+  if (previewId !== seenPreview) {
+    setSeenPreview(previewId);
+    if (previewId && previewId !== openId && pages.some((page) => page.id === previewId)) setOpenId(previewId);
+  }
+  const openPage = (id) => {
+    setFreshId("");
+    setOpenId(id);
+    if (id) setPreviewPage(id);
+  };
   // Focus goes to the new page's first field, not back to the Add button.
   const justCreated = useRef(false);
 
@@ -667,12 +692,14 @@ export default function PagesTab() {
     save([...pages, page]);
     justCreated.current = choosing;
     setChoosing(false);
+    setOpenId(page.id);
     setFreshId(page.id);
     setPreviewPage(page.id);
   };
   const remove = (page) => {
     save(pages.filter((item) => item.id !== page.id));
-    if (openId === page.id) setPreviewPage("");
+    if (openId === page.id) setOpenId("");
+    if (previewId === page.id) setPreviewPage("");
     toast.success(`${page.title || "Page"} removed. Undo puts it back.`);
   };
   const openAdd = () => (pages.length >= MAX_PAGES ? toast.error(`You can have up to ${MAX_PAGES} extra pages.`) : setChoosing(true));
@@ -695,7 +722,7 @@ export default function PagesTab() {
         )}
       </div>
 
-      {part === "style" ? <StylePart pages={pages} openId={openId} /> : pages.length ? (
+      {part === "style" ? <StylePart pages={pages} previewId={previewId} /> : pages.length ? (
         <Panel title="Your pages" desc="Each page has its own address behind your profile. Drag to change the order; open one to edit it, and the preview follows." testid="pages-list">
           <SortableList
             items={pages}
@@ -711,7 +738,7 @@ export default function PagesTab() {
                 <div data-testid={`page-row-${page.type}`}>
                   <div className="flex items-center gap-3">
                     <Icon className="size-4 shrink-0 text-faint" aria-hidden="true" />
-                    <button type="button" onClick={() => { setFreshId(""); setPreviewPage(open ? "" : page.id); }} aria-expanded={open} className="min-w-0 flex-1 text-left" data-testid={`page-open-${page.slug}`}>
+                    <button type="button" onClick={() => openPage(open ? "" : page.id)} aria-expanded={open} className="min-w-0 flex-1 text-left" data-testid={`page-open-${page.slug}`}>
                       <span className="block truncate text-sm text-foreground hover:text-primary">{page.title || "Untitled page"}</span>
                       <span className="block truncate text-xs text-faint">{TYPE_NAMES[page.type]}{page.style ? ` · ${effectLabel(PAGE_STYLES, page.style)}` : ""} · /{page.slug || "…"}</span>
                     </button>

@@ -145,14 +145,36 @@ const WaveformTimeline = ({ src, mediaRef, accent, duration, lines, active, onRe
   </div>;
 };
 
+// Where lyrics show, drawn small: the card in the middle, the screen around it.
+const PLACEMENTS = [
+  ["player", "In the expanded player"],
+  ["card", "Under the player"],
+  ["left", "Beside the card, left"],
+  ["right", "Beside the card, right"],
+  ["top", "Captions at the top"],
+  ["bottom", "Captions at the bottom"],
+];
 const PlacementPreview = ({ lyrics, accent }) => {
-  const side = lyrics.display === "left" || lyrics.display === "right" ? lyrics.display : null;
+  const display = lyrics.display || "player";
+  const side = display === "left" || display === "right" ? display : null;
+  const caption = display === "top" || display === "bottom" ? display : null;
   const verticalClass = lyrics.sideVertical === "top" ? "top-5" : lyrics.sideVertical === "bottom" ? "bottom-5" : "top-1/2 -translate-y-1/2";
-  return <div className="relative mb-5 h-64 overflow-hidden rounded-lg border border-line bg-surface text-foreground ">
+  const current = { color: lyrics.activeColor || "#fff", textShadow: lyrics.textEffect === "glow" ? `0 0 16px ${accent}` : undefined };
+  return <div className="relative mb-5 h-64 overflow-hidden rounded-lg border border-line bg-surface text-foreground" data-testid="lyrics-placement-preview" data-placement={display}>
     <div className="absolute inset-0 opacity-40" style={{ background: `radial-gradient(circle at 50% 45%, ${accent}55, transparent 42%)` }} />
-    <div className="absolute left-1/2 top-1/2 h-44 w-[28%] -translate-x-1/2 -translate-y-1/2 rounded-lg border border-line-strong bg-surface-sunken p-3 "><div className="mx-auto h-10 w-10 rounded-full bg-surface-raised" /><div className="mx-auto mt-3 h-2 w-16 rounded-full bg-foreground/25" /><div className="mx-auto mt-4 h-5 w-full rounded-md bg-surface-raised" /><div className="mx-auto mt-2 h-5 w-full rounded-md bg-surface-raised" /><p className="absolute inset-x-0 bottom-3 text-center text-xs uppercase text-faint">Profile</p></div>
-    {side ? <div className={`absolute ${side === "left" ? "left-[4%] text-right" : "right-[4%] text-left"} ${verticalClass} w-[28%]`}><p className="mb-2 text-xs uppercase text-faint">Background {side}</p><p className="text-xs text-faint">Previous line</p><p className="my-2 break-words font-display text-xl sm:text-2xl font-bold leading-none" style={{ color: lyrics.activeColor || "#fff", textShadow: lyrics.textEffect === "glow" ? `0 0 16px ${accent}` : undefined }}>Current lyric appears big here</p><p className="text-xs text-faint">Next line</p></div> : <div className="absolute bottom-4 left-1/2 w-[36%] -translate-x-1/2 rounded-lg border border-line bg-surface-raised px-3 py-2 text-center text-xs text-primary">Lyrics open inside the expanded player</div>}
-    {side && <><div className={`absolute ${side === "left" ? "left-[2%]" : "right-[2%]"} top-3 rounded-full bg-primary px-3 py-1 text-xs font-semibold text-primary-foreground`}>Selected area</div><div className={`absolute ${side === "left" ? "left-[33%]" : "right-[33%]"} top-1/2 h-px w-[9%] bg-primary/70`} /></>}
+    <div className={`absolute left-1/2 ${caption === "bottom" ? "top-[44%]" : caption === "top" ? "top-[56%]" : "top-1/2"} h-44 w-[28%] min-w-[7.5rem] -translate-x-1/2 -translate-y-1/2 rounded-lg border border-line-strong bg-surface-sunken p-3`}>
+      <div className="mx-auto h-10 w-10 rounded-full bg-surface-raised" /><div className="mx-auto mt-3 h-2 w-16 rounded-full bg-foreground/25" />
+      {display === "card" ? <>
+        <div className="mx-auto mt-3 h-5 w-full rounded-md bg-surface-raised" />
+        <div className="mt-2 space-y-0.5 text-center"><p className="truncate text-[11px] text-faint">Line before</p><p className="truncate text-xs font-bold" style={current}>Current lyric</p><p className="truncate text-[11px] text-faint">Next line</p></div>
+      </> : <>
+        <div className="mx-auto mt-4 h-5 w-full rounded-md bg-surface-raised" /><div className="mx-auto mt-2 h-5 w-full rounded-md bg-surface-raised" />
+        <p className="absolute inset-x-0 bottom-3 text-center text-xs text-faint">Profile</p>
+      </>}
+    </div>
+    {side && <div className={`absolute ${side === "left" ? "left-[4%] text-right" : "right-[4%] text-left"} ${verticalClass} w-[28%]`}><p className="mb-2 text-xs text-faint">Beside the card</p><p className="text-xs text-faint">Line before</p><p className="my-2 break-words font-display text-xl font-bold leading-none sm:text-2xl" style={current}>Current lyric appears big here</p><p className="text-xs text-faint">Next line</p></div>}
+    {caption && <div className={`absolute inset-x-0 ${caption === "top" ? "top-4" : "bottom-4"} flex justify-center px-4`}><span className="rounded-md px-3 py-1 text-center font-display text-base font-bold" style={{ ...current, background: lyrics.captionBackdrop !== false ? "rgba(0,0,0,.6)" : undefined }}>The current lyric, like a caption</span></div>}
+    {display === "player" && <div className="absolute bottom-4 left-1/2 w-[40%] -translate-x-1/2 rounded-lg border border-line bg-surface-raised px-3 py-2 text-center text-xs text-muted-foreground">Lyrics show when the player opens</div>}
   </div>;
 };
 
@@ -409,11 +431,14 @@ export default function LyricsTab() {
         </div>}
       </div>
     </Panel>
-    <Panel title="Lyrics appearance" desc="Place lyrics in the large background space beside the profile, or keep them inside the expanded player." testid="lyrics-appearance">
+    <Panel title="Lyrics appearance" desc="Where your lyrics show while the song plays." testid="lyrics-appearance">
       <PlacementPreview lyrics={lyrics} accent={user.profile.card.accent} />
-      {(lyrics.display === "left" || lyrics.display === "right") && <div className="mb-5 mt-3 rounded-lg border border-line bg-surface-raised px-4 py-3 text-xs leading-relaxed text-muted-foreground"><strong className="text-foreground">Placement help:</strong> side lyrics live on the desktop background and never inside the profile card. On mobile there is no safe outside space, so the expanded player is forced on for these lyrics even when its desktop toggle is off. Use <strong className="text-primary">Expand</strong> above the live preview to check the desktop position.</div>}
+      {(lyrics.display === "left" || lyrics.display === "right") && <p className="mb-5 mt-3 rounded-lg border border-line bg-surface-raised px-4 py-3 text-xs leading-relaxed text-muted-foreground">Beside the card needs room, so it shows on wide screens. Phones and narrow windows use your choice under "On phones". When a page is on screen, the lyrics move beside it, or hide if there isn't room. Use Expand above the live preview to see the wide view.</p>}
       <div className="space-y-5">
-        <div><p className="mb-2 text-xs text-muted-foreground">Placement</p><ChoiceChips testid="lyrics-display" value={lyrics.display || "player"} options={[["player", "Expanded player"], ["left", "Background left"], ["right", "Background right"]]} onChange={(display) => setLyrics({ display })} /></div>
+        <div><p className="mb-2 text-xs text-muted-foreground">Placement</p><ChoiceChips testid="lyrics-display" value={lyrics.display || "player"} options={PLACEMENTS} onChange={(display) => setLyrics({ display })} /></div>
+        {(lyrics.display === "left" || lyrics.display === "right") && <div><p className="mb-2 text-xs text-muted-foreground">On phones</p><ChoiceChips testid="lyrics-phone" value={lyrics.phone || "player"} options={[["player", "In the player"], ["bottom", "Captions"], ["card", "Under the player"]]} onChange={(phone) => setLyrics({ phone })} /></div>}
+        {["left", "right", "top", "bottom"].includes(lyrics.display) && <div><p className="mb-2 text-xs text-muted-foreground">While a page is on screen</p><ChoiceChips testid="lyrics-on-pages" value={lyrics.onPages || "show"} options={[["show", "Keep showing"], ["hide", "Hide"]]} onChange={(onPages) => setLyrics({ onPages })} /></div>}
+        {(["top", "bottom"].includes(lyrics.display) || ((lyrics.display === "left" || lyrics.display === "right") && lyrics.phone === "bottom")) && <div className="grid gap-4 rounded-lg border border-line bg-surface-raised p-4 md:grid-cols-2"><SliderRow testid="lyrics-caption-size" label="Caption size" value={lyrics.captionSize || 28} min={18} max={48} unit="px" onChange={(captionSize) => setLyrics({ captionSize })} /><ToggleRow testid="lyrics-caption-backdrop" label="Dark band behind captions" hint="Keeps them readable on busy backgrounds." checked={lyrics.captionBackdrop !== false} onChange={(captionBackdrop) => setLyrics({ captionBackdrop })} /></div>}
         {(lyrics.display === "left" || lyrics.display === "right") && <div className="rounded-lg border border-line bg-surface-raised p-4"><div className="grid gap-5 md:grid-cols-2"><div><p className="mb-2 text-xs text-muted-foreground">Vertical position</p><ChoiceChips testid="lyrics-side-vertical" value={lyrics.sideVertical || "center"} options={[["top", "Upper"], ["center", "Middle"], ["bottom", "Lower"]]} onChange={(sideVertical) => setLyrics({ sideVertical })} /></div><SliderRow testid="lyrics-side-size" label="Big lyric size" value={lyrics.sideTextSize || 56} min={32} max={96} unit="px" onChange={(sideTextSize) => setLyrics({ sideTextSize })} /><SliderRow testid="lyrics-side-width" label="Text area width" value={lyrics.sideWidth || 420} min={260} max={560} unit="px" onChange={(sideWidth) => setLyrics({ sideWidth })} /><SliderRow testid="lyrics-side-inset" label="Distance from screen edge" value={lyrics.sideInset ?? 4} min={2} max={12} unit="vw" onChange={(sideInset) => setLyrics({ sideInset })} /></div></div>}
         <div><p className="mb-2 text-xs text-muted-foreground">Text effect</p><ChoiceChips testid="lyrics-text-effect" value={lyrics.textEffect || "none"} options={[["none", "None"], ["glow", "Soft glow"], ["fade", "Focus fade"], ["gradient", "Gradient"]]} onChange={(textEffect) => setLyrics({ textEffect })} /></div>
         {(lyrics.display === "left" || lyrics.display === "right") && <ToggleRow testid="lyrics-popout" label="Pop in each lyric when its timestamp starts" checked={lyrics.popout !== false} onChange={(popout) => setLyrics({ popout })} />}

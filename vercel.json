@@ -13,6 +13,17 @@
       "destination": "/api/profile-meta?username=:username"
     },
     {
+      "source": "/:username([a-zA-Z0-9][a-zA-Z0-9._-]{2,19})/:page([a-z0-9-]{1,24})",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(Discordbot|Twitterbot|facebookexternalhit|Facebot|Slackbot|TelegramBot|WhatsApp|LinkedInBot|Applebot|redditbot|Embedly|SkypeUriPreview|Pinterestbot|vkShare|bsky|Mastodon).*"
+        }
+      ],
+      "destination": "/api/profile-meta?username=:username&page=:page"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }

@@ -98,7 +98,8 @@
   }
   /* In the editor, each panel is its own card with a small step number. */
   .editor-sections {
-    @apply grid gap-4;
+    /* One column that never grows past the screen, so wide content can't push panels off a phone. */
+    @apply grid grid-cols-1 gap-4;
   }
   .editor-sections .ws-section {
     counter-increment: ws-section;

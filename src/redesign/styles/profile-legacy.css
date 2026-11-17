@@ -50,7 +50,8 @@
 
 .upet-side-lyrics {
   display: none;
-  width: min(var(--lyric-width), calc(50cqw - var(--profile-half) - var(--lyric-inset) - 24px));
+  /* Beside the card, or beside the wider page while one is on screen. */
+  width: min(var(--lyric-width), calc(50cqw - var(--content-half, var(--profile-half)) - var(--lyric-inset) - 24px));
 }
 .upet-mobile-expanded-lyrics,
 .upet-mobile-lyric-focus {
@@ -64,6 +65,22 @@
   .upet-mobile-lyric-focus {
     display: none;
   }
+}
+/* Pages are wider than the card: below this width there's no room beside them. */
+@container upet-profile-scene (max-width: 1359px) {
+  .upet-profile-scene[data-viewing-page] .upet-side-lyrics {
+    display: none;
+  }
+}
+/* Phone placements for side lyrics: only where there's no room beside the card. */
+@container upet-profile-scene (min-width: 850px) {
+  .upet-lyrics-narrow-only {
+    display: none !important;
+  }
+}
+/* Lyrics the owner hides while a page is on screen. */
+.upet-profile-scene[data-viewing-page] [data-lyrics-on-pages="hide"] {
+  display: none !important;
 }
 @container upet-profile-scene (max-width: 767px) {
   .upet-profile-scene .scroll-thin {
@@ -457,6 +474,13 @@
   width: 26px;
   opacity: 1;
 }
+.upet-page-dots[data-side="right"] {
+  left: auto;
+  right: 14px;
+}
+.upet-page-dots[data-side="right"] button {
+  flex-direction: row-reverse;
+}
 .upet-page-dots button span {
   font-size: 0.6875rem;
   line-height: 1rem;
@@ -477,9 +501,13 @@
     /* Below the status bar and the camera cut-out. */
     top: max(2.75rem, calc(env(safe-area-inset-top) + 0.5rem));
     left: 50%;
+    right: auto;
     flex-direction: row;
     gap: 6px;
     transform: translateX(-50%);
+  }
+  .upet-page-dots button {
+    flex-direction: row;
   }
   .upet-page-dots button span {
     display: none;
@@ -487,12 +515,35 @@
   .upet-page-dots button::before {
     width: 18px;
   }
-}
-/* Pages on phones: clear the page dots above and the share bar below. */
-@container upet-profile-scene (max-width: 767px) {
-  .upet-page {
+  /* Stacked pages are reached by scrolling: a slim rail down the edge shows
+     where you are without covering the card. */
+  .upet-page-dots[data-stacked] {
+    top: 50%;
+    left: 3px;
+    flex-direction: column;
+    gap: 2px;
+    transform: translateY(-50%);
+  }
+  .upet-page-dots[data-stacked][data-side="right"] {
+    left: auto;
+    right: 3px;
+  }
+  .upet-page-dots[data-stacked] button {
+    width: 10px;
+    height: 18px;
+    justify-content: center;
+  }
+  .upet-page-dots[data-stacked] button::before {
+    width: 3px;
+    height: 10px;
+  }
+  .upet-page-dots[data-stacked] button[aria-current]::before {
+    width: 3px;
+    height: 18px;
+  }
+  /* One page at a time: clear the row of dots across the top. */
+  .upet-profile-scene:not([data-stacked]) .upet-page {
     padding-top: 3.25rem;
-    padding-bottom: 4.5rem;
   }
 }
 .upet-profile-scene[data-reduce-motion] .upet-frame,

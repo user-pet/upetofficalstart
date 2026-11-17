@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { isAllowedPreviewSource, previewWidth } from '../server/mediaPreview.js';
+import { isAllowedPreviewSource, previewOptions, previewWidth } from '../server/mediaPreview.js';
 
 test('homepage media previews accept only managed HTTPS storage', () => {
   assert.equal(isAllowedPreviewSource('https://abc.public.blob.vercel-storage.com/profiles/user/banner.gif'), true);
@@ -13,6 +13,12 @@ test('homepage media previews accept only managed HTTPS storage', () => {
 test('homepage media previews keep thumbnail sizes bounded', () => {
   assert.equal(previewWidth(80), 160);
   assert.equal(previewWidth(520), 520);
-  assert.equal(previewWidth(5000), 900);
+  assert.equal(previewWidth(5000), 1200);
   assert.equal(previewWidth('invalid'), 640);
+});
+
+test('link previews can ask for a blurred JPEG', () => {
+  assert.deepEqual(previewOptions({ blur: '1', format: 'jpeg' }), { blur: true, format: 'jpeg' });
+  assert.deepEqual(previewOptions({}), { blur: false, format: 'webp' });
+  assert.deepEqual(previewOptions({ blur: ['1'], format: 'png' }), { blur: true, format: 'webp' });
 });

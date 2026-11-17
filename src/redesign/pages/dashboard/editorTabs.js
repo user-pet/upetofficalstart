@@ -16,6 +16,7 @@ export const EDITOR_TABS = [
 ];
 // Older addresses that still open the right section.
 export const TAB_ALIASES = { lyrics: "audio" };
+// tab=lyrics opens Music › Lyrics (see Editor.jsx).
 
 export const EDITOR_SEARCH = [
   ["/dashboard/editor?tab=media", "Name, bio, pictures and location", "You"],
@@ -31,6 +32,7 @@ export const EDITOR_SEARCH = [
   ["/dashboard/editor?tab=effects&group=overlay", "Overlays: grain, VHS, scanlines", "Effects"],
   ["/dashboard/editor?tab=effects&group=cursor", "Cursor shapes and trails", "Effects"],
   ["/dashboard/editor?tab=effects&group=card", "Card motion and entrance", "Effects"],
-  ["/dashboard/editor?tab=audio", "Music player and synced lyrics", "Music"],
+  ["/dashboard/editor?tab=audio", "Music player", "Music"],
+  ["/dashboard/editor?tab=audio&part=lyrics", "Find and sync lyrics", "Music"],
   ["/dashboard/editor?tab=entry", "Click-to-enter screen and password", "Entry"],
 ];

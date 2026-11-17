@@ -16,12 +16,23 @@ import PagesTab from "./editor/PagesTab";
 import { EDITOR_TABS, TAB_ALIASES } from "./editorTabs";
 
 const Background = () => <EffectsTab scope="background" />;
-const Music = () => (
-  <>
-    <AudioTab />
-    <LyricsTab />
-  </>
-);
+// Music has two parts: the track and its player, and the lyrics.
+const Music = () => {
+  const [params, setParams] = useSearchParams();
+  // Old links to the Lyrics tab (tab=lyrics) open this part too.
+  const part = params.get("part") === "lyrics" || params.get("tab") === "lyrics" ? "lyrics" : "track";
+  return (
+    <>
+      <Tabs value={part} onValueChange={(value) => setParams({ tab: "audio", ...(value === "lyrics" ? { part: "lyrics" } : {}) })}>
+        <TabsList aria-label="Music sections" data-testid="music-parts">
+          <TabsTrigger value="track" data-testid="music-part-track">Track and player</TabsTrigger>
+          <TabsTrigger value="lyrics" data-testid="music-part-lyrics">Lyrics</TabsTrigger>
+        </TabsList>
+      </Tabs>
+      {part === "lyrics" ? <LyricsTab /> : <AudioTab />}
+    </>
+  );
+};
 
 const PANELS = {
   media: MediaTab,
@@ -61,7 +72,7 @@ export default function Editor() {
               ))}
             </TabsList>
           </Tabs>
-          <div id="editor-panel" role="tabpanel" aria-labelledby={`editor-tab-${tab}`} className="editor-sections mt-8">
+          <div id="editor-panel" role="tabpanel" aria-labelledby={`editor-tab-${tab}`} className="editor-sections mt-6">
             <Active />
           </div>
         </div>

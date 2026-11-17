@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Share2, QrCode, Copy, Check } from "lucide-react";
+import { Share2, QrCode, Copy, Check, Flag } from "lucide-react";
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogTitle } from "./ui/dialog";
 
@@ -26,7 +26,7 @@ function useQr(text, enabled) {
 const round = "grid size-9 place-items-center rounded-full border border-white/15 bg-black/45 text-white/80 hover:bg-black/65 hover:text-white";
 
 // Share and QR buttons shown over a public profile.
-export default function ProfileShare({ url, name }) {
+export default function ProfileShare({ url, name, reportHref }) {
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const qr = useQr(url, open);
@@ -52,6 +52,7 @@ export default function ProfileShare({ url, name }) {
     <>
       <button type="button" className={round} onClick={share} aria-label="Share this page" data-testid="profile-share"><Share2 className="size-4" aria-hidden="true" /></button>
       <button type="button" className={round} onClick={() => setOpen(true)} aria-label="Show QR code" data-testid="profile-qr"><QrCode className="size-4" aria-hidden="true" /></button>
+      {reportHref && <a href={reportHref} target="_blank" rel="noreferrer" className={round} aria-label="Report this page" title="Report this page" data-testid="profile-report"><Flag className="size-4" aria-hidden="true" /></a>}
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-w-xs text-center">
           <DialogTitle className="font-display text-xl">Scan to open</DialogTitle>

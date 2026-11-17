@@ -21,6 +21,14 @@ export function mainSiteUrl(path = '/', location = typeof window !== 'undefined'
   return `${location.protocol}//${root}${location.port ? `:${location.port}` : ''}${path}`;
 }
 
+// The Help Centre's report form, prefilled for one page.
+export function reportUrl(username, location = typeof window !== 'undefined' ? window.location : null) {
+  const query = `?category=${encodeURIComponent('Safety/Abuse')}&about=${encodeURIComponent(username)}`;
+  const host = location?.hostname || '';
+  if (host === 'user.pet' || host.endsWith('.user.pet')) return `https://help.user.pet/tickets/new${query}`;
+  return `/help-preview/tickets/new${query}`;
+}
+
 export function profileAddress(username, page = '') {
   return `user.pet/${username}${page ? `/${page}` : ''}`;
 }

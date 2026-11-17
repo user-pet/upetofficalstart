@@ -9,7 +9,7 @@ import EntryGate from '../components/EntryGate';
 import { Logo } from '../components/Logo';
 import ProfileShare from '../components/ProfileShare';
 import { PageView } from '../components/ProfilePages';
-import { mainSiteUrl, profileFromHost } from '../../shared/profileHost.js';
+import { mainSiteUrl, profileFromHost, reportUrl } from '../../shared/profileHost.js';
 
 // `hostUsername` is set when the page is opened as name.user.pet.
 export default function ProfilePage({ hostUsername = '' }) {
@@ -153,7 +153,7 @@ export default function ProfilePage({ hostUsername = '' }) {
         )}
       </ProfileScene>}
       <div className="absolute bottom-[max(.75rem,env(safe-area-inset-bottom))] left-3 z-20 flex items-center gap-2">
-        {entered && <ProfileShare url={address} name={profile.displayName || profile.username} />}
+        {entered && <ProfileShare url={address} name={profile.displayName || profile.username} reportHref={reportUrl(normalized)} />}
         <span className="flex items-center gap-1.5 pl-1 text-xs text-white/60"><Eye className="h-3.5 w-3.5" />{views ?? db.users[normalized]?.profile.views ?? 0}</span>
       </div>
       <a href={mainSiteUrl('/')} className="absolute bottom-[max(.75rem,env(safe-area-inset-bottom))] right-4 z-20 text-white/70"><Logo className="scale-75" /></a>

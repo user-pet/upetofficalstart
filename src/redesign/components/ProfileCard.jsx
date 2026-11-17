@@ -29,6 +29,7 @@ import {
 import {
   Avatar,
   BadgeIcon,
+  isVideoMedia,
   BackgroundFx,
   FxText,
   MediaLayer,
@@ -2025,7 +2026,8 @@ export const ProfileScene = ({
         <MediaLayer
           media={bg}
           className="absolute inset-[-20px] h-[calc(100%+40px)] w-[calc(100%+40px)]"
-          style={{ backgroundSize: "cover" }}
+          // Zoom and Size scale the picture; at 1× and 100% it's plain cover, as before.
+          style={isVideoMedia(bg) ? undefined : { backgroundSize: "cover", transform: `scale(${((bg.zoom || 1) * (bg.size || 100)) / 100}) rotate(${bg.rotate || 0}deg)` }}
         />
       )}
       {!bg.src && (

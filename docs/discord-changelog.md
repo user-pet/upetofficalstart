@@ -21,10 +21,12 @@ A big one. Everything below is free, for everyone.
 - Lyrics beside your card now step out of the way of your pages
 - Choose what phones get: captions, lyrics under the player, or the full player
 
-## 📤 Share (new)
-- Your own browser tab icon, and tab titles that take turns, type themselves out or scroll
+## 🌐 Domain (new, in the menu on the left)
+- Your page now also lives at **yourname.user.pet** (for names without dots or underscores)
+- Show yourname.user.pet on your **Discord profile**: paste the code Discord gives you, then press Verify
+- **Share settings** live here too: your own browser tab icon, and tab titles that take turns, type themselves out or scroll
 - Choose whether search engines list your page, and the words they show
-- Pick the picture, colour and text people see when your link gets shared, and preview it for Discord, X and iMessage. You can blur the picture too
+- Pick the picture, colour and text people see when your link gets shared, with Discord, X and iMessage previews side by side. You can blur the picture too
 - Links to your pages get their own previews
 
 ## 🛠 Editor

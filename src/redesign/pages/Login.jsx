@@ -5,6 +5,8 @@ import { toast } from 'sonner';
 import { useStore } from '../lib/store';
 import { inputCls, btnCls, ghostCls } from '../components/Controls';
 import { DISCORD_URL } from "../../shared/links.js";
+import { auth } from "../../shared/firebase.js";
+import { acceptTerms } from "../lib/terms";
 
 export default function Login() {
   const { login, loginWithGoogle, register, resetPassword } = useStore();
@@ -14,6 +16,8 @@ export default function Login() {
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [creating, setCreating] = useState(() => params.get('mode') === 'signup');
+  // New accounts accept the Terms before they're created.
+  const [agreed, setAgreed] = useState(false);
   const [domainHint, setDomainHint] = useState(false);
   // Password reset: 'off', 'ask' (email form) or 'sent'.
   const [reset, setReset] = useState(() => (params.get('forgot') ? 'ask' : 'off'));
@@ -29,8 +33,10 @@ export default function Login() {
 
   const submit = async (event) => {
     event.preventDefault();
+    if (creating && !agreed) return toast.error('Please accept the Terms of Service to create your account.');
     setBusy(true);
     const result = creating ? await register(email, password) : await login(email, password);
+    if (result.ok && creating) await acceptTerms(auth?.currentUser?.uid).catch(() => {});
     setBusy(false);
     if (!result.ok) {
       toast.error(result.error);
@@ -112,7 +118,13 @@ export default function Login() {
           <label className="block [&>input]:mt-2"><span className="text-sm font-medium">{creating ? 'Choose a password' : 'Password'}</span>
             <input data-testid="login-password-input" type="password" minLength={creating ? 8 : undefined} className={inputCls} value={password} onChange={(event) => setPassword(event.target.value)} autoComplete={creating ? 'new-password' : 'current-password'} required />
           </label>
-          <button data-testid="login-submit-button" disabled={busy} className={`${btnCls} !mt-2 w-full`}>
+          {creating && (
+            <label className="flex items-start gap-2.5 pt-1 text-sm text-muted-foreground" data-testid="signup-terms">
+              <input type="checkbox" checked={agreed} onChange={(event) => setAgreed(event.target.checked)} required className="mt-0.5 size-4 shrink-0 accent-[var(--upet-accent)]" data-testid="signup-terms-checkbox" />
+              <span>I'm 13 or older and I agree to the <Link to="/terms" target="_blank" className="text-foreground underline underline-offset-2 hover:text-primary">Terms of Service</Link> and <Link to="/privacy" target="_blank" className="text-foreground underline underline-offset-2 hover:text-primary">Privacy Policy</Link>.</span>
+            </label>
+          )}
+          <button data-testid="login-submit-button" disabled={busy || (creating && !agreed)} className={`${btnCls} !mt-2 w-full`}>
             {busy && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}{creating ? 'Create account' : 'Log in'}
           </button>
         </form>
@@ -128,7 +140,7 @@ export default function Login() {
           <button type="button" onClick={() => setCreating(!creating)} className="text-foreground underline underline-offset-4 hover:text-primary">{creating ? 'Log in' : 'Create your account'}</button>
         </p>
         {creating && <p className="mt-3 text-center text-xs text-faint">No invite yet? <a href={DISCORD_URL} target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-foreground">Join the Discord</a> to ask for one.</p>}
-        <p className="mt-4 text-center text-xs text-faint"><Link to="/privacy" className="hover:text-foreground">Privacy</Link></p>
+        <p className="mt-4 text-center text-xs text-faint"><Link to="/terms" className="hover:text-foreground">Terms</Link> · <Link to="/privacy" className="hover:text-foreground">Privacy</Link></p>
       </div>
       )}
     </section>

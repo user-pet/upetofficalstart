@@ -1392,7 +1392,8 @@ const Shell = ({ p, children, testid = "profile-card" }) => {
         onPointerMove={move}
         onPointerLeave={reset}
       >
-        <div className="relative z-10">{children}</div>
+        {/* Crest pictures sit over the card edge, so there the content goes above the frame. */}
+        <div className={`relative ${p.card.layout === "crest" ? "z-[16]" : "z-10"}`}>{children}</div>
         {(activeMotion === "tilt" || material === "foil") && (
           <div className="upet-card-glare" />
         )}
@@ -1739,8 +1740,10 @@ const DesktopFit = ({
           return setFit(null);
         const naturalHeight = content.offsetHeight;
         const availableHeight = Math.max(240, scene.clientHeight - inset);
+        // Never shrink a card below 72%: past that it's unreadable, so the
+        // page scrolls instead (see [data-profile-fit="overflow"] in the CSS).
         const scale =
-          naturalHeight > 0 ? Math.min(1, availableHeight / naturalHeight) : 1;
+          naturalHeight > 0 ? Math.max(0.72, Math.min(1, availableHeight / naturalHeight)) : 1;
         setFit((current) =>
           current &&
           Math.abs(current.scale - scale) < 0.002 &&
@@ -1763,10 +1766,11 @@ const DesktopFit = ({
     };
   }, [allViewports, enabled, inset]);
   const fitted = Boolean(fit && fit.scale < 0.999);
+  const overflow = Boolean(fit && holder.current && fit.height * fit.scale > Math.max(240, (holder.current.closest("[data-profile-scene]")?.clientHeight || 0) - inset) + 1);
   return (
     <div
       ref={holder}
-      data-profile-fit={fitted ? "scaled" : "natural"}
+      data-profile-fit={overflow ? "overflow" : fitted ? "scaled" : "natural"}
       className="relative my-auto w-full shrink-0"
       style={fit ? { height: `${fit.height * fit.scale}px` } : undefined}
     >

@@ -556,3 +556,8 @@
   .upet-link-soft { transition: none; }
   .upet-link-soft:active { transform: none; }
 }
+
+/* A card too tall to fit even at 72% scrolls instead of shrinking further. */
+[data-testid="profile-scroll-region"]:has([data-profile-fit="overflow"]) {
+  overflow-y: auto !important;
+}

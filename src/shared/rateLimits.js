@@ -22,4 +22,8 @@ export const RATE_LIMITS = Object.freeze({
   gameSearchBurst: { max: 40, windowMs: 5 * 60 * 1000 },
   // name.user.pet/.well-known/discord, read when Discord (or the Domain page) checks a code.
   discordDomainBurst: { max: 30, windowMs: 60 * 1000 },
+  // Terms checks and accepts: per IP per server instance.
+  termsBurst: { max: 30, windowMs: 10 * 60 * 1000 },
+  // Picture previews the CDN hasn't cached yet: per IP per server instance.
+  mediaPreviewBurst: { max: 60, windowMs: 60 * 1000 },
 });

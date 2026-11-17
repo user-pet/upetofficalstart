@@ -242,15 +242,22 @@ export async function listDirectoryProfiles() {
         shownBadges: data.badges,
         shop: data.shop,
       }, data.username || entry.id);
-      const shownBadges = Array.isArray(data.badges) ? [...new Set(data.badges)] : [];
-      return {
-        username: profile.username,
-        role: 'user',
-        banned: false,
-        profile: { ...profile, badges: shownBadges, shownBadges },
-      };
+      const claimed = Array.isArray(data.badges) ? [...new Set(data.badges.slice(0, 20).map(String))] : [];
+      return { username: profile.username, profile, claimed };
     });
-    return rows.length ? rows : fallbackList();
+    // Owners write their own directory row, so an official badge listed there
+    // only shows when the staff grant (or a built-in founder name) backs it.
+    // One read per card that claims one; most cards claim none.
+    const checked = await Promise.all(rows.map(async ({ username, profile, claimed }) => {
+      let trusted = new Set(profile.badges || []);
+      if (claimed.some((id) => !trusted.has(id))) {
+        const grants = await getDoc(doc(firestore, 'profileBadgeGrants', username)).then((snapshot) => snapshot.data()?.badges || [], () => []);
+        trusted = new Set(applyProfileGrants(profile, grants).badges);
+      }
+      const shownBadges = claimed.filter((id) => trusted.has(id));
+      return { username, role: 'user', banned: false, profile: { ...profile, badges: shownBadges, shownBadges } };
+    }));
+    return checked.length ? checked : fallbackList();
   } catch {
     return fallbackList();
   }

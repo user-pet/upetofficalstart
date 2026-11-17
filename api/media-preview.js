@@ -1,5 +1,6 @@
 import sharp from 'sharp';
 import { isAllowedPreviewSource, previewOptions, previewWidth } from '../server/mediaPreview.js';
+import { RateLimitError, checkMediaPreviewBurst } from '../server/rateLimit.js';
 
 const MAX_SOURCE_BYTES = 50 * 1024 * 1024;
 
@@ -10,6 +11,8 @@ export default async function handler(request, response) {
   if (!isAllowedPreviewSource(source)) return response.status(400).json({ error: 'Invalid media URL.' });
 
   try {
+    // Cached previews come from the CDN; only new sizes reach this resize.
+    checkMediaPreviewBurst(request);
     const upstream = await fetch(source, { redirect: 'error', signal: AbortSignal.timeout(10000) });
     if (!upstream.ok) throw new Error('Media could not be loaded.');
     if (!String(upstream.headers.get('content-type') || '').toLowerCase().startsWith('image/')) throw new Error('Media is not an image.');
@@ -32,6 +35,11 @@ export default async function handler(request, response) {
     response.setHeader('Cache-Control', 'public, max-age=31536000, s-maxage=31536000, immutable');
     return response.status(200).send(output);
   } catch (error) {
-    return response.status(422).json({ error: error instanceof Error ? error.message : 'Preview could not be created.' });
+    if (error instanceof RateLimitError) {
+      response.setHeader('Retry-After', String(error.retryAfterSeconds));
+      return response.status(429).json({ error: error.message });
+    }
+    const known = ['Media could not be loaded.', 'Media is not an image.', 'Media is too large for a preview.'];
+    return response.status(422).json({ error: known.includes(error?.message) ? error.message : 'Preview could not be created.' });
   }
 }

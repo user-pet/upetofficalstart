@@ -1,4 +1,5 @@
 import { createContext, createElement, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { TERMS_VERSION } from '../../shared/terms.js';
 import {
   EmailAuthProvider,
   GoogleAuthProvider,
@@ -638,7 +639,7 @@ export function StoreProvider({ children }) {
       const response = await fetch('/api/register', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: String(email).trim().toLowerCase(), password: password || '' }),
+        body: JSON.stringify({ email: String(email).trim().toLowerCase(), password: password || '', terms: TERMS_VERSION }),
       });
       const result = await response.json().catch(() => ({}));
       if (!response.ok) {

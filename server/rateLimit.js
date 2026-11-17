@@ -78,6 +78,14 @@ export function checkAccountLookupBurst(request, at = Date.now()) {
   return checkAnonymousBurst(request, 'accountLookupBurst', at);
 }
 
+export function checkTermsBurst(request, at = Date.now()) {
+  return checkAnonymousBurst(request, 'termsBurst', at);
+}
+
+export function checkMediaPreviewBurst(request, at = Date.now()) {
+  return checkAnonymousBurst(request, 'mediaPreviewBurst', at);
+}
+
 // Shared across Vercel instances: one small document per hashed email.
 export async function consumeInviteSignupQuota(email, at = Date.now()) {
   const policy = RATE_LIMITS.inviteSignupPerEmail;

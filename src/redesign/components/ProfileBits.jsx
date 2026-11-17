@@ -1,5 +1,5 @@
 import { motion } from "framer-motion";
-import BadgeArt from "./BadgeArt";
+import BadgeArt, { BadgeEmblem } from "./BadgeArt";
 import { useEffect, useRef, useState } from "react";
 import { useMotionPreference } from "./EffectRenderer";
 export { BackgroundFx, OverlayFx } from "./EffectRenderer";
@@ -69,11 +69,13 @@ export const Avatar = ({
   ringColor = "#9edbff",
   className = "",
 }) => {
-  const s = Math.round(size * ((media?.size ?? 100) / 100));
+  // The picture's own Size slider (up to 300%) can't push it past 240px:
+  // bigger spilled out of the card and shrank the whole page to fit.
+  const s = Math.min(Math.round(size * ((media?.size ?? 100) / 100)), Math.max(size, 240));
   const radius = shape === "square" ? "6%" : shape === "soft" ? "24%" : "50%";
   return (
     <div
-      className={`relative shrink-0 ${className}`}
+      className={`upet-avatar relative shrink-0 ${className}`}
       style={{
         width: s,
         height: s,
@@ -122,50 +124,26 @@ export const Avatar = ({
 };
 
 
-const alphaHex = (a) =>
-  Math.round(Math.max(0, Math.min(1, a)) * 255)
-    .toString(16)
-    .padStart(2, "0");
-
 export const BadgeIcon = ({ id, size = 18, cfg }) => {
   const b = BADGES.find((x) => x.id === id);
   if (!b) return null;
-  const st = cfg || {
-    style: "soft",
-    bgAlpha: 0.15,
-    glow: 0,
-    monochrome: false,
-  };
-  const color = st.monochrome ? st.color : b.color;
+  const st = cfg || { style: "soft", bgAlpha: 0.15, glow: 0, monochrome: false };
   const s = cfg ? cfg.size : size;
-  const isSoft = st.style === "soft";
-  const isSolid = st.style === "solid";
-  const isOutline = st.style === "outline";
-  const background = isSolid
-    ? color
-    : isSoft
-      ? `${color}${alphaHex(st.bgAlpha)}`
-      : "transparent";
   const glow = Math.max(0, Number(st.glow) || 0);
+  const tint = st.monochrome ? st.color : undefined;
+  const color = tint || b.color;
+  const shadow = glow ? `drop-shadow(0 0 ${Math.max(1, glow * 0.6)}px ${color})` : undefined;
+  // Soft and solid show the full jewel; outline and plain the line version.
+  if (st.style !== "outline" && st.style !== "plain") {
+    return (
+      <span data-testid={`badge-${id}`} className="inline-grid shrink-0 place-items-center" style={{ width: s + 8, height: s + 8, filter: shadow }}>
+        <BadgeEmblem id={id} size={s + 6} tint={tint} />
+      </span>
+    );
+  }
   return (
-    <span
-      data-testid={`badge-${id}`}
-      className="inline-grid place-items-center rounded-full transition-[width,height,background-color,border-color,filter,box-shadow] duration-150"
-      style={{
-        width: s + 10,
-        height: s + 10,
-        background,
-        border: isOutline ? `1.5px solid ${color}` : "1.5px solid transparent",
-        color: isSolid ? "#08111f" : color,
-        filter: glow
-          ? `drop-shadow(0 0 ${Math.max(1, glow * 0.55)}px ${color})`
-          : undefined,
-        boxShadow: glow
-          ? `0 0 ${glow}px ${color}, inset 0 0 ${glow * 0.35}px ${color}`
-          : undefined,
-      }}
-    >
-      <BadgeArt id={id} size={s} />
+    <span data-testid={`badge-${id}`} className="inline-grid shrink-0 place-items-center" style={{ width: s + 8, height: s + 8, color, filter: shadow }}>
+      <BadgeArt id={id} size={s + 4} />
     </span>
   );
 };

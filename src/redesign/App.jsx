@@ -18,6 +18,8 @@ const Login = lazyWithRetry(() => import('./pages/Login'), 'login');
 const AuthAction = lazyWithRetry(() => import('./pages/AuthAction'), 'auth-action');
 const ClaimUsername = lazyWithRetry(() => import('./pages/ClaimUsername'), 'claim');
 const Privacy = lazyWithRetry(() => import('./pages/Privacy'), 'privacy');
+const Terms = lazyWithRetry(() => import('./pages/Terms'), 'terms');
+const TermsGate = lazyWithRetry(() => import('./components/TermsGate'), 'terms-gate');
 // The home page ends with its own footer; it loads separately so other pages stay light.
 const HomeFooter = lazyWithRetry(() => import('./components/ui/motion-footer'), 'home-footer');
 
@@ -158,6 +160,7 @@ function App() {
           <AccountLinkRedirect />
           <RoutePreloader />
           <VisitorTracking />
+          <Suspense fallback={null}><TermsGate hostProfile={hostProfile} /></Suspense>
           <RouteErrorBoundary><Suspense fallback={<RouteLoading />}><Routes>
             <Route path="/" element={<Shell><Home /></Shell>} />
             <Route path="/explore" element={<Shell><Explore /></Shell>} />
@@ -165,7 +168,8 @@ function App() {
             <Route path="/business-verification" element={<Navigate to="/" replace />} />
             <Route path="/legal" element={<Shell><ComingSoon name="Legal" /></Shell>} />
             <Route path="/privacy" element={<Shell><Privacy /></Shell>} />
-            {["terms", "support", "status", "changelog"].map((p) => (
+            <Route path="/terms" element={<Shell><Terms /></Shell>} />
+            {["support", "status", "changelog"].map((p) => (
               <Route key={p} path={`/${p}`} element={<Shell><ComingSoon name={p[0].toUpperCase() + p.slice(1)} /></Shell>} />
             ))}
             <Route path="/login" element={<Shell><Login /></Shell>} />

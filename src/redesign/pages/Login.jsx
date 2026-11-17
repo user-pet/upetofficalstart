@@ -72,7 +72,7 @@ export default function Login() {
         {!creating && <button type="button" data-testid="google-login-button" disabled={busy} onClick={googleLogin} className={`${ghostCls} mt-3 w-full`}>Continue with Google</button>}
         {domainHint && !creating && (
           <div role="alert" className="mt-3 rounded-md border border-warning/40 bg-warning/10 p-3 text-xs text-warning">
-            Google sign-in isn't allowed from this address. Add it under <strong>Firebase Console › Authentication › Settings › Authorized domains</strong>, or log in with email and password.
+            Google sign-in only works on user.pet itself, not on this test address. Log in with your email and password instead.
           </div>
         )}
         {!creating && <button type="button" onClick={forgot} className="mt-4 w-full text-center text-sm text-muted-foreground hover:text-foreground">Forgot password?</button>}

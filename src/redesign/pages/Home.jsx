@@ -175,7 +175,9 @@ function LogoIntro({ onStart, dustRef }) {
       const p = clamp01(window.scrollY / (height * 0.55));
       const docked = p >= 0.999;
       fadeRefs.current.forEach((el) => { if (el) el.style.opacity = String(clamp01(1 - p / 0.35)); });
-      if (dustRef.current) dustRef.current.style.opacity = String(clamp01((p - 0.3) / 0.7));
+      // On phones the threads sit behind the text at 40%, so the words stay readable.
+      const strength = window.innerWidth < 640 ? 0.4 : 1;
+      if (dustRef.current) dustRef.current.style.opacity = String(clamp01((p - 0.3) / 0.7) * strength);
       if (p > 0.01 && !started.current) { started.current = true; onStart(); }
       if (reduce) return;
       const e = easeInOut(p);
@@ -433,7 +435,7 @@ export default function Home() {
       <div ref={dustRef} className="pointer-events-none fixed inset-0 -z-10" style={{ opacity: 0 }} aria-hidden="true">
         {dust && (
           <Suspense fallback={null}>
-            <WebThreads colors={threadColors} coreColor="#FFFFFF" threadCount={6} spread={0.18} speed={0.15} frequency={5.7} position={0.51} angle={-15} glow={0.017} falloff={0.56} brightness={0.5} depth={0.01} dpr={1.5} />
+            <WebThreads colors={threadColors} coreColor="#FFFFFF" threadCount={6} spread={0.18} speed={0.15} frequency={5.7} position={0.51} angle={-15} glow={0.017} falloff={0.56} brightness={0.5} depth={0.01} dpr={typeof window !== "undefined" && window.innerWidth < 640 ? 1 : 1.5} />
           </Suspense>
         )}
       </div>

@@ -2026,8 +2026,9 @@ export const ProfileScene = ({
         <MediaLayer
           media={bg}
           className="absolute inset-[-20px] h-[calc(100%+40px)] w-[calc(100%+40px)]"
-          // Zoom and Size scale the picture; at 1× and 100% it's plain cover, as before.
-          style={isVideoMedia(bg) ? undefined : { backgroundSize: "cover", transform: `scale(${((bg.zoom || 1) * (bg.size || 100)) / 100}) rotate(${bg.rotate || 0}deg)` }}
+          // Zoom and Size can enlarge the picture but never leave gaps: it always
+          // covers the screen (older pages saved Size below 100% when it did nothing).
+          style={isVideoMedia(bg) ? undefined : { backgroundSize: "cover", transform: `scale(${Math.max(1, ((bg.zoom || 1) * (bg.size || 100)) / 100)}) rotate(${bg.rotate || 0}deg)` }}
         />
       )}
       {!bg.src && (

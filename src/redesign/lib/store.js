@@ -391,8 +391,17 @@ export function StoreProvider({ children }) {
         return;
       }
       if (registeringRef.current) return;
+      // "No access" signs you out; "couldn't check" (a phone losing signal, a
+      // slow token refresh) must not. Retry, then carry on: Firestore rules and
+      // the server still check access on every request.
       let access = null;
-      try { access = await getSiteAccess(authUser); } catch { access = null; }
+      let unchecked = false;
+      for (let attempt = 0; attempt < 3; attempt += 1) {
+        try { access = await getSiteAccess(authUser); unchecked = false; break; }
+        catch { unchecked = true; await new Promise((resolve) => setTimeout(resolve, 700 * (attempt + 1))); }
+      }
+      if (!active) return;
+      if (unchecked) access = { role: 'unverified', source: 'offline' };
       if (!access) {
         accountLoad.current = null;
         await signOut(auth).catch(() => {});

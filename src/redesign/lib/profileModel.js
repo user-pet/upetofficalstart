@@ -88,7 +88,7 @@ export const defaultProfile = (username = '') => ({
   // How the page looks in a browser tab, in search results and as a shared link.
   share: { ...SHARE_DEFAULTS, tabTitles: [] },
   // name.user.pet: the code Discord gives to show it on a Discord profile.
-  domain: { discord: '' },
+  domain: { discord: '', subdomain: true },
   views: 0,
   viewHistory: [],
   badges: [],
@@ -281,7 +281,7 @@ export function sanitizeRedesignProfile(source = {}, username = '') {
     pages,
     pageStyle,
     share: sanitizeShare(source.share),
-    domain: { discord: cleanDiscordCode(source.domain?.discord) },
+    domain: { discord: cleanDiscordCode(source.domain?.discord), subdomain: source.domain?.subdomain !== false },
     views: clamp(source.views, 0, Number.MAX_SAFE_INTEGER, 0),
     viewHistory: Array.isArray(source.viewHistory) ? source.viewHistory.slice(-30).map((row) => ({ day: text(row?.day, 10), count: clamp(row?.count, 0, 1000000, 0) })) : [],
     badges,

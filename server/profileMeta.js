@@ -34,6 +34,7 @@ export function previewTarget({ host, first = '', second = '' }) {
     username: valid ? candidate : '',
     pageSlug: valid && /^[a-z0-9-]{1,24}$/.test(page) ? page : '',
     home: valid ? (hostUser ? origin : `${origin}/${candidate}`) : origin,
+    fromHost: Boolean(valid && hostUser),
   };
 }
 

@@ -1,5 +1,6 @@
 import { database } from '../server/visitorStore.js';
 import { previewFields, previewHtml, previewTarget } from '../server/profileMeta.js';
+import { addressOn, resolveSubdomain } from '../server/subdomains.js';
 
 // Matches the site's own tags in index.html.
 const SITE = { name: 'user.pet', bio: 'user.pet is a link-in-bio page you can make entirely your own: your look, your links, your music, your entry screen.', caption: 'A link-in-bio page you can make entirely your own.', image: '', color: '#ff3d8b' };
@@ -15,7 +16,8 @@ export default async function handler(request, response) {
     first: request.query?.first ?? request.query?.username,
     second: request.query?.second ?? request.query?.page,
   });
-  const { origin, username, pageSlug, home } = target;
+  const { origin, pageSlug, home, fromHost } = target;
+  let { username } = target;
   response.setHeader('Content-Type', 'text/html; charset=utf-8');
   // Site addresses (home, explore, dashboard…) get the site's own card.
   if (!username) {
@@ -23,9 +25,12 @@ export default async function handler(request, response) {
     return response.status(200).send(previewHtml({ username: '', origin, fields: SITE }));
   }
   try {
-    const snapshot = await database().collection('profiles').doc(username).get();
-    const data = snapshot.exists ? snapshot.data() : null;
-    if (!data || (data.status === 'draft' && !data.published)) {
+    // name.user.pet may be an address someone turned on (x-x for x_x), or switched off.
+    const found = fromHost ? await resolveSubdomain(database(), username) : null;
+    const snapshot = fromHost ? found?.profile : await database().collection('profiles').doc(username).get();
+    if (found) username = found.username;
+    const data = snapshot?.exists ? snapshot.data() : null;
+    if (!data || (data.status === 'draft' && !data.published) || (fromHost && !addressOn(data))) {
       response.setHeader('Cache-Control', 'public, s-maxage=600');
       return response.status(404).send(previewHtml({ username, origin, home, fields: { name: `user.pet/${username}`, bio: 'This name is free. It could be yours.', caption: 'This name is free. It could be yours.', image: '', color: '#ff3d8b' } }));
     }

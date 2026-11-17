@@ -68,9 +68,9 @@ test('no text, no picture, and pictures that can not be blurred', () => {
 
 test('previews on name.user.pet come from the host; elsewhere from the path', async () => {
   const { previewTarget } = await import('../server/profileMeta.js');
-  assert.deepEqual(previewTarget({ host: 'lamp.user.pet' }), { origin: 'https://lamp.user.pet', username: 'lamp', pageSlug: '', home: 'https://lamp.user.pet' });
-  assert.deepEqual(previewTarget({ host: 'lamp.user.pet', first: 'games' }), { origin: 'https://lamp.user.pet', username: 'lamp', pageSlug: 'games', home: 'https://lamp.user.pet' });
-  assert.deepEqual(previewTarget({ host: 'www.user.pet', first: 'lamp', second: 'games' }), { origin: 'https://www.user.pet', username: 'lamp', pageSlug: 'games', home: 'https://www.user.pet/lamp' });
+  assert.deepEqual(previewTarget({ host: 'lamp.user.pet' }), { origin: 'https://lamp.user.pet', username: 'lamp', pageSlug: '', home: 'https://lamp.user.pet', fromHost: true });
+  assert.deepEqual(previewTarget({ host: 'lamp.user.pet', first: 'games' }), { origin: 'https://lamp.user.pet', username: 'lamp', pageSlug: 'games', home: 'https://lamp.user.pet', fromHost: true });
+  assert.deepEqual(previewTarget({ host: 'www.user.pet', first: 'lamp', second: 'games' }), { origin: 'https://www.user.pet', username: 'lamp', pageSlug: 'games', home: 'https://www.user.pet/lamp', fromHost: false });
   assert.equal(previewTarget({ host: 'www.user.pet' }).username, '', 'the home page gets the site card');
   assert.equal(previewTarget({ host: 'www.user.pet', first: 'explore' }).username, '', 'site addresses get the site card');
   assert.equal(previewTarget({ host: 'www.user.pet', first: 'lamp', second: 'Bad.Slug' }).pageSlug, '');

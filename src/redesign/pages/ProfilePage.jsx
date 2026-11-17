@@ -17,7 +17,11 @@ import { playTabTitle, tabTitleFrames } from '../lib/tabTitle';
 export default function ProfilePage({ hostUsername = '' }) {
   const params = useParams();
   const navigate = useNavigate();
-  const username = hostUsername || params.username || '';
+  // On x-x.user.pet the address may belong to an account named x_x (an
+  // address its owner turned on in Your domain); ask which, once.
+  const [aliasOf, setAliasOf] = useState('');
+  const [aliasCheck, setAliasCheck] = useState(hostUsername ? 'idle' : 'done');
+  const username = aliasOf || hostUsername || params.username || '';
   const pageSlug = (params.page || '').toLowerCase();
   const normalized = username.toLowerCase();
   const { db, recordView, recordClick } = useStore();
@@ -117,16 +121,43 @@ export default function ProfilePage({ hostUsername = '' }) {
     return undefined;
   }, [profile, locked, ownTitles, pageSlug]);
 
+  useEffect(() => {
+    if (loading || profile || aliasCheck !== 'idle') return undefined;
+    let active = true;
+    setAliasCheck('checking');
+    fetch(`/api/subdomain?name=${encodeURIComponent(hostUsername)}`)
+      .then((response) => (response.ok ? response.json() : null))
+      .then((result) => {
+        if (!active) return;
+        if (result?.username && result.username !== normalized) setAliasOf(result.username);
+        setAliasCheck('done');
+      })
+      .catch(() => active && setAliasCheck('done'));
+    return () => { active = false; };
+  }, [loading, profile, aliasCheck, hostUsername, normalized]);
+  // An owner can switch name.user.pet off; visitors go to user.pet/name instead.
+  const addressOff = Boolean(hostUsername && profile && profile.domain?.subdomain === false);
+  useEffect(() => {
+    if (addressOff) window.location.replace(mainSiteUrl(`/${profile.username}`));
+  }, [addressOff, profile]);
+
   const cursorSrc = profile?.media.cursor?.src;
 
-  if (loading) return <div className="grid min-h-screen place-items-center"><Loader2 className="size-5 animate-spin text-faint" aria-label="Loading" /></div>;
+  if (loading || addressOff || (!profile && aliasCheck !== 'done')) return <div className="grid min-h-screen place-items-center"><Loader2 className="size-5 animate-spin text-faint" aria-label="Loading" /></div>;
   if (!profile) return (
     <div className="grid min-h-screen place-items-center px-6 text-center" data-testid="profile-not-found">
       <div>
-        <WakingFace className="mx-auto mb-6 w-28 text-foreground" />
-        <p className="label">Nobody here yet</p>
-        <h1 className="mt-4 break-all font-display text-5xl"><span className="text-faint">user.pet/</span>{username}</h1>
-        <p className="mt-4 text-lg text-muted-foreground">This name is free. It could be yours.</p>
+        {/* "404", with the face as the zero. */}
+        <div className="mx-auto flex items-center justify-center gap-3 sm:gap-5" aria-label="404" role="img" data-testid="not-found-404">
+          <span className="font-figure text-[7rem] font-extrabold leading-none text-foreground sm:text-[10rem]" aria-hidden="true">4</span>
+          <span className="grid size-[6.5rem] shrink-0 place-items-center rounded-full border-[0.6rem] border-primary sm:size-[9rem] sm:border-[0.8rem]" aria-hidden="true">
+            <WakingFace className="w-[3.4rem] text-foreground sm:w-[4.6rem]" />
+          </span>
+          <span className="font-figure text-[7rem] font-extrabold leading-none text-foreground sm:text-[10rem]" aria-hidden="true">4</span>
+        </div>
+        <p className="mt-6 text-sm text-faint">Page not found</p>
+        <h1 className="mt-3 break-all font-display text-4xl sm:text-5xl"><span className="text-faint">{hostUsername ? '' : 'user.pet/'}</span>{username}{hostUsername ? <span className="text-faint">.user.pet</span> : null}</h1>
+        <p className="mt-4 text-lg text-muted-foreground">Nobody's here yet. This name is free, and it could be yours.</p>
         <div className="mt-8 flex flex-wrap justify-center gap-3">
           <a href={mainSiteUrl('/login?mode=signup')} className="inline-flex h-11 items-center rounded-md bg-primary px-5 text-base font-medium text-primary-foreground hover:bg-primary/90">Make yours</a>
           <a href={mainSiteUrl('/')} className="inline-flex h-11 items-center rounded-md border border-line-strong px-5 text-base text-foreground hover:bg-surface-raised">Go home</a>

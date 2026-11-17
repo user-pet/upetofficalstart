@@ -2,6 +2,7 @@ import { database } from '../server/visitorStore.js';
 import { checkDiscordDomainBurst, RateLimitError } from '../server/rateLimit.js';
 import { profileFromHost } from '../src/shared/profileHost.js';
 import { discordCodeFromProfile } from '../src/shared/discordDomain.js';
+import { addressOn, resolveSubdomain } from '../server/subdomains.js';
 
 // GET https://name.user.pet/.well-known/discord (see vercel.json).
 // Answers with the Discord code saved on that person's own published page,
@@ -24,12 +25,11 @@ export default async function handler(request, response) {
   try {
     checkDiscordDomainBurst(request);
     const db = database();
-    const [profile, moderation] = await Promise.all([
-      db.collection('profiles').doc(username).get(),
-      db.collection('moderationProfiles').doc(username).get(),
-    ]);
+    const found = await resolveSubdomain(db, username);
+    if (!found || !addressOn(found.profile.data())) return response.status(404).send('Not found.');
+    const moderation = await db.collection('moderationProfiles').doc(found.username).get();
     if (moderation.exists && moderation.data()?.status === 'restricted') return response.status(404).send('Not found.');
-    const code = discordCodeFromProfile(profile.exists ? profile.data() : null);
+    const code = discordCodeFromProfile(found.profile.data());
     if (!code) return response.status(404).send('Not found.');
     return response.status(200).send(code);
   } catch (error) {

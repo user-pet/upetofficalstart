@@ -291,7 +291,7 @@ export function StoreProvider({ children }) {
       setUserState(next);
       setDirectory((rows) => {
         const listed = rows.find((row) => row.username === next.username);
-        const views = Math.max(Number(next.profile.views) || 0, Number(listed?.profile?.views) || 0);
+        const views = Number(listed?.profile?.views ?? next.profile.views) || 0;
         return [{ ...next, profile: { ...next.profile, views } }, ...rows.filter((row) => row.username !== next.username)];
       });
       return next;
@@ -473,7 +473,7 @@ export function StoreProvider({ children }) {
           setStorageError(false);
           setDirectory((rows) => rows.map((row) => row.username === user.username ? {
             ...row,
-            profile: { ...nextProfile, views: Math.max(Number(nextProfile.views) || 0, Number(row.profile?.views) || 0) },
+            profile: { ...nextProfile, views: Number(row.profile?.views ?? nextProfile.views) || 0 },
           } : row));
         } catch (error) {
           commitRequested.current = false;
@@ -501,7 +501,7 @@ export function StoreProvider({ children }) {
         setStorageError(false);
         setDirectory((rows) => rows.map((row) => row.username === user.username ? {
           ...row,
-          profile: { ...saved, views: Math.max(Number(saved.views) || 0, Number(row.profile?.views) || 0) },
+          profile: { ...saved, views: Number(row.profile?.views ?? saved.views) || 0 },
         } : row));
       } catch (error) {
         if (isLocalDevAllowed()) {
@@ -568,7 +568,7 @@ export function StoreProvider({ children }) {
       });
       setDirectory((rows) => rows.map((row) => row.username === user.username ? {
         ...row,
-        profile: { ...profile, views: Math.max(Number(profile.views) || 0, Number(row.profile?.views) || 0) },
+        profile: { ...profile, views: Number(row.profile?.views ?? profile.views) || 0 },
       } : row));
     }, (error) => setStorageError(error?.message || 'Live profile sync stopped.'));
   }, [firebaseUser?.uid, firebaseUser?.isLocalDev, user?.username]);

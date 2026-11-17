@@ -169,7 +169,8 @@ function LogoIntro({ onStart, dustRef }) {
     const update = () => {
       frame = 0;
       const height = introRef.current?.offsetHeight || window.innerHeight;
-      const p = clamp01(window.scrollY / height);
+      // Docks by just over half a screen of scrolling, so it never feels stuck.
+      const p = clamp01(window.scrollY / (height * 0.55));
       const docked = p >= 0.999;
       fadeRefs.current.forEach((el) => { if (el) el.style.opacity = String(clamp01(1 - p / 0.35)); });
       if (dustRef.current) dustRef.current.style.opacity = String(clamp01((p - 0.3) / 0.7));

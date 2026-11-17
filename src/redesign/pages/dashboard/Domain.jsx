@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ArrowUpRight, Check, CircleAlert, Copy, Loader2 } from "lucide-react";
 import { useStore } from "../../lib/store";
 import { copyText } from "../../lib/links";
 import { iconUrl } from "../../lib/catalog";
-import { PageTitle, Panel, Field, inputCls, ghostCls } from "../../components/Controls";
+import { PageTitle, Panel, Field, ToggleRow, inputCls, btnCls, ghostCls } from "../../components/Controls";
+import { auth } from "../../../shared/firebase.js";
 import { profileFromHost } from "../../../shared/profileHost.js";
 import { cleanDiscordCode } from "../../../shared/discordDomain.js";
 import ShareTab from "./editor/ShareTab";
@@ -118,20 +119,87 @@ function DiscordDomain({ address }) {
   );
 }
 
+// The hyphen version of a name that can't be an address (x_x → x-x).
+const suggest = (name) => String(name).replace(/[._]+/g, "-").replace(/-+/g, "-").replace(/^-|-$/g, "").slice(0, 20);
+
+async function addressApi(method, body) {
+  const token = await auth?.currentUser?.getIdToken?.();
+  if (!token) throw new Error("Sign in to change your address.");
+  const response = await fetch(method === "GET" ? "/api/subdomain?mine=1" : "/api/subdomain", {
+    method,
+    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(result.error || "Couldn't update your address. Try again.");
+  return result;
+}
+
+// Names with dots or underscores: turn on a hyphen version of the name.
+function AliasPicker({ username, alias, onChange }) {
+  const [text, setText] = useState(suggest(username));
+  const [state, setState] = useState({ busy: true, error: "" });
+  useEffect(() => {
+    let active = true;
+    addressApi("GET")
+      .then((result) => { if (!active) return; onChange(result.alias || ""); if (result.suggestion) setText(result.suggestion); setState({ busy: false, error: "" }); })
+      .catch((error) => active && setState({ busy: false, error: error.message }));
+    return () => { active = false; };
+  }, [onChange]);
+  const run = async (method) => {
+    setState({ busy: true, error: "" });
+    try {
+      const result = await addressApi(method, method === "POST" ? { alias: text.trim().toLowerCase() } : undefined);
+      onChange(result.alias || "");
+      setState({ busy: false, error: "" });
+    } catch (error) {
+      setState({ busy: false, error: error.message });
+    }
+  };
+  if (alias) {
+    return (
+      <>
+        <AddressRow label="Your own address" address={`${alias}.user.pet`} testid="domain-own" />
+        <button type="button" className="mt-2 text-sm text-faint hover:text-danger" onClick={() => run("DELETE")} disabled={state.busy} data-testid="domain-alias-off">Turn this address off</button>
+        {state.error && <p className="mt-2 text-sm text-danger" role="alert">{state.error}</p>}
+      </>
+    );
+  }
+  return (
+    <div className="space-y-3 py-3" data-testid="domain-alias">
+      <p className="text-sm text-muted-foreground">Names with dots or underscores can't be a web address as they are, so pick one with hyphens instead.</p>
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="flex min-w-0 flex-1 items-center rounded-md border border-line bg-surface-raised pr-3 focus-within:border-primary">
+          <input data-testid="domain-alias-input" className="min-w-0 flex-1 bg-transparent px-3 py-2.5 text-sm text-foreground outline-hidden" value={text} onChange={(e) => setText(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ""))} maxLength={20} aria-label="Your own address" spellCheck={false} />
+          <span className="text-sm text-faint">.user.pet</span>
+        </div>
+        <button type="button" className={btnCls} onClick={() => run("POST")} disabled={state.busy || text.length < 3} data-testid="domain-alias-on">{state.busy ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : null}Turn it on</button>
+      </div>
+      {state.error && <p className="text-sm text-danger" role="alert">{state.error}</p>}
+    </div>
+  );
+}
+
 export function DomainPage() {
-  const { user } = useStore();
+  const { user, setProfile } = useStore();
   const username = user.profile.username || user.username;
-  const address = ownAddress(username);
+  const own = ownAddress(username);
+  const on = user.profile.domain?.subdomain !== false;
+  const [alias, setAlias] = useState("");
+  const address = own ? (on ? own : "") : alias ? `${alias}.user.pet` : "";
   return (
     <div className="ws-page" data-testid="domain-page">
       <PageTitle title="Your domain" sub="Where your page lives, and showing it on your Discord profile." />
       <div className="editor-sections">
         <Panel title="Your addresses" desc="Both open your page." testid="domain-addresses">
           <AddressRow label="Main address" address={`user.pet/${username}`} testid="domain-main" />
-          {address ? (
-            <AddressRow label="Your own address" address={address} testid="domain-own" />
+          {own ? (
+            <>
+              {on && <AddressRow label="Your own address" address={own} testid="domain-own" />}
+              <ToggleRow testid="domain-own-toggle" label={`Use ${own}`} hint={on ? "Your page opens at this address too." : "Off: this address sends visitors to user.pet/" + username + ". Save to apply."} checked={on} onChange={(value) => setProfile("domain.subdomain", value)} />
+            </>
           ) : (
-            <p className="py-3 text-sm text-muted-foreground" data-testid="domain-own-unavailable">Names with dots or underscores can't have an address of their own, so yours is user.pet/{username}. You can change your name in Settings.</p>
+            <AliasPicker username={username} alias={alias} onChange={setAlias} />
           )}
         </Panel>
         {address && <DiscordDomain address={address} />}

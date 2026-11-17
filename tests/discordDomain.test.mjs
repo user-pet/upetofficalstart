@@ -45,5 +45,5 @@ test('the well-known file is routed before the app catches everything', () => {
 test('saved profiles keep only a valid code', () => {
   assert.equal(sanitizeRedesignProfile({ domain: { discord: CODE.slice(3) } }, 'lamp').domain.discord, CODE);
   assert.equal(sanitizeRedesignProfile({ domain: { discord: 'hello' } }, 'lamp').domain.discord, '');
-  assert.deepEqual(sanitizeRedesignProfile({}, 'lamp').domain, { discord: '' });
+  assert.deepEqual(sanitizeRedesignProfile({}, 'lamp').domain, { discord: '', subdomain: true });
 });

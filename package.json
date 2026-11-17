@@ -36,6 +36,7 @@
     "@tsparticles/slim": "3.9.1",
     "@vercel/analytics": "^2.0.1",
     "@vercel/blob": "^2.8.2",
+    "@vercel/functions": "3.11.3",
     "@vitejs/plugin-react": "^5.0.4",
     "border-beam": "1.4.1",
     "class-variance-authority": "^0.7.1",

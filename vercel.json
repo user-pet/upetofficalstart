@@ -6,17 +6,6 @@
       "destination": "/api/discord-domain"
     },
     {
-      "source": "/",
-      "has": [
-        {
-          "type": "header",
-          "key": "user-agent",
-          "value": ".*(Discordbot|Twitterbot|facebookexternalhit|Facebot|Slackbot|TelegramBot|WhatsApp|LinkedInBot|Applebot|redditbot|Embedly|SkypeUriPreview|Pinterestbot|vkShare|bsky|Mastodon).*"
-        }
-      ],
-      "destination": "/api/profile-meta"
-    },
-    {
       "source": "/:first([a-zA-Z0-9][a-zA-Z0-9._-]{0,23})",
       "has": [
         {

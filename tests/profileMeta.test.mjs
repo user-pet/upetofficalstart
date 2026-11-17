@@ -84,6 +84,6 @@ test('bots are routed by host before the app catches everything', async () => {
   const { rewrites } = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8'));
   const sources = rewrites.map((rule) => rule.source);
   assert.equal(sources.at(-1), '/(.*)');
-  assert.ok(sources.includes('/'), 'the root of name.user.pet has a bot rule');
+  assert.match(readFileSync(new URL('../middleware.js', import.meta.url), 'utf8'), /matcher: '\/'/, 'the root of name.user.pet is handled by middleware');
   for (const rule of rewrites.filter((r) => r.destination.startsWith('/api/profile-meta'))) assert.match(rule.has[0].value, /Discordbot/);
 });

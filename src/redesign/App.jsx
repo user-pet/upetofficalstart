@@ -15,6 +15,7 @@ const ProfilePage = lazyWithRetry(() => import('./pages/ProfilePage'), 'profile'
 const Dashboard = lazyWithRetry(() => import('./pages/dashboard/DashboardRoute'), 'dashboard');
 const ComingSoon = lazyWithRetry(() => import('./pages/ComingSoon'), 'coming-soon');
 const Login = lazyWithRetry(() => import('./pages/Login'), 'login');
+const AuthAction = lazyWithRetry(() => import('./pages/AuthAction'), 'auth-action');
 const ClaimUsername = lazyWithRetry(() => import('./pages/ClaimUsername'), 'claim');
 const Privacy = lazyWithRetry(() => import('./pages/Privacy'), 'privacy');
 
@@ -134,6 +135,14 @@ function HostProfileApp() {
   );
 }
 
+// Firebase account emails can be set to link to any page; send them to the handler.
+const AccountLinkRedirect = () => {
+  const { pathname, search } = useLocation();
+  const params = new URLSearchParams(search);
+  if (pathname !== '/auth/action' && params.get('oobCode') && params.get('mode')) return <Navigate to={`/auth/action${search}`} replace />;
+  return null;
+};
+
 function App() {
   if (hostProfile) return <HostProfileApp />;
   return (
@@ -141,6 +150,7 @@ function App() {
       <div className="App">
         <BrowserRouter>
           <TitleSync />
+          <AccountLinkRedirect />
           <RoutePreloader />
           <VisitorTracking />
           <RouteErrorBoundary><Suspense fallback={<RouteLoading />}><Routes>
@@ -154,6 +164,7 @@ function App() {
               <Route key={p} path={`/${p}`} element={<Shell><ComingSoon name={p[0].toUpperCase() + p.slice(1)} /></Shell>} />
             ))}
             <Route path="/login" element={<Shell><Login /></Shell>} />
+            <Route path="/auth/action" element={<Shell><AuthAction /></Shell>} />
             <Route path="/claim" element={<Shell><ClaimUsername /></Shell>} />
             <Route path="/shop-auth" element={<Navigate to="/dashboard" replace />} />
             <Route path="/dashboard/*" element={<Guard><Dashboard /></Guard>} />

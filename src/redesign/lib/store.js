@@ -24,7 +24,7 @@ import { defaultProfile, sanitizeRedesignProfile } from './profileModel.js';
 import { RATE_LIMITS } from '../../shared/rateLimits.js';
 
 export const ADMIN = { username: '', password: '' };
-export const RESERVED = ['admin', 'explore', 'marketplace', 'legal', 'login', 'dashboard', 'business', 'business-verification', 'biz', 'api', 'settings', 'help', 'support', 'user', 'pet', 'claim', 'shop-auth', 'welcome', 'create-account', 'assets'];
+export const RESERVED = ['auth', 'admin', 'explore', 'marketplace', 'legal', 'login', 'dashboard', 'business', 'business-verification', 'biz', 'api', 'settings', 'help', 'support', 'user', 'pet', 'claim', 'shop-auth', 'welcome', 'create-account', 'assets'];
 
 const Ctx = createContext(null);
 
@@ -175,7 +175,12 @@ function friendlyAuthError(error) {
     'auth/too-many-requests': 'Too many attempts. Wait a little and try again.',
     'auth/network-request-failed': 'Check your connection and try again.',
     'auth/requires-recent-login': 'Sign out, sign back in, then try that again.',
-    'auth/weak-password': 'Use a password with at least six characters.',
+    'auth/weak-password': 'Use a password with at least 8 characters.',
+    'auth/missing-email': 'Enter your email first.',
+    'auth/expired-action-code': 'This link has expired. Ask for a new one.',
+    'auth/invalid-action-code': 'This link has already been used or is broken. Ask for a new one.',
+    'auth/user-disabled': 'This account has been turned off. Contact support.',
+    'auth/unauthorized-continue-uri': 'Password reset links can only be sent from user.pet itself.',
     'auth/email-already-in-use': 'An account already exists for this email. Log in instead.',
     'auth/unauthorized-domain': 'Add "localhost" to Firebase Console -> Authentication -> Settings -> Authorized domains for upet-c480b, or sign in with your Email & Password.',
     'auth/popup-blocked': 'Your browser blocked the Google sign-in popup. Allow popups for localhost and try again.',
@@ -758,9 +763,14 @@ export function StoreProvider({ children }) {
   }, []);
 
   const resetPassword = useCallback(async (email = firebaseUser?.email) => {
-    if (!auth || !email) return { ok: false, error: 'Enter your email first.' };
+    const address = String(email || '').trim().toLowerCase();
+    if (!address) return { ok: false, error: 'Enter your email first.' };
+    if (!auth) return { ok: false, error: 'Password reset is not available here.' };
     try {
-      await sendPasswordResetEmail(auth, email);
+      // On user.pet the email's link brings people back to the login page
+      // afterwards. Other hosts (previews) aren't allowed as a return address.
+      const onSite = /^(www\.)?user\.pet$/.test(window.location.hostname);
+      await sendPasswordResetEmail(auth, address, onSite ? { url: `${window.location.origin}/login?reset=done` } : undefined);
       return { ok: true };
     } catch (error) {
       return { ok: false, error: friendlyAuthError(error) };

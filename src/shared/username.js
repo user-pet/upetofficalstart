@@ -1,6 +1,6 @@
 export const RESERVED_USERNAMES = new Set(['dashboard', 'business', 'business-verification', 'biz', 'customize', 'analytics', 'settings', 'claim', 'welcome', 'create-account', 'login', 'admin', 'api', 'assets',
   // Names the site needs as addresses, including name.user.pet subdomains.
-  'www', 'app', 'help', 'support', 'status', 'explore', 'legal', 'privacy', 'terms', 'changelog', 'shop', 'store', 'donate', 'donations', 'pay', 'billing',
+  'www', 'app', 'auth', 'help', 'support', 'status', 'explore', 'legal', 'privacy', 'terms', 'changelog', 'shop', 'store', 'donate', 'donations', 'pay', 'billing',
   'mail', 'email', 'smtp', 'ftp', 'cdn', 'static', 'media', 'img', 'ns1', 'ns2', 'dev', 'staging', 'preview', 'beta', 'test', 'blog', 'docs', 'about', 'home',
 ]);
 export const USERNAME_PATTERN = /^[a-z0-9][a-z0-9._-]{2,19}$/;

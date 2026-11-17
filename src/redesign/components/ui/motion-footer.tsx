@@ -184,7 +184,7 @@ export function CinematicFooter() {
           </div>
         </div>
 
-        <div className="relative z-20 flex w-full flex-col items-center justify-between gap-4 px-6 pb-8 sm:flex-row md:px-12">
+        <div className="relative z-20 hidden w-full items-center justify-between gap-4 px-6 pb-8 sm:flex md:px-12">
           <p className="order-2 text-xs text-faint sm:order-1">© {new Date().getFullYear()} user.pet</p>
           <p className="order-1 rounded-full border border-line bg-surface px-4 py-2 text-xs text-muted-foreground sm:order-2">Made for people, not templates.</p>
           <MagneticButton as="button" type="button" onClick={toTop} aria-label="Back to top" className="order-3 grid size-11 place-items-center rounded-full border border-line bg-surface text-muted-foreground hover:border-line-strong hover:text-foreground">

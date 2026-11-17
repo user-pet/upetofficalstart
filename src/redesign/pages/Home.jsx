@@ -137,7 +137,9 @@ function LogoIntro({ onStart, dustRef }) {
       if (!target || !place) return;
       const t = target.getBoundingClientRect();
       if (!t.width) return;
-      const scale = Math.max(1.5, Math.min(6, (window.innerWidth * 0.7) / t.width));
+      // Phones get a bigger logo (most of the width); larger screens 70%.
+      const share = window.innerWidth < 640 ? 0.84 : 0.7;
+      const scale = Math.max(1.5, Math.min(6, (window.innerWidth * share) / t.width));
       place.style.height = `${t.height * scale}px`;
       const p = place.getBoundingClientRect();
       geo.current = {
@@ -197,7 +199,7 @@ function LogoIntro({ onStart, dustRef }) {
   }, [box, fontsReady, reduce, onStart, dustRef]);
 
   return (
-    <section ref={introRef} className="relative flex h-[calc(100svh-var(--upet-header-h))] min-h-[26rem] flex-col items-center justify-center" aria-label="user.pet" data-testid="home-intro">
+    <section ref={introRef} className="relative flex h-[66svh] min-h-[22rem] flex-col sm:h-[calc(100svh-var(--upet-header-h))] sm:min-h-[26rem] items-center justify-center" aria-label="user.pet" data-testid="home-intro">
       <div ref={placeRef} className="grid w-full place-items-center" style={{ height: 120 }}>
         {reduce && box && <div style={{ transform: `scale(${box.scale})` }}><Logo mark /></div>}
       </div>

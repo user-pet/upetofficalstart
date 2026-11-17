@@ -488,6 +488,13 @@
     width: 18px;
   }
 }
+/* Pages on phones: clear the page dots above and the share bar below. */
+@container upet-profile-scene (max-width: 767px) {
+  .upet-page {
+    padding-top: 3.25rem;
+    padding-bottom: 4.5rem;
+  }
+}
 .upet-profile-scene[data-reduce-motion] .upet-frame,
 .upet-profile-scene[data-reduce-motion] .upet-frame *,
 .upet-profile-scene[data-reduce-motion] .upet-enter-sweep,

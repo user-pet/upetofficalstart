@@ -1,17 +1,9 @@
 import { upload } from '@vercel/blob/client';
-import imageCompression from 'browser-image-compression';
+import { prepareImage } from './imagePrep.js';
 import { AUDIO_EXTENSION_MIME } from '../shared/mediaTypes.js';
 
 const limitsMb = { avatar: 20, banner: 50, cursor: 5, background: 100, audio: 20, click: 5, image: 10, video: 100, cover: 5 };
 const accepted = { avatar: ['image/', 'video/'], banner: ['image/', 'video/'], cursor: 'image/', background: ['image/', 'video/'], audio: ['audio/', 'video/mp4', 'video/webm'], click: ['audio/', 'video/mp4', 'video/webm'], image: 'image/', video: 'video/', cover: 'image/' };
-const imagePresets = {
-  avatar: { maxSizeMB: 0.55, maxWidthOrHeight: 768 },
-  banner: { maxSizeMB: 0.85, maxWidthOrHeight: 1600 },
-  background: { maxSizeMB: 4.5, maxWidthOrHeight: 3840, initialQuality: 0.92 },
-  cursor: { maxSizeMB: 0.25, maxWidthOrHeight: 256 },
-  cover: { maxSizeMB: 0.5, maxWidthOrHeight: 900 },
-  image: { maxSizeMB: 0.8, maxWidthOrHeight: 1600 },
-};
 
 function usableFile(file, kind) {
   const extension = String(file?.name || '').split('.').pop().toLowerCase();
@@ -47,10 +39,8 @@ export async function uploadProfileAsset(user, kind, originalFile, onProgress) {
   const typedFile = usableFile(originalFile, kind);
   if (!(kind in limitsMb) || !accepts(kind, typedFile?.type)) throw new Error(`Choose a supported ${kind} file.`);
   if (typedFile.size > limitsMb[kind] * 1024 * 1024) throw new Error(`${kind} files can be up to ${limitsMb[kind]} MB.`);
-  const preset = imagePresets[kind];
-  const file = preset && typedFile.type.startsWith('image/') && typedFile.type !== 'image/gif' && typedFile.size > preset.maxSizeMB * 1024 * 1024
-    ? await imageCompression(typedFile, { initialQuality: 0.84, ...preset, useWebWorker: true })
-    : typedFile;
+  // Big pictures are resized to the size pages show them at (see imagePrep.js).
+  const file = typedFile.type.startsWith('image/') ? await prepareImage(typedFile, kind) : typedFile;
   const extension = (file.name.split('.').pop() || 'bin').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 8);
   const id = globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`;
   const idToken = await user.getIdToken();

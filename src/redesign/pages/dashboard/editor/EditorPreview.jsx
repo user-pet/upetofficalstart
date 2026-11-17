@@ -5,13 +5,14 @@ import { ProfileScene } from '../../../components/ProfileCard';
 import EntryGate from '../../../components/EntryGate';
 import { Iphone } from '../../../components/ui/iphone';
 import { useStore } from '../../../lib/store';
+import { usePreviewPage, setPreviewPage } from './previewPage';
 
 const preventPreviewNavigation = (event) => {
   if (event.target.closest('a')) event.preventDefault();
 };
 
 // Renders the visitor's real page. Links are inert inside the preview.
-export function PreviewFrame({ profile, view, onEnter, className = '', fitDesktop = false, fitPreview = false }) {
+export function PreviewFrame({ profile, view, onEnter, className = '', fitDesktop = false, fitPreview = false, activePage, onPageChange }) {
   return (
     <div
       className={`editor-preview-frame relative isolate overflow-hidden ${className}`}
@@ -24,7 +25,7 @@ export function PreviewFrame({ profile, view, onEnter, className = '', fitDeskto
           <EntryGate entry={profile.entry} reducedMotion={profile.effects.reducedMotion} speed={profile.effects.speed} accent={profile.card.accent} onEnter={onEnter} />
         </ProfileScene>
       ) : (
-        <ProfileScene p={profile} scrollable fitDesktop={fitDesktop} fitPreview={fitPreview} className="h-full w-full" />
+        <ProfileScene p={profile} scrollable fitDesktop={fitDesktop} fitPreview={fitPreview} activePage={activePage} onPageChange={onPageChange} className="h-full w-full" />
       )}
     </div>
   );
@@ -51,10 +52,10 @@ const Segmented = ({ value, onChange, options, label }) => (
 const VIEWS = [['entry', 'Entry'], ['profile', 'Page']];
 
 // The live page inside a phone frame (Magic UI iPhone, on our tokens).
-export function Phone({ profile, view, onEnter, className = '', style }) {
+export function Phone({ profile, view, onEnter, className = '', style, activePage, onPageChange }) {
   return (
     <Iphone className={className} style={{ height: 'var(--phone-h, 40rem)', width: 'auto', ...style }} data-testid="editor-phone">
-      <PreviewFrame profile={profile} view={view} onEnter={onEnter} className="h-full w-full" />
+      <PreviewFrame profile={profile} view={view} onEnter={onEnter} activePage={activePage} onPageChange={onPageChange} className="h-full w-full" />
     </Iphone>
   );
 }
@@ -67,6 +68,11 @@ export default function EditorPreview({ tab }) {
   const profile = useMemo(() => ({ ...user.profile, audio: { ...user.profile.audio, autoplay: false } }), [user.profile]);
   useEffect(() => { setView(tab === 'entry' ? 'entry' : 'profile'); }, [tab]);
   const showProfile = () => setView('profile');
+  // The page being edited in the Pages tab, or the one picked with the dots.
+  const previewPageId = usePreviewPage();
+  const activePage = profile.pages?.find((page) => page.id === previewPageId)?.slug || '';
+  const onPageChange = (slug) => setPreviewPage(profile.pages?.find((page) => page.slug === slug)?.id || '');
+  const pageProps = { activePage, onPageChange };
 
   return (
     <>
@@ -85,7 +91,7 @@ export default function EditorPreview({ tab }) {
             </button>
           </div>
         </div>
-        {!expanded && <Phone profile={profile} view={view} onEnter={showProfile} />}
+        {!expanded && <Phone profile={profile} view={view} onEnter={showProfile} {...pageProps} />}
         {expanded && <div className="grid place-items-center rounded-lg border border-line text-sm text-faint" style={{ height: 'var(--phone-h, 40rem)', aspectRatio: '433 / 882' }}>Open in the larger view</div>}
       </aside>
 
@@ -112,8 +118,8 @@ export default function EditorPreview({ tab }) {
           </div>
           <div className="flex min-h-0 items-center justify-center overflow-hidden rounded-lg bg-surface-sunken p-2 sm:p-4">
             {device === 'mobile'
-              ? <Phone profile={profile} view={view} onEnter={showProfile} style={{ height: '100%', maxWidth: '100%' }} />
-              : <PreviewFrame profile={profile} view={view} fitDesktop onEnter={showProfile} className="h-full w-full rounded-md border border-line" />}
+              ? <Phone profile={profile} view={view} onEnter={showProfile} style={{ height: '100%', maxWidth: '100%' }} {...pageProps} />
+              : <PreviewFrame profile={profile} view={view} fitDesktop onEnter={showProfile} {...pageProps} className="h-full w-full rounded-md border border-line" />}
           </div>
         </DialogContent>
       </Dialog>

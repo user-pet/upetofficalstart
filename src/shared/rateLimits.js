@@ -18,4 +18,6 @@ export const RATE_LIMITS = Object.freeze({
   linkImportBurst: { max: 6, windowMs: 10 * 60 * 1000 },
   // Founder-made password reset links: per IP per server instance.
   resetLinkBurst: { max: 10, windowMs: 10 * 60 * 1000 },
+  // Game search for Games & setup pages: per IP per server instance.
+  gameSearchBurst: { max: 40, windowMs: 5 * 60 * 1000 },
 });

@@ -1,5 +1,5 @@
 import { sanitizeBackgroundSettings } from './backgroundSettings.js';
-import { CURSORS, MATERIALS, MOTIONS, ENTRANCES, FRAMES, LAYOUTS, TILE_TYPES, PAGE_TYPES, effectChoice } from './effectRegistry.js';
+import { CURSORS, MATERIALS, MOTIONS, ENTRANCES, FRAMES, LAYOUTS, TILE_TYPES, PAGE_TYPES, PAGE_STYLES, PAGE_STYLE_DEFAULTS, HEADING_EFFECTS, GAME_PLATFORMS, effectChoice } from './effectRegistry.js';
 import { PROFILE_FONT_IDS } from './profileFonts.js';
 import { POINTER_IDS } from './pointers.js';
 import { migrateProfile, toRendererProfile } from '../../shared/profileSchema.js';
@@ -79,6 +79,8 @@ export const defaultProfile = (username = '') => ({
   languages: '',
   tiles: [],
   pages: [],
+  // How extra pages look. Classic keeps pages as they first were.
+  pageStyle: { ...PAGE_STYLE_DEFAULTS },
   views: 0,
   viewHistory: [],
   badges: [],
@@ -155,18 +157,57 @@ export function sanitizeRedesignProfile(source = {}, username = '') {
     let pageSlug = slug(item?.slug || title) || `page-${index + 1}`;
     if (RESERVED_PAGE_SLUGS.includes(pageSlug) || usedSlugs.has(pageSlug)) pageSlug = `${pageSlug}-${index + 1}`.slice(0, 24);
     usedSlugs.add(pageSlug);
+    // Each kind of page keeps the items that make sense for it.
+    const keepItem = {
+      gallery: (entry) => entry.src,
+      games: (entry) => entry.title,
+      dates: (entry) => entry.title && entry.date,
+      projects: (entry) => entry.title,
+    }[type] || (() => false);
     return {
       id: text(item?.id || `page-${index}`, 32),
       slug: pageSlug,
       type,
       title,
+      // '' follows the page style chosen for every page.
+      style: item?.style ? effectChoice(PAGE_STYLES, item.style, '') : '',
       eyebrow: text(item?.eyebrow, 40),
+      // Games & setup: where they play. Dates: whether past dates drop off.
+      platforms: type === 'games' && Array.isArray(item?.platforms) ? [...new Set(item.platforms)].filter((id) => GAME_PLATFORMS.some((entry) => entry.id === id)).slice(0, 8) : [],
+      hidePast: type === 'dates' && Boolean(item?.hidePast),
       heading: text(item?.heading, 40),
       body: text(String(item?.body ?? '').replace(/\r/g, ''), 2000),
       rows: Array.isArray(item?.rows) ? item.rows.slice(0, 24).map((row) => ({ label: text(row?.label, 40), value: text(row?.value, 120) })).filter((row) => row.label || row.value) : [],
-      items: Array.isArray(item?.items) ? item.items.slice(0, 16).map((entry, entryIndex) => ({ id: text(entry?.id || `item-${entryIndex}`, 32), src: assetUrl(entry?.src), title: text(entry?.title, 80), url: externalUrl(entry?.url) })).filter((entry) => entry.src) : [],
+      // Blank items are dropped before the limit, so they never cost a real one its place.
+      items: Array.isArray(item?.items) ? item.items.slice(0, 64).map((entry, entryIndex) => ({
+        id: text(entry?.id || `item-${entryIndex}`, 32),
+        src: assetUrl(entry?.src),
+        wide: assetUrl(entry?.wide),
+        thumb: assetUrl(entry?.thumb),
+        title: text(entry?.title, 80),
+        url: externalUrl(entry?.url),
+        note: text(entry?.note, 60),
+        date: isoDate(entry?.date),
+        place: text(entry?.place, 60),
+        body: text(entry?.body, 200),
+        tags: text(entry?.tags, 60),
+      })).filter(keepItem).slice(0, type === 'games' ? 24 : 16) : [],
     };
   }) : [];
+  const ps = source.pageStyle || {};
+  const pageStyle = {
+    style: effectChoice(PAGE_STYLES, ps.style, 'classic'),
+    panel: oneOf(ps.panel, ['auto', 'always', 'never'], 'auto'),
+    hideHeadings: Boolean(ps.hideHeadings),
+    headingColor: color(ps.headingColor, ''),
+    headingShadow: Boolean(ps.headingShadow),
+    counter: ps.counter !== false,
+    bigNumbers: ps.bigNumbers !== false,
+    headingSize: clamp(ps.headingSize, 90, 130, 100),
+    headingEffect: effectChoice(HEADING_EFFECTS, ps.headingEffect, 'none'),
+    headingGlow: clamp(ps.headingGlow, 0, 1, 0),
+    glowColor: color(ps.glowColor, ''),
+  };
   const lyricLines = Array.isArray(source.audio?.lyrics?.lines) ? source.audio.lyrics.lines.slice(0, 150).map((line, index) => ({
     id: text(line?.id || `lyric-${index}`, 80),
     time: clamp(line?.time, 0, 86_400, 0),
@@ -208,6 +249,7 @@ export function sanitizeRedesignProfile(source = {}, username = '') {
     languages: text(source.languages, 60),
     tiles,
     pages,
+    pageStyle,
     views: clamp(source.views, 0, Number.MAX_SAFE_INTEGER, 0),
     viewHistory: Array.isArray(source.viewHistory) ? source.viewHistory.slice(-30).map((row) => ({ day: text(row?.day, 10), count: clamp(row?.count, 0, 1000000, 0) })) : [],
     badges,

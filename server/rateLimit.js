@@ -66,6 +66,10 @@ export function checkLinkImportBurst(request, at = Date.now()) {
   return checkAnonymousBurst(request, 'linkImportBurst', at);
 }
 
+export function checkGameSearchBurst(request, at = Date.now()) {
+  return checkAnonymousBurst(request, 'gameSearchBurst', at);
+}
+
 export function checkAccountLookupBurst(request, at = Date.now()) {
   return checkAnonymousBurst(request, 'accountLookupBurst', at);
 }

@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { Upload, Trash2, SlidersHorizontal, RotateCcw, ArrowUpRight } from "lucide-react";
@@ -14,6 +14,26 @@ const SLOTS = {
   cursor: { label: "Cursor", short: "Cursor", max: 5, video: false, hint: "A small PNG, up to 5 MB. Shown on desktop only." },
 };
 const DEFAULTS = { zoom: 1, blur: 0, rotate: 0, size: 100, x: 50, y: 50 };
+// Below these sizes a picture is stretched on screen and looks soft.
+const SHARP = {
+  avatar: { least: 300, side: "short", tip: "600 px square or bigger looks sharp." },
+  banner: { least: 1000, side: "wide", tip: "Use one at least 1500 px wide." },
+  background: { least: 1280, side: "wide", tip: "Use one at least 1920 px wide." },
+};
+
+// The real size of an uploaded picture, to say when it's too small to look sharp.
+function useImageSize(src, enabled) {
+  const [size, setSize] = useState(null);
+  useEffect(() => {
+    if (!enabled || !src) return undefined;
+    let live = true;
+    const img = new Image();
+    img.onload = () => { if (live) setSize({ src, width: img.naturalWidth, height: img.naturalHeight }); };
+    img.src = src;
+    return () => { live = false; };
+  }, [src, enabled]);
+  return size && size.src === src ? size : null;
+}
 
 // One compact tile per picture: a drop zone, its status, and Adjust / Remove.
 function MediaSlot({ slot, frame = "h-28" }) {
@@ -40,6 +60,9 @@ function MediaSlot({ slot, frame = "h-28" }) {
     take(f);
   };
   const round = slot === "avatar";
+  const sharp = SHARP[slot];
+  const size = useImageSize(m.src, Boolean(sharp) && m.type !== "video");
+  const small = sharp && size && (sharp.side === "short" ? Math.min(size.width, size.height) : size.width) < sharp.least;
   const status = m.src ? (m.type === "video" ? "Video" : "Image") : "Empty";
   return (
     <div data-testid={`media-box-${slot}`} className="flex min-w-0 flex-col gap-2.5 rounded-lg border border-line bg-surface-sunken p-3">
@@ -71,6 +94,8 @@ function MediaSlot({ slot, frame = "h-28" }) {
         )}
       </button>
       <input ref={file} type="file" accept={video ? "image/*,video/mp4,video/webm,video/quicktime" : "image/*"} hidden onChange={onFile} />
+      {small && <p className="text-xs text-warning" data-testid={`media-${slot}-small`}>{size.width} × {size.height} is small, so it looks soft. {sharp.tip}</p>}
+      {m.src && m.blur > 0 && <p className="text-xs text-faint" data-testid={`media-${slot}-blurred`}>Blurred by {m.blur} px (in Adjust).</p>}
       <div className="flex gap-1.5">
         <Popover>
           <PopoverTrigger asChild>

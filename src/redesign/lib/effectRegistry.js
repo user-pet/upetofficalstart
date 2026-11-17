@@ -92,6 +92,47 @@ export const PAGE_TYPES = entries([
   ["specs", "List", "Labelled rows: a setup, favourites, details."],
   ["gallery", "Gallery", "Pictures to flick through."],
   ["text", "Text", "A longer piece of writing."],
+  ["games", "Games & setup", "The games you play, with their covers, and your gear."],
+  ["dates", "Dates", "Shows, streams and releases: what's coming up."],
+  ["projects", "Projects", "Things you've made, with links."],
+]);
+
+// How extra pages look until someone changes it: as pages first looked.
+export const PAGE_STYLE_DEFAULTS = Object.freeze({ style: "classic", panel: "auto", hideHeadings: false, headingColor: "", headingShadow: false, counter: true, bigNumbers: true, headingSize: 100, headingEffect: "none", headingGlow: 0, glowColor: "" });
+
+// How the items on a page are laid out. Classic is how pages first looked.
+export const PAGE_STYLES = entries([
+  ["classic", "Classic", "Each page in its own box, the way pages first looked."],
+  ["magazine", "Magazine", "A big title over a list numbered in large type."],
+  ["spine", "Spine", "Items hang off a line down the page, in your accent colour."],
+  ["wall", "Wall", "Pictures edge to edge, with the name on each."],
+  ["collage", "Collage", "Cards pinned loosely at slight angles, the first one bigger."],
+  ["deck", "Deck", "One item in the spotlight, the rest in a strip to switch between."],
+  ["numbers", "Numbers", "A giant number beside the item in focus."],
+]);
+
+// Calmer text effects for page titles (ids from the name effects).
+export const HEADING_EFFECTS = entries([
+  ["none", "None"],
+  ["blurin", "Unblur"],
+  ["typewriter", "Typewriter"],
+  ["scramble", "Decode"],
+  ["gradient", "Gradient"],
+  ["wave", "Wave"],
+  ["glitch", "Glitch"],
+  ["pulse", "Pulse"],
+]);
+
+// Where someone plays, shown as small labels on a Games & setup page.
+export const GAME_PLATFORMS = entries([
+  ["pc", "PC"],
+  ["playstation", "PlayStation"],
+  ["xbox", "Xbox"],
+  ["switch", "Switch"],
+  ["steamdeck", "Steam Deck"],
+  ["mobile", "Mobile"],
+  ["vr", "VR"],
+  ["mac", "Mac"],
 ]);
 export const effectLabel = (list, id) =>
   list.find((item) => item.id === id)?.name || id || "None";

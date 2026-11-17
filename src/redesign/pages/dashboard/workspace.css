@@ -4,9 +4,12 @@
     @apply min-h-screen font-sans text-foreground;
   }
 
-  /* ── Left rail ───────────────────────────────────────────── */
+  /* ── Left rail: a card floating off the window edge ──────── */
   .ws-rail {
-    @apply glass-bar fixed inset-y-0 left-0 z-40 hidden w-rail flex-col border-r border-line lg:flex;
+    @apply fixed z-40 hidden flex-col overflow-hidden rounded-xl border border-line bg-surface lg:flex;
+    inset-block: var(--upet-rail-gap);
+    left: var(--upet-rail-gap);
+    width: var(--upet-rail-w);
   }
   .ws-rail[data-open="true"] {
     @apply z-50 flex;
@@ -40,7 +43,7 @@
 
   /* ── Top bar ─────────────────────────────────────────────── */
   .ws-topbar {
-    @apply glass-bar sticky top-0 z-30 flex h-header items-center gap-3 border-b border-line px-4 lg:ml-rail lg:px-8;
+    @apply sticky top-0 z-30 flex h-header items-center gap-3 bg-background px-4 lg:ml-rail lg:px-8;
   }
   .ws-search {
     @apply ml-auto flex h-9 min-w-0 items-center gap-2 rounded-md border border-line px-3 text-sm text-faint hover:border-line-strong hover:text-muted-foreground sm:w-64;
@@ -59,8 +62,12 @@
   .ws-content {
     @apply min-w-0 px-4 pb-32 pt-8 sm:px-6 lg:ml-rail lg:px-8 lg:pb-24 lg:pt-10;
   }
+  /* Pages sit against the rail, like the rest of the dashboard; the editor uses the full width. */
   .ws-page {
-    @apply mx-auto w-full max-w-page;
+    @apply w-full max-w-page;
+  }
+  .ws-page:has(> .ws-editor) {
+    @apply max-w-none;
   }
 
   /* ── Mobile bottom nav ───────────────────────────────────── */
@@ -104,12 +111,6 @@
   }
 
   /* ── Editor ──────────────────────────────────────────────── */
-  .ws-tabs {
-    scrollbar-width: none;
-  }
-  .ws-tabs::-webkit-scrollbar {
-    display: none;
-  }
   .ws-editor {
     @apply grid min-w-0 grid-cols-1 items-start gap-10 xl:grid-cols-[minmax(0,1fr)_auto];
   }
@@ -135,7 +136,7 @@
   @media (min-width: 1024px) {
     .ws-unsaved {
       bottom: 1.5rem;
-      left: calc(var(--upet-rail-w) + 1rem);
+      left: calc(var(--spacing-rail) + 1rem);
     }
   }
 
@@ -329,6 +330,7 @@
 .bm-item.active {
   color: var(--upet-text);
   font-weight: 500;
+  background: color-mix(in oklab, var(--upet-accent) 14%, transparent);
 }
 .bm-item.active .bm-icon {
   color: var(--upet-accent);

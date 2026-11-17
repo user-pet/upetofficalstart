@@ -115,7 +115,7 @@
 
   --container-page: var(--upet-page-max);
   --spacing-header: var(--upet-header-h);
-  --spacing-rail: var(--upet-rail-w);
+  --spacing-rail: calc(var(--upet-rail-w) + var(--upet-rail-gap) * 2);
   --spacing-gutter: var(--upet-gutter);
 
   --color-background: var(--upet-bg);

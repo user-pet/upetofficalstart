@@ -8,16 +8,17 @@ import { Panel, SliderRow, Field, inputCls } from "../../../components/Controls"
 import { MediaLayer } from "../../../components/ProfileBits";
 
 const SLOTS = {
-  avatar: { label: "Profile picture", max: 20, video: true, hint: "PNG, JPG, GIF or a short video, up to 20 MB. Square works best." },
-  banner: { label: "Banner", max: 50, video: true, hint: "Wide image or video, up to 50 MB." },
-  background: { label: "Page background", max: 100, video: true, hint: "Image or video behind your card, up to 100 MB. Kept at up to 4K." },
-  cursor: { label: "Cursor", max: 5, video: false, hint: "A small PNG, up to 5 MB. Shown on desktop only." },
+  avatar: { label: "Profile picture", short: "Picture", max: 20, video: true, hint: "PNG, JPG, GIF or a short video, up to 20 MB. Square works best." },
+  banner: { label: "Banner", short: "Banner", max: 50, video: true, hint: "Wide image or video, up to 50 MB." },
+  background: { label: "Page background", short: "Background", max: 100, video: true, hint: "Image or video behind your card, up to 100 MB. Kept at up to 4K." },
+  cursor: { label: "Cursor", short: "Cursor", max: 5, video: false, hint: "A small PNG, up to 5 MB. Shown on desktop only." },
 };
 const DEFAULTS = { zoom: 1, blur: 0, rotate: 0, size: 100, x: 50, y: 50 };
 
-function MediaSlot({ slot, frame = "aspect-video" }) {
+// One compact tile per picture: a drop zone, its status, and Adjust / Remove.
+function MediaSlot({ slot, frame = "h-28" }) {
   const { user, setProfile, updateProfile } = useStore();
-  const { label, max, video, hint } = SLOTS[slot];
+  const { label, short, max, video, hint } = SLOTS[slot];
   const m = user.profile.media[slot];
   const file = useRef(null);
   const set = (k) => (v) => setProfile(`media.${slot}.${k}`, v);
@@ -39,8 +40,13 @@ function MediaSlot({ slot, frame = "aspect-video" }) {
     take(f);
   };
   const round = slot === "avatar";
+  const status = m.src ? (m.type === "video" ? "Video" : "Image") : "Empty";
   return (
-    <div data-testid={`media-box-${slot}`} className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center">
+    <div data-testid={`media-box-${slot}`} className="flex min-w-0 flex-col gap-2.5 rounded-lg border border-line bg-surface-sunken p-3">
+      <div className="flex items-baseline justify-between gap-2">
+        <p className="truncate text-sm font-medium text-foreground">{short}</p>
+        <span className={`text-xs ${m.src ? "text-muted-foreground" : "text-faint"}`}>{status}</span>
+      </div>
       <button
         type="button"
         data-testid={`media-upload-${slot}`}
@@ -49,56 +55,69 @@ function MediaSlot({ slot, frame = "aspect-video" }) {
         onDragLeave={() => setOver(false)}
         onDrop={(e) => { e.preventDefault(); setOver(false); take(e.dataTransfer.files?.[0]); }}
         aria-label={`${m.src ? "Replace" : "Upload"} ${label.toLowerCase()}`}
-        title="Click or drop a file here"
-        className={`group relative grid shrink-0 place-items-center overflow-hidden border border-dashed bg-surface-sunken hover:border-foreground/40 ${over ? "border-primary bg-primary/10" : "border-line-strong"} ${round ? "size-24 rounded-full" : `${frame} w-full rounded-md sm:w-56`}`}
+        title={`Click or drop a file. ${hint}`}
+        className={`group relative grid w-full place-items-center overflow-hidden rounded-md border border-dashed hover:border-foreground/40 ${over ? "border-primary bg-primary/10" : "border-line-strong bg-surface"} ${frame}`}
       >
         {m.src ? (
-          <MediaLayer media={m} className="absolute inset-0 h-full w-full" style={{ backgroundSize: round ? `${m.zoom * 100}%` : "cover" }} />
+          round ? (
+            <span className="relative block aspect-square h-[80%] overflow-hidden rounded-full">
+              <MediaLayer media={m} className="absolute inset-0 h-full w-full" style={{ backgroundSize: `${m.zoom * 100}%` }} />
+            </span>
+          ) : (
+            <MediaLayer media={m} className="absolute inset-0 h-full w-full" style={{ backgroundSize: "cover" }} />
+          )
         ) : (
           <Upload className="size-5 text-faint group-hover:text-foreground" aria-hidden="true" />
         )}
       </button>
       <input ref={file} type="file" accept={video ? "image/*,video/mp4,video/webm,video/quicktime" : "image/*"} hidden onChange={onFile} />
-      <div className="min-w-0 flex-1">
-        <p className="text-sm font-medium text-foreground">{label}</p>
-        <p className="mt-1 text-xs text-faint">{hint}</p>
-        <div className="mt-3 flex flex-wrap gap-2">
-          <button type="button" onClick={() => file.current.click()} className="inline-flex h-8 items-center gap-1.5 rounded-md border border-line-strong px-3 text-sm text-foreground hover:bg-surface-raised">
-            <Upload className="size-4" aria-hidden="true" />
-            {m.src ? "Replace" : "Upload"}
-          </button>
-          <Popover>
-            <PopoverTrigger asChild>
-              <button type="button" data-testid={`media-settings-${slot}`} className="inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-sm text-muted-foreground hover:bg-surface-raised hover:text-foreground">
-                <SlidersHorizontal className="size-4" aria-hidden="true" />
-                Adjust
-              </button>
-            </PopoverTrigger>
-            <PopoverContent collisionPadding={12} className="max-h-[75dvh] w-72 max-w-[calc(100vw-1.5rem)] space-y-5 overflow-y-auto" align="start">
-              <p className="text-sm font-medium">{label}</p>
-              <SliderRow testid={`media-${slot}-zoom`} label="Zoom" value={m.zoom} min={1} max={4} step={0.05} unit="x" onChange={set("zoom")} />
-              <SliderRow testid={`media-${slot}-blur`} label="Blur" value={m.blur} min={0} max={30} unit="px" onChange={set("blur")} />
-              <SliderRow testid={`media-${slot}-rotate`} label="Rotate" value={m.rotate} min={-180} max={180} unit="°" onChange={set("rotate")} />
-              <SliderRow testid={`media-${slot}-size`} label="Size" value={m.size} min={50} max={200} unit="%" onChange={set("size")} />
-              <SliderRow testid={`media-${slot}-x`} label="Horizontal position" value={m.x} min={0} max={100} unit="%" onChange={set("x")} />
-              <SliderRow testid={`media-${slot}-y`} label="Vertical position" value={m.y} min={0} max={100} unit="%" onChange={set("y")} />
-              <Field label="Or use an image link">
-                <input data-testid={`media-${slot}-url`} className={inputCls} placeholder="https://…" defaultValue={m.src.startsWith("data:") ? "" : m.src} onBlur={(e) => e.target.value && set("src")(e.target.value)} />
-              </Field>
-              <button type="button" data-testid={`media-${slot}-reset`} onClick={() => updateProfile(Object.fromEntries(Object.entries(DEFAULTS).map(([k, v]) => [`media.${slot}.${k}`, v])))} className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
-                <RotateCcw className="size-4" aria-hidden="true" />
-                Reset adjustments
-              </button>
-            </PopoverContent>
-          </Popover>
-          {m.src && (
-            <button type="button" data-testid={`media-remove-${slot}`} onClick={() => updateProfile({ [`media.${slot}.src`]: "", [`media.${slot}.type`]: "" })} className="inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-sm text-muted-foreground hover:bg-danger/10 hover:text-danger">
-              <Trash2 className="size-4" aria-hidden="true" />
-              Remove
+      <div className="flex gap-1.5">
+        <Popover>
+          <PopoverTrigger asChild>
+            <button type="button" data-testid={`media-settings-${slot}`} className="inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-md border border-line-strong text-sm text-foreground hover:bg-surface-raised">
+              <SlidersHorizontal className="size-4" aria-hidden="true" />
+              Adjust
             </button>
-          )}
-        </div>
+          </PopoverTrigger>
+          <PopoverContent collisionPadding={12} className="max-h-[75dvh] w-72 max-w-[calc(100vw-1.5rem)] space-y-5 overflow-y-auto" align="start">
+            <p className="text-sm font-medium">{label}</p>
+            <SliderRow testid={`media-${slot}-zoom`} label="Zoom" value={m.zoom} min={1} max={4} step={0.05} unit="x" onChange={set("zoom")} />
+            <SliderRow testid={`media-${slot}-blur`} label="Blur" value={m.blur} min={0} max={30} unit="px" onChange={set("blur")} />
+            <SliderRow testid={`media-${slot}-rotate`} label="Rotate" value={m.rotate} min={-180} max={180} unit="°" onChange={set("rotate")} />
+            <SliderRow testid={`media-${slot}-size`} label="Size" value={m.size} min={50} max={200} unit="%" onChange={set("size")} />
+            <SliderRow testid={`media-${slot}-x`} label="Horizontal position" value={m.x} min={0} max={100} unit="%" onChange={set("x")} />
+            <SliderRow testid={`media-${slot}-y`} label="Vertical position" value={m.y} min={0} max={100} unit="%" onChange={set("y")} />
+            <Field label="Or use an image link">
+              <input data-testid={`media-${slot}-url`} className={inputCls} placeholder="https://…" defaultValue={m.src.startsWith("data:") ? "" : m.src} onBlur={(e) => e.target.value && set("src")(e.target.value)} />
+            </Field>
+            <button type="button" data-testid={`media-${slot}-reset`} onClick={() => updateProfile(Object.fromEntries(Object.entries(DEFAULTS).map(([k, v]) => [`media.${slot}.${k}`, v])))} className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
+              <RotateCcw className="size-4" aria-hidden="true" />
+              Reset adjustments
+            </button>
+          </PopoverContent>
+        </Popover>
+        {m.src && (
+          <button type="button" data-testid={`media-remove-${slot}`} onClick={() => updateProfile({ [`media.${slot}.src`]: "", [`media.${slot}.type`]: "" })} aria-label={`Remove ${label.toLowerCase()}`} title="Remove" className="grid size-8 shrink-0 place-items-center rounded-md text-faint hover:bg-danger/10 hover:text-danger">
+            <Trash2 className="size-4" aria-hidden="true" />
+          </button>
+        )}
       </div>
+    </div>
+  );
+}
+
+// Banners only show on some layouts; elsewhere the tile says where to switch.
+function BannerOff() {
+  return (
+    <div data-testid="media-box-banner-off" className="flex min-w-0 flex-col gap-2.5 rounded-lg border border-line bg-surface-sunken p-3">
+      <div className="flex items-baseline justify-between gap-2">
+        <p className="text-sm font-medium text-foreground">Banner</p>
+        <span className="text-xs text-faint">Off</span>
+      </div>
+      <div className="grid h-28 place-items-center rounded-md border border-dashed border-line bg-surface px-3 text-center text-xs leading-4 text-faint">
+        Shows with the Cover, Poster and Wall layouts.
+      </div>
+      <Link to="/dashboard/editor?tab=card" className="inline-flex h-8 items-center justify-center rounded-md border border-line-strong text-sm text-foreground hover:bg-surface-raised">Pick a layout</Link>
     </div>
   );
 }
@@ -109,6 +128,17 @@ export default function MediaTab() {
   const bannerLayout = ["banner", "poster", "grid"].includes(p.card.layout);
   return (
     <>
+      <Panel title="Pictures" desc="Click or drop a file on a tile, then use Adjust for zoom, blur, rotation and position. The background can be a video; the cursor shows on desktop only." testid="media-pictures">
+        {storageError && <p role="alert" className="mb-4 rounded-md border border-danger/40 bg-danger/10 p-3 text-sm text-danger">{storageError}</p>}
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <MediaSlot slot="avatar" />
+          {bannerLayout ? <MediaSlot slot="banner" /> : <BannerOff />}
+          <MediaSlot slot="background" />
+          <MediaSlot slot="cursor" />
+        </div>
+        <p className="mt-3 text-xs text-faint">Picture up to 20 MB, banner 50 MB, background 100 MB (kept at up to 4K), cursor 5 MB.</p>
+      </Panel>
+
       <Panel title="Name and bio" desc="The first thing people read on your page." testid="identity-settings">
         <div className="grid gap-5 md:grid-cols-2">
           <Field label="Display name">
@@ -137,27 +167,6 @@ export default function MediaTab() {
         </div>
       </Panel>
 
-      <Panel title="Pictures" desc="Click or drop a file, then adjust zoom, blur, rotation and position." testid="media-pictures">
-        {storageError && <p role="alert" className="mb-4 rounded-md border border-danger/40 bg-danger/10 p-3 text-sm text-danger">{storageError}</p>}
-        <div className="space-y-6">
-          <MediaSlot slot="avatar" />
-          {bannerLayout ? (
-            <MediaSlot slot="banner" frame="aspect-[3/1]" />
-          ) : (
-            <p className="rounded-md border border-line bg-surface-sunken p-3 text-sm text-muted-foreground">
-              Banners show with the <strong className="font-medium text-foreground">Cover</strong>, <strong className="font-medium text-foreground">Poster</strong> and <strong className="font-medium text-foreground">Wall</strong> layouts. Pick one in <Link to="/dashboard/editor?tab=card" className="underline underline-offset-2 hover:text-foreground">Card › Layout</Link>.
-            </p>
-          )}
-        </div>
-      </Panel>
-
-      <Panel title="Background" desc="An image or video behind everything. Effects can sit on top of it." testid="media-background">
-        <MediaSlot slot="background" />
-      </Panel>
-
-      <Panel title="Cursor" desc="Swap the pointer for your own image when visitors use a mouse." testid="media-cursor">
-        <MediaSlot slot="cursor" frame="aspect-square sm:!w-32" />
-      </Panel>
     </>
   );
 }

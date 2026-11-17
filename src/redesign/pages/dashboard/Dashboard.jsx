@@ -229,7 +229,7 @@ export default function Dashboard() {
         >
           {open ? <X className="size-5" /> : <Menu className="size-5" />}
         </button>
-        <p className="truncate text-sm text-foreground">{TITLES[current] || "Dashboard"}</p>
+        <p className="truncate text-sm text-foreground lg:hidden">{TITLES[current] || "Dashboard"}</p>
         <button className="ws-search" onClick={() => setSearchOpen(true)} data-testid="workspace-search">
           <Search className="size-4 shrink-0" aria-hidden="true" />
           <span className="hidden sm:inline">Find a setting</span>

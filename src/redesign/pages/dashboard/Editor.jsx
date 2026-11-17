@@ -58,14 +58,14 @@ export default function Editor() {
       <div className="ws-editor">
         <div className="min-w-0">
           <PageTitle
-            eyebrow="Your page"
             title="Profile editor"
             sub={`Everything here changes user.pet/${user.username}. The preview updates as you go; press Save to publish.`}
           />
+          {/* One pill bar; the open tab is a bone-white pill. */}
           <Tabs value={tab} onValueChange={(id) => setParams({ tab: id })}>
-            <TabsList variant="underline" aria-label="Editor sections" className="ws-tabs flex h-11 gap-0 overflow-x-auto">
+            <TabsList aria-label="Editor sections" className="flex h-auto max-w-full flex-nowrap justify-start gap-1 overflow-x-auto rounded-lg [scrollbar-width:none] sm:inline-flex sm:flex-wrap border border-line bg-surface p-1 [corner-shape:round] dark:bg-surface">
               {EDITOR_TABS.map(({ id, label, Icon }) => (
-                <TabsTrigger key={id} value={id} id={`editor-tab-${id}`} data-testid={`editor-tab-${id}`} className="h-11 shrink-0 gap-2 px-3 text-sm [&_svg]:size-4">
+                <TabsTrigger key={id} value={id} id={`editor-tab-${id}`} data-testid={`editor-tab-${id}`} className="h-9 shrink-0 gap-2 rounded-md px-3 text-sm text-muted-foreground [corner-shape:round] hover:bg-surface-raised data-[state=active]:bg-foreground data-[state=active]:text-background dark:data-[state=active]:bg-foreground [&_svg]:size-4">
                   <Icon aria-hidden="true" />
                   {label}
                 </TabsTrigger>

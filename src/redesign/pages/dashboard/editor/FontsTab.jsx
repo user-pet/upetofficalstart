@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Type as TypeIcon } from "lucide-react";
+import { TextFontIcon } from "@hugeicons/core-free-icons";
 import { FileUpload } from "../../../components/ui/file-upload-2";
 import { Check, Upload, X, Search } from "lucide-react";
 import { toast } from "sonner";
@@ -155,7 +155,7 @@ export default function FontsTab() {
           <FileUpload
             testid="upload-custom-font-btn"
             accept=".woff2,.woff,.ttf,.otf"
-            acceptedFileTypes={[{ label: "Font", icon: TypeIcon }]}
+            acceptedFileTypes={[{ label: "Font", icon: TextFontIcon }]}
             multiple={false}
             showFileList={false}
             title="Click to upload a font, or drop it here"

@@ -73,7 +73,7 @@ export default function Explore() {
       <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {users.map((u, i) => {
           const hasAudio = Boolean(u.profile.audio?.src || u.profile.audio?.embedUrl || u.profile.audio?.title);
-          const linkCount = (u.profile.links || []).length;
+          const linkCount = (u.profile.links || []).filter((link) => link.kind !== "section" && !link.hidden).length;
           return (
             <div key={u.username}>
               <Link to={`/${u.username}`} data-testid={`explore-user-${u.username}`} className="panel group flex h-full flex-col justify-between gap-4 p-5 hover:border-line-strong">

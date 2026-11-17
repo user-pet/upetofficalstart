@@ -128,7 +128,7 @@ export default function Presets() {
               <div className="flex items-start gap-2">
                 <div className="min-w-0 flex-1">
                   <h3 className="truncate text-base font-semibold text-foreground">{item.name}</h3>
-                  <p className="mt-0.5 truncate text-xs text-faint">{item.profile.links.length} links · {item.profile.card.layout === 'grid' ? 'Wall' : item.profile.card.layout} layout</p>
+                  <p className="mt-0.5 truncate text-xs text-faint">{item.profile.links.filter((link) => link.kind !== 'section').length} links · {item.profile.card.layout === 'grid' ? 'Wall' : item.profile.card.layout} layout</p>
                 </div>
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild><button type="button" aria-label={`More for ${item.name}`} className="grid size-8 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-surface-raised hover:text-foreground"><MoreHorizontal className="h-4 w-4" /></button></DropdownMenuTrigger>

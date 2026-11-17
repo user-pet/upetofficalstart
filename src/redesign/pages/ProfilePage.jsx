@@ -140,7 +140,7 @@ export default function ProfilePage({ hostUsername = '' }) {
   return (
     <div className={`fixed inset-x-0 top-0 z-0 h-[100dvh] ${cursorSrc ? 'upet-custom-cursor' : ''}`} data-testid="profile-page" onClickCapture={(event) => {
       // Count link clicks for the owner's stats (one per visitor, link and day).
-      const link = event.target.closest?.('a[data-analytics-feature="Profile links"][data-testid^="profile-link-"]');
+      const link = event.target.closest?.('[data-analytics-feature="Profile links"][data-testid^="profile-link-"]');
       if (link) recordClick(normalized, link.dataset.testid.slice('profile-link-'.length));
     }} onMouseMove={onMove} onMouseLeave={() => setTilt({ x: 0, y: 0 })} style={cursorSrc ? { '--upet-custom-cursor': `url("${cursorSrc.replace(/["'()\\\r\n]/g, '')}") 16 16, auto` } : undefined}>
       {entered && profile.card.layout === 'slideshow' ? <ProfileScene p={profile} fitDesktop className="h-full w-full" /> : <ProfileScene p={sceneProfile} scrollable={entered} fitDesktop={entered && !page} pageNav={entered} activePage={page ? page.slug : ''} onPageChange={openPage} className="h-full w-full">

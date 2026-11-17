@@ -1,10 +1,11 @@
-import { UserRound, CreditCard, Wand2, Link2, Music, DoorOpen, LayoutGrid, FileStack, Type, Image } from "lucide-react";
+import { UserRound, CreditCard, Wand2, Link2, Music, DoorOpen, LayoutGrid, FileStack, Type, Image, Puzzle } from "lucide-react";
 
 // The single list of editor sections. The tab row and Ctrl+K both read it,
 // so the editor has exactly one navigation.
 export const EDITOR_TABS = [
   { id: "media", label: "You", Icon: UserRound },
   { id: "links", label: "Links", Icon: Link2 },
+  { id: "widgets", label: "Widgets", Icon: Puzzle },
   { id: "card", label: "Card", Icon: CreditCard },
   { id: "tiles", label: "Tiles", Icon: LayoutGrid },
   { id: "pages", label: "Pages", Icon: FileStack },
@@ -20,7 +21,11 @@ export const TAB_ALIASES = { lyrics: "audio" };
 
 export const EDITOR_SEARCH = [
   ["/dashboard/editor?tab=media", "Name, bio, pictures and location", "You"],
-  ["/dashboard/editor?tab=links", "Links and widgets", "Links"],
+  ["/dashboard/editor?tab=links", "Links: add, reorder, highlight, hide", "Links"],
+  ["/dashboard/editor?tab=links", "Section headings and copy-to-clipboard links", "Links"],
+  ["/dashboard/editor?tab=links", "Import links from Linktree", "Links"],
+  ["/dashboard/editor?tab=widgets", "Discord card and connecting Discord", "Widgets"],
+  ["/dashboard/editor?tab=widgets", "TikTok widget", "Widgets"],
   ["/dashboard/editor?tab=card", "Card look, layout and colours", "Card"],
   ["/dashboard/editor?tab=card", "Card frame: glow wire, circuit, corners", "Card"],
   ["/dashboard/editor?tab=tiles", "Wall tiles: clock, notes, countdown, pictures", "Tiles"],

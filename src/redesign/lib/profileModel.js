@@ -117,6 +117,8 @@ export function sanitizeRedesignProfile(source = {}, username = '') {
   const normalizedUsername = text(username || source.username, 20).toLowerCase();
   const links = Array.isArray(source.links) ? source.links.slice(0, 40).map((item, index) => ({
     id: text(item?.id || `link-${index}`, 80),
+    // A section is a heading between links; it has a label and nothing else.
+    kind: oneOf(item?.kind, ['link', 'section'], 'link'),
     label: text(item?.label, 80),
     url: externalUrl(item?.url),
     platform: text(item?.platform || 'website', 32).toLowerCase(),
@@ -124,7 +126,16 @@ export function sanitizeRedesignProfile(source = {}, username = '') {
     pinned: Boolean(item?.pinned),
     startAt: isoDate(item?.startAt),
     endAt: isoDate(item?.endAt),
-  })).filter((item) => item.url) : [];
+    // Opt-in extras; links that never set them render as before.
+    note: text(item?.note, 60),
+    hidden: Boolean(item?.hidden),
+    highlight: Boolean(item?.highlight),
+    display: oneOf(item?.display, ['button', 'icon'], 'button'),
+    // "copy" puts text on the visitor's clipboard instead of opening a page.
+    action: oneOf(item?.action, ['open', 'copy'], 'open'),
+    copy: text(item?.copy, 200),
+    icon: assetUrl(item?.icon),
+  })).filter((item) => (item.kind === 'section' ? item.label : item.action === 'copy' ? item.copy : item.url)) : [];
   const linkIds = new Set(links.map((item) => item.id));
   const tiles = Array.isArray(source.tiles) ? source.tiles.slice(0, 16).map((item, index) => {
     const type = effectChoice(TILE_TYPES, item?.type, '');

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { FileUpload } from "../../../components/ui/file-upload-2";
+import { Image01Icon } from "@hugeicons/core-free-icons";
 import { FileStack, ListOrdered, Images, AlignLeft, Plus, Trash2, ArrowUpRight, X } from "lucide-react";
 import { toast } from "sonner";
 import { useStore, fileToDataUrl } from "../../../lib/store";
@@ -67,7 +68,7 @@ function Pictures({ page, onChange }) {
         <FileUpload
           testid="gallery-upload"
           accept="image/*"
-          acceptedFileTypes={[{ label: "Picture", icon: Images }]}
+          acceptedFileTypes={[{ label: "Picture", icon: Image01Icon }]}
           multiple
           showFileList={false}
           busy={busy}

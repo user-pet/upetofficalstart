@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { ArrowUpRight } from "lucide-react";
 import PlatformIcon from "./PlatformIcon";
 import { BRAND } from "../lib/catalog";
+import { platformName as registryName } from "../lib/platforms";
+import { liveLinks, isSection, isCopy, copyText } from "../lib/links";
 import { hexA } from "./Widgets";
 
 /*
@@ -26,7 +28,7 @@ export const tileStyle = (p) => {
   return base;
 };
 
-const platformName = (platform = "website") => (platform === "namemc" ? "NameMC" : platform === "website" ? "Link" : platform[0].toUpperCase() + platform.slice(1));
+const platformName = (platform = "website") => (platform === "website" ? "Link" : registryName(platform));
 const handleFrom = (url) => {
   try {
     const parsed = new URL(url);
@@ -43,30 +45,45 @@ export function LinkTile({ p, link, size }) {
   const brand = `#${(BRAND[link.platform] || BRAND.website)[0]}`;
   const tone = p.linkStyle.iconColor === "accent" ? p.card.accent : p.linkStyle.iconColor === "white" ? "#ffffff" : brand;
   const big = size === "large" || size === "tall";
-  return (
-    <a
-      href={link.url}
-      target="_blank"
-      rel="noreferrer"
-      data-testid={`profile-link-${link.id}`}
-      data-analytics-feature="Profile links"
-      className="upet-tile upet-tile-link"
-      style={{ ...tileStyle(p), "--tile-accent": tone }}
-    >
-      <span className="upet-tile-mark" aria-hidden="true">
-        <PlatformIcon platform={link.platform} color={tone} size={big ? 150 : 96} />
-      </span>
+  const copy = isCopy(link);
+  const [copied, setCopied] = useState(false);
+  const icon = (px) => (link.icon
+    ? <img src={link.icon} alt="" className="rounded-md object-cover" style={{ width: px, height: px }} />
+    : <PlatformIcon platform={link.platform} color={tone} size={px} />);
+  const shared = {
+    "data-testid": `profile-link-${link.id}`,
+    "data-analytics-feature": "Profile links",
+    className: "upet-tile upet-tile-link w-full text-left",
+    style: { ...tileStyle(p), "--tile-accent": tone, ...(link.highlight ? { outline: `1.5px solid ${p.card.accent}`, outlineOffset: "-1.5px" } : {}) },
+  };
+  const body = (
+    <>
+      {!link.icon && (
+        <span className="upet-tile-mark" aria-hidden="true">
+          <PlatformIcon platform={link.platform} color={tone} size={big ? 150 : 96} />
+        </span>
+      )}
       <span className="upet-tile-spine" aria-hidden="true" />
       <div className="relative flex items-center justify-between gap-2">
-        <PlatformIcon platform={link.platform} color={tone} size={big ? 30 : 24} />
+        {icon(big ? 30 : 24)}
         <ArrowUpRight className="upet-tile-arrow size-4" aria-hidden="true" />
       </div>
       <div className="relative mt-auto min-w-0 pt-3">
         <div className={`profile-display truncate font-bold ${big ? "text-[1.375rem]/[1.75rem]" : "text-[1rem]/[1.375rem]"}`}>{link.label || platformName(link.platform)}</div>
-        {(roomy(size) || big) && <div className="truncate text-[0.75rem]/[1.125rem] opacity-55">{handleFrom(link.url)}</div>}
+        {(roomy(size) || big || link.note || copied) && (
+          <div className="truncate text-[0.75rem]/[1.125rem] opacity-55" aria-live="polite">{copied ? "Copied" : link.note || (copy ? link.copy : handleFrom(link.url))}</div>
+        )}
       </div>
-    </a>
+    </>
   );
+  if (copy) {
+    return (
+      <button type="button" {...shared} onClick={async () => { if (await copyText(link.copy)) { setCopied(true); setTimeout(() => setCopied(false), 1600); } }}>
+        {body}
+      </button>
+    );
+  }
+  return <a href={link.url} target="_blank" rel="noreferrer" {...shared}>{body}</a>;
 }
 
 const useNow = (stepMs) => {
@@ -181,14 +198,8 @@ export function ImageTile({ p, tile }) {
 
 // Links visitors see right now: scheduled links only inside their window,
 // pinned links first. (Scheduling hides a link; it is not a secret.)
-export function liveLinks(links = [], now = Date.now()) {
-  const open = links.filter((link) => {
-    const start = Date.parse(link.startAt || "");
-    const end = Date.parse(link.endAt || "");
-    return (!Number.isFinite(start) || start <= now) && (!Number.isFinite(end) || end > now);
-  });
-  return [...open.filter((link) => link.pinned), ...open.filter((link) => !link.pinned)];
-}
+// Kept here for older imports; the rules live in lib/links.js.
+export { liveLinks };
 
 // The tiles a wall shows. With nothing chosen yet, a sensible set appears.
 export function boardTiles(p) {
@@ -197,7 +208,7 @@ export function boardTiles(p) {
   if (p.audio?.src || p.audio?.embedUrl) tiles.push({ id: "auto-music", type: "music", size: "wide" });
   if (p.widgets?.discord?.enabled) tiles.push({ id: "auto-discord", type: "discord", size: "wide" });
   if (p.widgets?.tiktok?.enabled) tiles.push({ id: "auto-tiktok", type: "tiktok", size: "wide" });
-  p.links.forEach((link, index) => {
+  p.links.filter((link) => !isSection(link)).forEach((link, index) => {
     tiles.push({ id: `auto-link-${link.id}`, type: "link", ref: link.id, size: link.span === "full" || index === 0 ? "wide" : "small" });
   });
   return tiles;

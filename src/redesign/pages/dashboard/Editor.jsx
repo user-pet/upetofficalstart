@@ -7,6 +7,7 @@ import MediaTab from "./editor/MediaTab";
 import EffectsTab from "./editor/EffectsTab";
 import CardTab from "./editor/CardTab";
 import LinksTab from "./editor/LinksTab";
+import WidgetsTab from "./editor/WidgetsTab";
 import AudioTab from "./editor/AudioTab";
 import LyricsTab from "./editor/LyricsTab";
 import EntryTab from "./editor/EntryTab";
@@ -37,6 +38,7 @@ const Music = () => {
 const PANELS = {
   media: MediaTab,
   links: LinksTab,
+  widgets: WidgetsTab,
   card: CardTab,
   tiles: TilesTab,
   pages: PagesTab,

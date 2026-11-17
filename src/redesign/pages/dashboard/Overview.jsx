@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { liveCount, realLinks } from "../../lib/links";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { ArrowRight, Check, ChevronDown, Copy, Share2, ArrowUpRight, QrCode } from "lucide-react";
@@ -239,7 +240,7 @@ export default function Overview() {
   const plan = (p.badges || []).includes("premium") ? "Premium" : "Free";
   const stats = [
     ["views", "Total views", number.format(Number(p.views) || 0)],
-    ["links", "Links live", number.format(p.links.length)],
+    ["links", "Links live", number.format(liveCount(p.links))],
     ["badges", "Badges", number.format((p.badges || []).length)],
     ["plan", "Plan", plan],
   ];
@@ -247,7 +248,7 @@ export default function Overview() {
   const tasks = [
     { title: "Add a profile picture", done: !!p.media.avatar.src, to: "/dashboard/editor?tab=media" },
     { title: "Write your bio", done: !!p.bio, to: "/dashboard/editor?tab=media" },
-    { title: "Add three links", done: p.links.length >= 3, to: "/dashboard/editor?tab=links" },
+    { title: "Add three links", done: realLinks(p.links).length >= 3, to: "/dashboard/editor?tab=links" },
     { title: "Pick your fonts", done: !!(p.card.font || p.card.nameFont), to: "/dashboard/editor?tab=fonts" },
     { title: "Pick a background", done: p.effects.background !== "none" || !!p.media.background.src, to: "/dashboard/editor?tab=background" },
     { title: "Add a song", done: !!(p.audio.src || p.audio.embedUrl), to: "/dashboard/editor?tab=audio" },
@@ -261,7 +262,7 @@ export default function Overview() {
   const quick = EDITOR_TABS.filter(({ id }) => ["media", "links", "card", "tiles", "pages", "fonts"].includes(id));
   const quickDetail = {
     media: p.media.avatar.src ? "Picture set" : "No picture yet",
-    links: `${p.links.length} live`,
+    links: `${liveCount(p.links)} live`,
     card: p.card.layout === "grid" ? "Wall layout" : `${p.card.layout[0].toUpperCase()}${p.card.layout.slice(1)} layout`,
     tiles: (p.tiles || []).length ? `${p.tiles.length} tiles` : "Automatic",
     pages: (p.pages || []).length ? `${p.pages.length} ${p.pages.length === 1 ? "page" : "pages"}` : "None yet",

@@ -13,7 +13,8 @@ export default defineConfig({
           if (id.includes('/@firebase/') || id.includes('/firebase/')) return 'firebase';
           // Its own chunk: the home page sparkles load it lazily, and "/@tsparticles/react/" would otherwise match the React rule below.
           if (id.includes('/@tsparticles/')) return 'particles';
-          if (id.includes('/react/') || id.includes('/react-dom/') || id.includes('/react-router') || id.includes('/@radix-ui/') || id.includes('/@floating-ui/')) return 'react';
+          // Only React's own packages; "@scope/react" packages (icons, particles) stay with their users.
+          if (id.includes('/node_modules/react/') || id.includes('/node_modules/react-dom/') || id.includes('/react-router') || id.includes('/@radix-ui/') || id.includes('/@floating-ui/')) return 'react';
           if (id.includes('/framer-motion/') || id.includes('/motion-dom/') || id.includes('/motion-utils/')) return 'motion';
           if (id.includes('/lucide-react/')) return 'icons';
           if (id.includes('/zod/') || id.includes('/re2js/')) return 'validation';

@@ -22,6 +22,8 @@ import {
   Eye,
   Languages,
   CalendarDays,
+  Check,
+  Copy,
 } from "lucide-react";
 import {
   Avatar,
@@ -33,12 +35,14 @@ import {
   Tip,
 } from "./ProfileBits";
 import { DiscordWidget, TikTokWidget, hexA } from "./Widgets";
+import { platformName } from "../lib/platforms";
+import { isSection, isCopy, copyText } from "../lib/links";
 import PlatformIcon from "./PlatformIcon";
 import { BRAND, BADGES } from "../lib/catalog";
 import { activeLyricIndex, waitingForLyric } from "../lib/lyrics";
 import StreamingPlayer from "./StreamingPlayer";
 import ProfileFloatingLayer from "./ProfileFloatingLayer";
-import { useProfileFont, nameStyle } from "../lib/profileFonts";
+import { useProfileFont, nameStyle, profileFontFamily } from "../lib/profileFonts";
 import { pointerCss } from "../lib/pointers";
 import { LinkTile, ClockTile, NoteTile, CountdownTile, ImageTile, boardTiles, tileStyle, liveLinks } from "./ProfileTiles";
 import { PageDots, PageView } from "./ProfilePages";
@@ -867,6 +871,7 @@ export const AudioBar = ({ audio, accent, cardWidth = 440, showcase = false }) =
 };
 
 const LinkIcon = ({ l, ls, accent }) => {
+  if (l.icon) return <img src={l.icon} alt="" className="shrink-0 rounded-[22%] object-cover" style={{ width: ls.size, height: ls.size }} />;
   const brand = `#${(BRAND[l.platform] || BRAND.website)[0]}`;
   const color =
     ls.iconColor === "brand"
@@ -892,71 +897,144 @@ const LinkIcon = ({ l, ls, accent }) => {
   );
 };
 
+// A link: opens its page, or for copy links puts the text on the clipboard.
+// `children(copied)` draws the inside, so each look can show "Copied".
+const LinkAction = ({ l, className, style, label, children }) => {
+  const [copied, setCopied] = useState(false);
+  const shared = { "data-testid": `profile-link-${l.id}`, "data-analytics-feature": "Profile links", "data-highlight": l.highlight ? "true" : undefined, className, style };
+  if (isCopy(l)) {
+    const copy = async () => {
+      if (await copyText(l.copy)) {
+        setCopied(true);
+        setTimeout(() => setCopied(false), 1600);
+      }
+    };
+    return (
+      <button type="button" {...shared} onClick={copy} aria-label={label ? `${label}: copy ${l.copy}` : `Copy ${l.copy}`}>
+        {children(copied)}
+        <span className="sr-only" aria-live="polite">{copied ? "Copied" : ""}</span>
+      </button>
+    );
+  }
+  return <a href={l.url} target="_blank" rel="noreferrer" aria-label={label} {...shared}>{children(false)}</a>;
+};
+
+// Round icon buttons, for the icons-only mode and for links set to show as an icon.
+const LinkIconRow = ({ p, links }) => {
+  const ls = p.linkStyle;
+  return (
+    <div className="flex flex-wrap justify-center gap-2" data-testid="profile-link-icons">
+      {links.filter((l) => !isSection(l)).map((l) => (
+        <Tip key={l.id} cfg={p.tooltips} label={l.label}>
+          <LinkAction
+            l={l}
+            label={l.label || platformName(l.platform)}
+            className="grid place-items-center bg-white/10 transition-transform hover:-translate-y-0.5 hover:bg-white/20"
+            style={{
+              width: ls.size + 20,
+              height: ls.size + 20,
+              borderRadius: ls.radius,
+              ...(l.highlight ? { boxShadow: `inset 0 0 0 1.5px ${p.card.accent}` } : {}),
+            }}
+          >
+            {(copied) => (copied ? <Check style={{ width: ls.size, height: ls.size, color: p.card.accent }} aria-hidden="true" /> : <LinkIcon l={l} ls={ls} accent={p.card.accent} />)}
+          </LinkAction>
+        </Tip>
+      ))}
+    </div>
+  );
+};
+
+// A highlighted link stands out in the page's own accent colour.
+const highlightStyle = (look, p) => {
+  const accent = p.card.accent;
+  if (look === "soft") return { "--soft-base": `color-mix(in srgb, ${accent} 26%, ${p.card.cardColor})` };
+  return { background: hexA(accent, look === "tile" ? 0.14 : 0.2), boxShadow: `inset 0 0 0 1.5px ${hexA(accent, 0.75)}` };
+};
+
 const Links = ({ p, compact }) => {
   const ls = p.linkStyle;
-  if (!p.links.length) return null;
-  if (compact || ls.mode === "icons")
-    return (
-      <div className="flex flex-wrap justify-center gap-2">
-        {p.links.map((l) => (
-          <Tip key={l.id} cfg={p.tooltips} label={l.label}>
-            <a
-              href={l.url}
-              target="_blank"
-              rel="noreferrer"
-              data-testid={`profile-link-${l.id}`}
-              data-analytics-feature="Profile links"
-              className="grid place-items-center bg-white/10 transition-transform hover:-translate-y-0.5 hover:bg-white/20"
-              style={{
-                width: ls.size + 20,
-                height: ls.size + 20,
-                borderRadius: ls.radius,
-              }}
-            >
-              <LinkIcon l={l} ls={ls} accent={p.card.accent} />
-            </a>
-          </Tip>
-        ))}
-      </div>
-    );
+  if (!p.links.some((l) => !isSection(l))) return null;
+  if (compact || ls.mode === "icons") return <LinkIconRow p={p} links={p.links} />;
+  // Links set to "icon" gather in a row above the buttons.
+  const icons = p.links.filter((l) => !isSection(l) && l.display === "icon");
+  const rows = icons.length ? p.links.filter((l) => isSection(l) || l.display !== "icon") : p.links;
+  // Drop a heading with nothing under it (its links may all be icons or hidden).
+  const items = rows.filter((l, i) => !isSection(l) || (rows[i + 1] && !isSection(rows[i + 1])));
   // Half-width links opt a list into two columns; everything else is full width.
-  const columns = p.links.some((l) => l.span === "half");
+  const columns = items.some((l) => !isSection(l) && l.span === "half");
   const tile = ls.look === "tile";
   const soft = ls.look === "soft";
-  return (
+  const list = items.some((l) => !isSection(l)) && (
     <div className={columns ? "grid grid-cols-2 gap-2" : "space-y-2"}>
-      {p.links.map((l) => (
-        <a
+      {items.map((l, index) => isSection(l) ? (
+        <p key={l.id} className={`text-left text-[0.8125rem]/[1.25rem] font-semibold opacity-70 ${index ? "pt-2" : ""} ${columns ? "col-span-2" : ""}`} style={{ color: p.card.textColor }} data-testid={`profile-section-${l.id}`}>
+          {l.label}
+        </p>
+      ) : (
+        <LinkAction
           key={l.id}
-          href={l.url}
-          target="_blank"
-          rel="noreferrer"
-          data-testid={`profile-link-${l.id}`}
-          data-analytics-feature="Profile links"
+          l={l}
           className={`${
             soft
               ? "upet-link-soft flex items-center gap-3 px-3.5 py-3 text-[0.875rem]/[1.25rem] font-semibold tracking-[0.02em]"
               : tile
               ? "upet-link-tile flex items-center gap-3 border px-3.5 py-3 text-[0.875rem]/[1.25rem] font-medium"
               : "flex items-center gap-3 border border-white/10 bg-white/5 px-3 py-2.5 text-[0.875rem]/[1.25rem] text-white transition-colors hover:bg-white/10"
-          } ${columns && l.span !== "half" ? "col-span-2" : ""}`}
-          style={
-            soft
+          } w-full ${columns && l.span !== "half" ? "col-span-2" : ""}`}
+          style={{
+            ...(soft
               ? { borderRadius: ls.radius, color: p.card.textColor, "--soft-base": p.card.cardColor, "--link-accent": p.card.accent }
               : tile
               ? { borderRadius: ls.radius, color: p.card.textColor, "--link-line": hexA(p.card.textColor, 0.12), background: hexA(p.card.textColor, 0.045), "--link-accent": p.card.accent }
-              : { borderRadius: ls.radius }
-          }
+              : { borderRadius: ls.radius }),
+            ...(l.highlight ? highlightStyle(ls.look, p) : {}),
+          }}
         >
-          <LinkIcon l={l} ls={ls} accent={p.card.accent} />
-          <span className="min-w-0 flex-1 truncate text-left">{l.label || l.url}</span>
-          {tile && <ArrowUpRight className="upet-link-arrow size-3.5 shrink-0" style={{ color: p.card.accent }} aria-hidden="true" />}
-          {l.pinned && <span className="size-1.5 shrink-0 rounded-full" style={{ background: p.card.accent }} aria-label="Pinned" />}
-        </a>
+          {(copied) => (
+            <>
+              <LinkIcon l={l} ls={ls} accent={p.card.accent} />
+              {l.note || copied ? (
+                <span className="min-w-0 flex-1 text-left">
+                  <span className="block truncate">{l.label || l.url || l.copy}</span>
+                  <span className="block truncate text-[0.75rem]/[1rem] font-normal opacity-60">{copied ? "Copied" : l.note}</span>
+                </span>
+              ) : (
+                <span className="min-w-0 flex-1 truncate text-left">{l.label || l.url || l.copy}</span>
+              )}
+              {isCopy(l)
+                ? <Copy className="size-3.5 shrink-0 opacity-60" aria-hidden="true" />
+                : tile && <ArrowUpRight className="upet-link-arrow size-3.5 shrink-0" style={{ color: p.card.accent }} aria-hidden="true" />}
+              {l.pinned && <span className="size-1.5 shrink-0 rounded-full" style={{ background: p.card.accent }} aria-label="Pinned" />}
+            </>
+          )}
+        </LinkAction>
       ))}
     </div>
   );
+  if (!icons.length) return list;
+  return (
+    <div className="space-y-3">
+      <LinkIconRow p={p} links={icons} />
+      {list}
+    </div>
+  );
 };
+
+// One link drawn by the real renderer, on the page's own card colour, for the
+// editor's add and edit dialog. What you see is what visitors get.
+export function LinkPreview({ p, link }) {
+  const font = profileFontFamily(p.card.font, p.card.customFontUrl);
+  return (
+    <div
+      className="rounded-xl p-4"
+      data-testid="link-preview"
+      style={{ background: hexA(p.card.cardColor, Math.max(0.9, p.card.alpha)), color: p.card.textColor, ...(font ? { fontFamily: font } : {}) }}
+    >
+      <Links p={{ ...p, links: [link] }} />
+    </div>
+  );
+}
 
 const Widgets = ({ widgets }) => (
   <>
@@ -1415,7 +1493,7 @@ const Body = ({ p }) => {
 // Wall: a wide header strip over a mosaic of tiles the owner arranges.
 const BoardTile = ({ p, tile }) => {
   if (tile.type === "link") {
-    const link = p.links.find((item) => item.id === tile.ref);
+    const link = p.links.find((item) => item.id === tile.ref && !isSection(item));
     return link ? <LinkTile p={p} link={link} size={tile.size} /> : null;
   }
   if (tile.type === "clock") return <ClockTile p={p} tile={tile} />;

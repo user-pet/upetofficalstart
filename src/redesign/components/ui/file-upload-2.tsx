@@ -1,24 +1,29 @@
 "use client";
 
 import * as React from "react";
-import { FileImage, FileSpreadsheet, FileText, Upload, type LucideIcon } from "lucide-react";
+import { FileImageIcon, FileSpreadsheetIcon, FileUploadIcon, Upload01Icon } from "@hugeicons/core-free-icons";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { BorderBeam } from "border-beam";
 import { cn } from "@/lib/utils";
 import { Card } from "@/components/ui/card";
 import { FileThumbnail } from "@/components/ui/file-thumbnail";
 
 /*
  * A drop zone with a small fan of file-type cards that spread when a file is
- * dragged over. Adapted from "File Upload 2" on 21st.dev: lucide icons instead
- * of Hugeicons, an accent edge while dragging instead of the border-beam glow,
- * a busy state for uploads, and preview links made only when the list shows.
+ * dragged over, and a travelling border beam while it is. Adapted from
+ * "File Upload 2" on 21st.dev, on the site tokens, with a busy state for
+ * uploads, keyboard access, and preview links made only when the list shows.
  */
 
 export type FileUploadItem = { id: string; name: string; type: string; size: number; url: string };
-export type AcceptedFileType = { label: string; icon: LucideIcon };
+export type AcceptedFileType = { label: string; icon: React.ComponentProps<typeof HugeiconsIcon>["icon"] };
 
 type FileUploadProps = {
   accept?: string;
   acceptedFileTypes?: AcceptedFileType[];
+  borderBeamTheme?: React.ComponentProps<typeof BorderBeam>["theme"];
+  borderBeamColor?: React.ComponentProps<typeof BorderBeam>["colorVariant"];
+  showBorderBeam?: boolean;
   browseLabel?: string;
   busy?: boolean;
   busyLabel?: string;
@@ -34,9 +39,9 @@ type FileUploadProps = {
 };
 
 const ACCEPTED_FILE_TYPES: AcceptedFileType[] = [
-  { label: "Image", icon: FileImage },
-  { label: "PDF", icon: FileText },
-  { label: "Sheet", icon: FileSpreadsheet },
+  { label: "Image", icon: FileImageIcon },
+  { label: "PDF", icon: FileUploadIcon },
+  { label: "Sheet", icon: FileSpreadsheetIcon },
 ];
 const DEFAULT_ACCEPT = [
   ".pdf", ".doc", ".docx", ".xlsx", ".csv", ".png", ".jpg", ".jpeg",
@@ -87,7 +92,7 @@ function UploadIconCluster({ acceptedFileTypes, isDragging }: { acceptedFileType
               : isDragging ? ICON_TRANSFORMS[index]?.active : ICON_TRANSFORMS[index]?.idle,
           }}
         >
-          <item.icon className="size-5" />
+          <HugeiconsIcon icon={item.icon} className="size-5" />
         </Card>
       ))}
     </div>
@@ -97,6 +102,9 @@ function UploadIconCluster({ acceptedFileTypes, isDragging }: { acceptedFileType
 export function FileUpload({
   accept = DEFAULT_ACCEPT,
   acceptedFileTypes = ACCEPTED_FILE_TYPES,
+  borderBeamTheme = "dark",
+  borderBeamColor = "candy",
+  showBorderBeam = true,
   browseLabel = "Browse files",
   busy = false,
   busyLabel = "Uploading…",
@@ -141,8 +149,7 @@ export function FileUpload({
 
   const open = () => { if (!busy) inputRef.current?.click(); };
 
-  return (
-    <div className={cn("space-y-3", className)}>
+  const dropzone = (
       <div
         role="button"
         tabIndex={0}
@@ -179,7 +186,7 @@ export function FileUpload({
           {rejection ? <div className="text-xs text-danger" role="alert">{rejection}</div> : null}
         </div>
         <div className="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-3 py-1 text-xs text-muted-foreground">
-          <Upload className="size-3.5" aria-hidden="true" />
+          <HugeiconsIcon icon={Upload01Icon} className="size-3.5" aria-hidden="true" />
           <span>{busy ? busyLabel : isDragging ? draggingLabel : browseLabel}</span>
         </div>
         <input
@@ -197,6 +204,15 @@ export function FileUpload({
           }}
         />
       </div>
+  );
+
+  return (
+    <div className={cn("space-y-3", className)}>
+      {showBorderBeam ? (
+        <BorderBeam active={isDragging} borderRadius={18} brightness={2.4} className="rounded-[1.125rem]" colorVariant={borderBeamColor} duration={2.4} size="md" strength={1} theme={borderBeamTheme}>
+          {dropzone}
+        </BorderBeam>
+      ) : dropzone}
       {showFileList && files.length > 0 ? (
         <div className="rounded-xl border border-line bg-surface">
           {files.map((file) => (

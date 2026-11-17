@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useDiscordConnect } from "../../lib/discordConnect";
+import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { KeyRound, AtSign, ShieldCheck, Plug, Loader2, Crown, Trash2, ArrowRightLeft } from 'lucide-react';
 import { useStore } from '../../lib/store';
 import { iconUrl } from '../../lib/catalog';
 import { PageTitle, Panel, Field, inputCls, btnCls, ghostCls, dangerCls } from '../../components/Controls';
-import { auth } from '../../../shared/firebase';
 
 function Password() {
   const { changePassword } = useStore();
@@ -74,128 +74,27 @@ function Identity() {
   );
 }
 
-const CONNECTIONS = [
-  ['spotify', 'Spotify', 'Spotify username', 'Your Spotify profile username'],
-  ['tiktok', 'TikTok', 'TikTok username', '@username'],
-  ['github', 'GitHub', 'GitHub username', 'Your GitHub username'],
-];
-
+// Discord is the one real account connection; other accounts are links or widgets.
 function Connections() {
-  const { user, setUser, setProfile, updateProfile } = useStore();
-  const [values, setValues] = useState({});
-  const [discordBusy, setDiscordBusy] = useState(false);
-  useEffect(() => {
-    const receiveResult = (result) => {
-      if (result?.type === 'upet-discord-error') {
-        setDiscordBusy(false);
-        toast.error(result.error || 'Discord connection failed');
-        return;
-      }
-      if (result?.type !== 'upet-discord-connected' || result.uid !== user.uid || !/^\d{17,20}$/.test(String(result.connection?.id || ''))) return;
-      updateProfile({
-        'integrations.discord': result.connection,
-        'widgets.discord.userId': result.connection.id,
-        'widgets.discord.username': result.connection.username,
-        'widgets.discord.handle': result.connection.handle,
-        'widgets.discord.avatar': result.connection.avatar,
-        'widgets.discord.banner': result.connection.banner,
-        'widgets.discord.decoration': result.connection.decoration,
-        'widgets.discord.guildTag': result.connection.guildTag,
-        'widgets.discord.guildBadge': result.connection.guildBadge,
-        'widgets.discord.publicFlags': result.connection.publicFlags,
-        'widgets.discord.enabled': true,
-      });
-      setDiscordBusy(false);
-      toast.success(`Discord connected as ${result.connection.username}`);
-    };
-    const receive = (event) => {
-      if (event.origin !== window.location.origin || event.data?.uid !== user.uid) return;
-      receiveResult(event.data);
-    };
-    const hash = window.location.hash;
-    if (hash.startsWith('#discord-result=')) {
-      window.history.replaceState(window.history.state, '', `${window.location.pathname}${window.location.search}`);
-      try { receiveResult(JSON.parse(decodeURIComponent(hash.slice('#discord-result='.length)))); }
-      catch { toast.error('Discord connection could not be completed. Please try again.'); }
-    }
-    window.addEventListener('message', receive);
-    return () => window.removeEventListener('message', receive);
-  }, [updateProfile, user.uid]);
-  const connectDiscord = async () => {
-    const popup = window.open('', 'upet-discord-connect', 'popup,width=520,height=760');
-    setDiscordBusy(true);
-    try {
-      const token = await auth?.currentUser?.getIdToken();
-      if (!token) throw new Error('Sign in again before connecting Discord.');
-      const response = await fetch('/api/discord-auth', { method: 'POST', headers: { Authorization: `Bearer ${token}` } });
-      const result = await response.json().catch(() => ({}));
-      if (!response.ok || !result.url) throw new Error(result.error || 'Discord connection could not start.');
-      if (popup) popup.location.href = result.url;
-      else window.location.href = result.url;
-    } catch (error) {
-      popup?.close();
-      setDiscordBusy(false);
-      toast.error(error?.message || 'Discord connection could not start');
-    }
-  };
-  const connect = (id, label) => {
-    const value = (values[id] ?? user.connections[id]?.username ?? '').trim();
-    if (!value) return toast.error(`Enter your ${label} username first`);
-    setUser(`connections.${id}`, { username: value });
-    if (id === 'tiktok') updateProfile({ 'widgets.tiktok.username': value, 'widgets.tiktok.enabled': true });
-    setValues((current) => ({ ...current, [id]: value }));
-    toast.success(`${label} username saved`);
-  };
-  const disconnect = (id) => {
-    const next = { ...user.connections };
-    delete next[id];
-    setUser('connections', next);
-    if (id === 'discord') {
-      updateProfile({
-        'widgets.discord.userId': '',
-        'widgets.discord.username': '',
-        'widgets.discord.handle': '',
-        'widgets.discord.avatar': '',
-        'widgets.discord.banner': '',
-        'widgets.discord.decoration': '',
-        'widgets.discord.guildTag': '',
-        'widgets.discord.guildBadge': '',
-        'widgets.discord.publicFlags': 0,
-        'widgets.discord.enabled': false,
-      });
-    }
-  };
+  const { connection, busy, connect, disconnect } = useDiscordConnect();
   return (
-    <Panel title={<span className="flex items-center gap-2"><Plug className="h-4 w-4 text-faint" />Connections</span>} desc="Authorize Discord, or type and save the username for another account." testid="settings-connections">
-      <div className="grid gap-3 md:grid-cols-2">
-        <div className="flex flex-col rounded-lg border bg-background p-4">
-          <div className="flex items-center gap-3">
-            <span className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-lg bg-surface">{user.connections.discord?.avatar ? <img src={user.connections.discord.avatar} alt="" className="h-full w-full object-cover" /> : <img src={iconUrl('discord', '5865f2')} alt="" className="h-5 w-5" />}</span>
-            <div className="min-w-0 flex-1"><div className="text-sm font-semibold">Discord</div>{user.connections.discord ? <div className="truncate text-xs text-success">{user.connections.discord.username} <span className="text-muted-foreground">@{user.connections.discord.handle}</span></div> : <div className="text-xs leading-relaxed text-muted-foreground">Opens Discord so you can authorize your account.</div>}</div>
-          </div>
-          {user.connections.discord ? <div className="mt-4 flex flex-wrap gap-2"><button type="button" disabled={discordBusy} onClick={connectDiscord} className={`${ghostCls} min-w-0 flex-1`}>{discordBusy && <Loader2 className="h-4 w-4 animate-spin" />}{discordBusy ? 'Opening Discord…' : 'Reconnect Discord'}</button><button type="button" onClick={() => disconnect('discord')} className={`${ghostCls} min-w-0 flex-1`}>Disconnect</button></div> : <button type="button" disabled={discordBusy} onClick={connectDiscord} className={`${ghostCls} mt-4 w-full`}>{discordBusy && <Loader2 className="h-4 w-4 animate-spin" />}{discordBusy ? 'Opening Discord…' : 'Connect Discord'}</button>}
+    <Panel title={<span className="flex items-center gap-2"><Plug className="h-4 w-4 text-faint" />Connections</span>} desc="Accounts that sign in with you. Your Discord card is set up in the editor." testid="settings-connections">
+      <div className="flex flex-wrap items-center gap-3 rounded-lg border border-line bg-surface-sunken p-4">
+        <span className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-lg bg-surface">{connection?.avatar ? <img src={connection.avatar} alt="" className="h-full w-full object-cover" /> : <img src={iconUrl('discord', '5865f2')} alt="" className="h-5 w-5" />}</span>
+        <div className="min-w-0 flex-1">
+          <div className="text-sm font-semibold">Discord</div>
+          {connection ? <div className="truncate text-xs text-success">{connection.username} <span className="text-muted-foreground">@{connection.handle}</span></div> : <div className="text-xs leading-relaxed text-muted-foreground">A Discord window opens so you can approve it.</div>}
         </div>
-        {CONNECTIONS.map(([id, label, fieldLabel, placeholder]) => {
-          const connection = user.connections[id];
-          const value = values[id] ?? connection?.username ?? '';
-          return (
-            <form key={id} onSubmit={(event) => { event.preventDefault(); connect(id, label); }} className="flex flex-col rounded-lg border bg-background p-4">
-              <div className="flex items-center gap-3">
-                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-surface-raised"><img src={iconUrl(id, '38aaff')} alt="" className="h-5 w-5" /></span>
-                <div className="min-w-0 flex-1"><div className="text-sm font-semibold">{label}</div><div className={`truncate text-xs ${connection ? 'text-success' : 'text-muted-foreground'}`}>{connection ? `Saved as ${connection.username}` : 'Enter the username shown on your profile'}</div></div>
-              </div>
-              <label className="mt-4 block">
-                <span className="mb-1.5 block text-xs font-semibold text-foreground">{fieldLabel}</span>
-                <input data-testid={`connection-${id}-input`} className={`${inputCls} border-line bg-background placeholder:text-muted-foreground/70 focus:border-primary`} placeholder={placeholder} value={value} onChange={(event) => setValues((current) => ({ ...current, [id]: event.target.value }))} autoCapitalize="none" autoCorrect="off" spellCheck={false} />
-              </label>
-              <div className="mt-3 flex gap-2">
-                {connection && <button type="button" onClick={() => disconnect(id)} className={`${ghostCls} flex-1`}>Remove</button>}
-                <button type="submit" data-testid={`connection-${id}-save`} className={`${ghostCls} flex-1`}>{connection ? 'Save changes' : `Save ${label}`}</button>
-              </div>
-            </form>
-          );
-        })}
+        {connection ? (
+          <div className="flex flex-wrap gap-2">
+            <button type="button" disabled={busy} onClick={connect} className={ghostCls}>{busy && <Loader2 className="h-4 w-4 animate-spin" />}{busy ? 'Waiting for Discord…' : 'Refresh'}</button>
+            <button type="button" onClick={disconnect} className={ghostCls}>Disconnect</button>
+          </div>
+        ) : (
+          <button type="button" disabled={busy} onClick={connect} className={ghostCls} data-testid="settings-discord-connect">{busy && <Loader2 className="h-4 w-4 animate-spin" />}{busy ? 'Waiting for Discord…' : 'Connect Discord'}</button>
+        )}
       </div>
+      <p className="mt-3 text-sm text-muted-foreground">Instagram, TikTok, Spotify and the rest go on your page as <Link to="/dashboard/editor?tab=links" className="underline underline-offset-2 hover:text-foreground">links</Link> or <Link to="/dashboard/editor?tab=widgets" className="underline underline-offset-2 hover:text-foreground">widgets</Link>.</p>
     </Panel>
   );
 }

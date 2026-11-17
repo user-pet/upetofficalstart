@@ -95,6 +95,7 @@ test('B1–B6 & M1–M12: all mobile display fixes and UI bug fixes are present 
   const explore = readFileSync(new URL('../src/redesign/pages/Explore.jsx', import.meta.url), 'utf8');
   const comingSoon = readFileSync(new URL('../src/redesign/pages/ComingSoon.jsx', import.meta.url), 'utf8');
   const linksTab = readFileSync(new URL('../src/redesign/pages/dashboard/editor/LinksTab.jsx', import.meta.url), 'utf8');
+  const widgetsTab = readFileSync(new URL('../src/redesign/pages/dashboard/editor/WidgetsTab.jsx', import.meta.url), 'utf8');
   const lyricsTab = readFileSync(new URL('../src/redesign/pages/dashboard/editor/LyricsTab.jsx', import.meta.url), 'utf8');
   const profilePage = readFileSync(new URL('../src/redesign/pages/ProfilePage.jsx', import.meta.url), 'utf8');
 
@@ -109,12 +110,15 @@ test('B1–B6 & M1–M12: all mobile display fixes and UI bug fixes are present 
   assert.match(home, /data-testid="hero-preview"/);
   assert.doesNotMatch(overview, /Turn on 2FA/);
   assert.match(overview, /overview-share-btn/);
-  assert.match(settings, /'widgets\.tiktok\.enabled':\s*true/);
+  // The TikTok widget is switched on where it lives, in the editor's Widgets tab.
+  assert.match(widgetsTab, /widget-tiktok-enabled/);
+  assert.match(settings, /useDiscordConnect/);
   assert.match(cardTab, /THEME_PRESETS/);
   assert.match(explore, /explore-filter-/);
   // The status page must not show invented uptime figures.
   assert.doesNotMatch(comingSoon, /uptime|systems are operational/i);
-  assert.match(linksTab, /draggable/);
+  // Links reorder by drag or keyboard through the shared sortable list.
+  assert.match(linksTab, /SortableList/);
   assert.match(lyricsTab, /dropLineAt/);
   assert.match(profilePage, /og:title/);
 

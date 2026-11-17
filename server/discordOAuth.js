@@ -23,7 +23,8 @@ export function requestOrigin(request) {
   const origin = `${protocol}://${host}`;
   try {
     const parsed = new URL(origin);
-    const isOwnVercelPreview = /^(?:upet|userpet)[a-z0-9-]*\.vercel\.app$/i.test(parsed.hostname);
+    // Our previews look like user-<hash>-userpet.vercel.app (project user, team userpet).
+    const isOwnVercelPreview = /^(?:upet|userpet)[a-z0-9-]*\.vercel\.app$/i.test(parsed.hostname) || /^user-[a-z0-9-]+-userpet\.vercel\.app$/i.test(parsed.hostname);
     const allowed = parsed.hostname === 'user.pet'
       || parsed.hostname === 'www.user.pet'
       || isOwnVercelPreview

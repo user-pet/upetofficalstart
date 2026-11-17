@@ -30,7 +30,7 @@ function TileFields({ tile, links, onChange }) {
     return (
       <Field label="Which link">
         <select className={inputCls} value={tile.ref} onChange={set("ref")}>
-          {links.map((link) => <option key={link.id} value={link.id}>{link.label || link.url}</option>)}
+          {links.filter((link) => link.kind !== "section").map((link) => <option key={link.id} value={link.id}>{link.label || link.url || link.copy}</option>)}
         </select>
       </Field>
     );
@@ -66,7 +66,7 @@ function TileFields({ tile, links, onChange }) {
     );
   }
   if (tile.type === "image") return <ImageFields tile={tile} onChange={onChange} />;
-  const where = { music: "the Music tab", discord: "Links › Discord widget", tiktok: "Links › TikTok widget" }[tile.type];
+  const where = { music: "the Music tab", discord: "Widgets › Discord", tiktok: "Widgets › TikTok" }[tile.type];
   return <p className="text-xs text-faint">Shows what you set up in {where}. If that's empty, the tile is hidden.</p>;
 }
 
@@ -103,9 +103,10 @@ export default function TilesTab() {
   const save = (next) => setProfile("tiles", next);
   const add = (type) => {
     if (tiles.length >= MAX_TILES) return toast.error(`A wall holds up to ${MAX_TILES} tiles.`);
-    if (type === "link" && !p.links.length) return toast.error("Add a link in the Links tab first.");
+    const firstLink = p.links.find((link) => link.kind !== "section");
+    if (type === "link" && !firstLink) return toast.error("Add a link in the Links tab first.");
     const base = { id: newId(), type, size: ["music", "discord", "tiktok", "note"].includes(type) ? "wide" : "small" };
-    const extra = { link: { ref: p.links[0]?.id }, clock: { timezone: localZone, title: p.location?.split(",")[0] || "" }, note: { text: "" }, countdown: { title: "", date: "" }, image: { src: "", title: "", url: "" } }[type] || {};
+    const extra = { link: { ref: firstLink?.id }, clock: { timezone: localZone, title: p.location?.split(",")[0] || "" }, note: { text: "" }, countdown: { title: "", date: "" }, image: { src: "", title: "", url: "" } }[type] || {};
     // Starting from the automatic wall keeps what visitors already see.
     const start = tiles.length ? tiles : boardTiles(p).map((tile) => ({ ...tile, id: newId() }));
     const tile = { ...base, ...extra };

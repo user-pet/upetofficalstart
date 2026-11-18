@@ -1,5 +1,6 @@
 import { BACKGROUND_CONTROLS, backgroundSettings } from "../../../lib/backgroundSettings";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
+import { toast } from "sonner";
 import { useSearchParams } from "react-router-dom";
 import {
   Search,
@@ -13,6 +14,8 @@ import {
   MousePointer2,
   CreditCard,
   RotateCcw,
+  ImagePlus,
+  X,
 } from "lucide-react";
 import {
   Dialog,
@@ -20,7 +23,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "../../../components/ui/dialog";
-import { useStore } from "../../../lib/store";
+import { useStore, fileToDataUrl } from "../../../lib/store";
 import { useDecorations, TEXT_FX } from "../../../lib/catalog";
 import {
   BACKGROUNDS,
@@ -41,7 +44,7 @@ import {
 } from "../../../components/Controls";
 import { BackgroundFx } from "../../../components/EffectRenderer";
 import { Avatar, FxText } from "../../../components/ProfileBits";
-import { POINTERS, pointerPreview } from "../../../lib/pointers";
+import { POINTERS, pointerPreview, customCursorCss } from "../../../lib/pointers";
 
 const SECTIONS = [
   ["all", "All"],
@@ -396,6 +399,80 @@ function Tile({ item, selected, onSelect, category, color, text, settings }) {
     </button>
   );
 }
+// Your own cursor: upload any picture and it's served at a size every browser
+// accepts (they ignore cursor pictures over 128px), with a place to try it.
+const CURSOR_SIZE_OPTIONS = [[24, "Small"], [32, "Medium"], [48, "Large"], [64, "Extra large"]];
+function CustomCursor() {
+  const { user, setProfile, updateProfile } = useStore();
+  const p = user.profile;
+  const src = p.media.cursor?.src || "";
+  const size = p.effects.cursorSize || 32;
+  const hotspot = p.effects.cursorHotspot || "center";
+  const input = useRef(null);
+  const [busy, setBusy] = useState(false);
+  const [over, setOver] = useState(false);
+  const take = async (file) => {
+    if (!file) return;
+    if (!file.type.startsWith("image/")) return toast.error("Cursor: use a picture. A PNG with a see-through background works best.");
+    if (file.size > 5 * 1024 * 1024) return toast.error("Cursor: choose a file under 5 MB.");
+    setBusy(true);
+    try {
+      const url = await fileToDataUrl(file, 5, "cursor");
+      updateProfile({ "media.cursor.src": url, "media.cursor.type": "image" });
+      if (file.type === "image/gif") toast("Browsers don't play animated cursors, so it shows the first frame.");
+    } catch (error) {
+      toast.error(error?.message || "That cursor could not be uploaded.");
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="mb-6" data-testid="custom-cursor">
+      <p className="label mb-2">Your own cursor</p>
+      <div className="flex flex-wrap items-start gap-4 rounded-md border border-line bg-surface-sunken p-4">
+        <button
+          type="button"
+          onClick={() => input.current?.click()}
+          onDragOver={(event) => { event.preventDefault(); setOver(true); }}
+          onDragLeave={() => setOver(false)}
+          onDrop={(event) => { event.preventDefault(); setOver(false); take(event.dataTransfer.files?.[0]); }}
+          disabled={busy}
+          data-testid="custom-cursor-upload"
+          aria-label={src ? "Change your cursor" : "Upload a cursor"}
+          className={`grid size-20 shrink-0 place-items-center rounded-md border border-dashed bg-surface text-faint hover:border-foreground/40 hover:text-foreground ${over ? "border-primary" : "border-line-strong"}`}
+        >
+          {busy ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : src ? <img src={src} alt="" className="size-12 object-contain" /> : <ImagePlus className="size-5" aria-hidden="true" />}
+        </button>
+        <input ref={input} type="file" accept="image/png,image/gif,image/webp,image/jpeg,image/avif" className="hidden" tabIndex={-1} onChange={(event) => { take(event.target.files?.[0]); event.target.value = ""; }} />
+        <div className="min-w-0 flex-1 space-y-3">
+          {src ? (
+            <>
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                <span className="w-24 text-sm text-muted-foreground">Size</span>
+                <ChoiceChips as="chips" value={size} options={CURSOR_SIZE_OPTIONS} onChange={(value) => setProfile("effects.cursorSize", value)} testid="cursor-size" label="Cursor size" />
+              </div>
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                <span className="w-24 text-sm text-muted-foreground">Clicks at</span>
+                <ChoiceChips as="chips" value={hotspot} options={[["center", "The middle"], ["tip", "The top-left tip"]]} onChange={(value) => setProfile("effects.cursorHotspot", value)} testid="cursor-hotspot" label="Where the click lands" />
+              </div>
+              <div className="grid h-20 place-items-center rounded-md border border-dashed border-line-strong text-sm text-faint" style={{ cursor: customCursorCss(src, { size, hotspot }) }} data-testid="cursor-try">
+                Move your mouse here to try it
+              </div>
+              <button type="button" onClick={() => updateProfile({ "media.cursor.src": "", "media.cursor.type": "" })} className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground" data-testid="custom-cursor-remove">
+                <X className="size-3.5" aria-hidden="true" />Remove cursor
+              </button>
+            </>
+          ) : (
+            <p className="text-sm text-muted-foreground">
+              Click or drop any picture. A PNG with a see-through background works best; we size it so every browser shows it. It replaces the pointer shapes below, on computers only.
+            </p>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function EffectsTab({ scope }) {
   const { user, setProfile, updateProfile } = useStore();
   const p = user.profile;
@@ -493,6 +570,7 @@ export default function EffectsTab({ scope }) {
             </button>
           ))}
         </div>}
+        {category === "cursor" && <CustomCursor />}
         {category === "cursor" && (
           <div className="mb-6" data-testid="pointer-shapes">
             <p className="label mb-2">Pointer shape</p>
@@ -522,7 +600,7 @@ export default function EffectsTab({ scope }) {
             <div className="mt-3 max-w-sm">
               <ColorRow label="Pointer colour" value={fx.cursorColor || p.card.accent} onChange={set("cursorColor")} />
             </div>
-            <p className="mt-2 text-xs text-faint">An uploaded cursor in the You tab takes priority over these shapes.</p>
+            <p className="mt-2 text-xs text-faint">{p.media.cursor?.src ? "Your own cursor is on, so these shapes are hidden from visitors. Remove it above to use one." : "Pick a shape, or upload your own cursor above."}</p>
             <p className="label mb-2 mt-6">Trail</p>
           </div>
         )}

@@ -2008,7 +2008,7 @@ export const ProfileScene = ({
   const bg = p.media.background;
   const fontFamily = useProfileFont(p.card.font, p.card.customFontUrl);
   const headlineFamily = useProfileFont(p.card.nameFont, p.card.customFontUrl);
-  const pointer = pointerCss(p.effects.cursorPreset, p.effects.cursorColor || p.card.accent, p.media.cursor?.src);
+  const pointer = pointerCss(p.effects.cursorPreset, p.effects.cursorColor || p.card.accent, p.media.cursor?.src, { size: p.effects.cursorSize, hotspot: p.effects.cursorHotspot });
   return (
     <div
       data-profile-scene

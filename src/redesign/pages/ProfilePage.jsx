@@ -12,6 +12,7 @@ import ProfileShare from '../components/ProfileShare';
 import { PageView, stacksPages } from '../components/ProfilePages';
 import { mainSiteUrl, profileFromHost, reportUrl } from '../../shared/profileHost.js';
 import { playTabTitle, tabTitleFrames } from '../lib/tabTitle';
+import { pointerCss } from '../lib/pointers';
 
 // `hostUsername` is set when the page is opened as name.user.pet.
 export default function ProfilePage({ hostUsername = '' }) {
@@ -141,7 +142,8 @@ export default function ProfilePage({ hostUsername = '' }) {
     if (addressOff) window.location.replace(mainSiteUrl(`/${profile.username}`));
   }, [addressOff, profile]);
 
-  const cursorSrc = profile?.media.cursor?.src;
+  // The same pointer as the scene, so the share bar and edges match it.
+  const pagePointer = profile ? pointerCss(profile.effects.cursorPreset, profile.effects.cursorColor || profile.card.accent, profile.media.cursor?.src, { size: profile.effects.cursorSize, hotspot: profile.effects.cursorHotspot }) : '';
 
   if (loading || addressOff || (!profile && aliasCheck !== 'done')) return <div className="grid min-h-screen place-items-center"><Loader2 className="size-5 animate-spin text-faint" aria-label="Loading" /></div>;
   if (!profile) return (
@@ -206,11 +208,11 @@ export default function ProfilePage({ hostUsername = '' }) {
   const ownEntrance = (profile.card.entrance || 'none') !== 'none';
 
   return (
-    <div className={`fixed inset-x-0 top-0 z-0 h-[100dvh] ${cursorSrc ? 'upet-custom-cursor' : ''}`} data-testid="profile-page" onClickCapture={(event) => {
+    <div className={`fixed inset-x-0 top-0 z-0 h-[100dvh] ${pagePointer ? 'upet-custom-cursor' : ''}`} data-testid="profile-page" onClickCapture={(event) => {
       // Count link clicks for the owner's stats (one per visitor, link and day).
       const link = event.target.closest?.('[data-analytics-feature="Profile links"][data-testid^="profile-link-"]');
       if (link) recordClick(normalized, link.dataset.testid.slice('profile-link-'.length));
-    }} onMouseMove={onMove} onMouseLeave={() => setTilt({ x: 0, y: 0 })} style={cursorSrc ? { '--upet-custom-cursor': `url("${cursorSrc.replace(/["'()\\\r\n]/g, '')}") 16 16, auto` } : undefined}>
+    }} onMouseMove={onMove} onMouseLeave={() => setTilt({ x: 0, y: 0 })} style={pagePointer ? { '--upet-custom-cursor': pagePointer } : undefined}>
       {entered && profile.card.layout === 'slideshow' ? <ProfileScene p={profile} fitDesktop className="h-full w-full" /> : <ProfileScene p={sceneProfile} scrollable={entered} fitDesktop={entered && (stacked || !page)} pageNav={entered} activePage={page ? page.slug : ''} onPageChange={openPage} className="h-full w-full">
         {!entered ? (
           <EntryGate key={normalized} entry={profile.entry} reducedMotion={profile.effects.reducedMotion} speed={profile.effects.speed} accent={profile.card.accent} onEnter={() => setEntered(true)} />

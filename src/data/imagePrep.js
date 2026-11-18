@@ -16,7 +16,8 @@ export const IMAGE_PRESETS = {
   background: { maxSide: 3840, keepUnderMB: 6, quality: 0.92 },
   cover: { maxSide: 1200, keepUnderMB: 1 },
   image: { maxSide: 2048, keepUnderMB: 2.5 },
-  cursor: { maxSide: 256, keepUnderMB: 0.25, png: true },
+  // Browsers ignore cursor images bigger than 128px, and Safari won't use WebP.
+  cursor: { maxSide: 128, keepUnderMB: 0.25, png: true },
 };
 
 const QUALITY = 0.9;
@@ -138,7 +139,8 @@ export async function prepareImage(file, kind) {
     const longest = Math.max(img.naturalWidth, img.naturalHeight);
     if (!longest) return file;
     const scale = Math.min(1, preset.maxSide / longest);
-    if (scale === 1 && webSafe && file.size <= preset.keepUnderMB * MB) return file;
+    const rightType = !preset.png || type === 'image/png';
+    if (scale === 1 && webSafe && rightType && file.size <= preset.keepUnderMB * MB) return file;
     const width = Math.max(1, Math.round(img.naturalWidth * scale));
     const height = Math.max(1, Math.round(img.naturalHeight * scale));
     const canvas = resample(img, img.naturalWidth, img.naturalHeight, width, height);
@@ -147,7 +149,7 @@ export async function prepareImage(file, kind) {
     const blob = await toBlob(canvas, wanted, preset.quality || QUALITY);
     if (!blob) return file;
     // Nothing was resized and it didn't get smaller: the original is better.
-    if (scale === 1 && webSafe && blob.size >= file.size) return file;
+    if (scale === 1 && webSafe && rightType && blob.size >= file.size) return file;
     const outType = blob.type || wanted;
     return new File([blob], renamed(file.name, outType), { type: outType, lastModified: file.lastModified });
   } finally {

@@ -1,5 +1,5 @@
 import sharp from 'sharp';
-import { isAllowedPreviewSource, previewOptions, previewWidth } from '../server/mediaPreview.js';
+import { cursorSize, isAllowedPreviewSource, previewOptions, previewWidth } from '../server/mediaPreview.js';
 import { RateLimitError, checkMediaPreviewBurst } from '../server/rateLimit.js';
 
 const MAX_SOURCE_BYTES = 50 * 1024 * 1024;
@@ -21,6 +21,20 @@ export default async function handler(request, response) {
 
     const input = Buffer.from(await upstream.arrayBuffer());
     if (!input.length || input.length > MAX_SOURCE_BYTES) throw new Error('Media is too large for a preview.');
+    const cursor = cursorSize(request.query);
+    if (cursor) {
+      const meta = await sharp(input, { animated: false, failOn: 'none', limitInputPixels: 50_000_000 }).metadata();
+      // Pixel art stays crisp when it's scaled up; everything else is smoothed.
+      const small = Math.max(meta.width || 0, meta.height || 0) < cursor;
+      const png = await sharp(input, { animated: false, failOn: 'none', limitInputPixels: 50_000_000 })
+        .rotate()
+        .resize({ width: cursor, height: cursor, fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 }, kernel: small ? 'nearest' : 'lanczos3' })
+        .png({ compressionLevel: 9 })
+        .toBuffer();
+      response.setHeader('Content-Type', 'image/png');
+      response.setHeader('Cache-Control', 'public, max-age=31536000, s-maxage=31536000, immutable');
+      return response.status(200).send(png);
+    }
     // Link previews ask for JPEG (some apps can't show WebP), sometimes blurred.
     const { blur, format } = previewOptions(request.query);
     let image = sharp(input, { animated: false, failOn: 'none', limitInputPixels: 50_000_000 })

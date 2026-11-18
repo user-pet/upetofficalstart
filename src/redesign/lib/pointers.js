@@ -45,9 +45,25 @@ export function pointerPreview(id, color) {
   return art ? `data:image/svg+xml;utf8,${encodeURIComponent(art.svg)}` : "";
 }
 
+// Sizes an uploaded cursor can be shown at, and where its click lands.
+export const CURSOR_SIZES = [24, 32, 48, 64];
+export const CURSOR_HOTSPOTS = ["center", "tip"];
+
+// Browsers silently ignore cursor pictures over 128px or with a click point
+// outside the picture, so an uploaded cursor is served as an exact-size PNG
+// (see api/media-preview.js). The original follows as a fallback.
+export function customCursorCss(src, { size = 32, hotspot = "center" } = {}) {
+  const clean = String(src || "").replace(/["'()\\\r\n]/g, "");
+  if (!clean) return "";
+  const s = CURSOR_SIZES.includes(Number(size)) ? Number(size) : 32;
+  const point = hotspot === "tip" ? "1 1" : `${s / 2} ${s / 2}`;
+  const sized = /^https:\/\//i.test(clean) ? `url("/api/media-preview?url=${encodeURIComponent(clean)}&cursor=${s}") ${point}, ` : "";
+  return `${sized}url("${clean}") ${hotspot === "tip" ? "0 0" : point}, auto`;
+}
+
 // The CSS `cursor` value for a profile: an uploaded image wins, then a shape.
-export function pointerCss(id, color, customSrc = "") {
-  if (customSrc) return `url("${String(customSrc).replace(/["'()\\\r\n]/g, "")}") 16 16, auto`;
+export function pointerCss(id, color, customSrc = "", options = {}) {
+  if (customSrc) return customCursorCss(customSrc, options);
   const art = pointerArt(id, safeHex(color));
   return art ? `url("data:image/svg+xml;utf8,${encodeURIComponent(art.svg)}") ${art.hotspot}, auto` : "";
 }

@@ -1,7 +1,7 @@
 import { sanitizeBackgroundSettings } from './backgroundSettings.js';
 import { CURSORS, MATERIALS, MOTIONS, ENTRANCES, FRAMES, LAYOUTS, TILE_TYPES, PAGE_TYPES, PAGE_STYLES, PAGE_STYLE_DEFAULTS, HEADING_EFFECTS, GAME_PLATFORMS, effectChoice } from './effectRegistry.js';
 import { PROFILE_FONT_IDS } from './profileFonts.js';
-import { POINTER_IDS } from './pointers.js';
+import { CURSOR_HOTSPOTS, CURSOR_SIZES, POINTER_IDS } from './pointers.js';
 import { migrateProfile, toRendererProfile } from '../../shared/profileSchema.js';
 import { profileName } from '../../shared/profileIdentity.js';
 import { BADGE_ORDER, OFFICIAL_BADGES, REFERRAL_BADGES, orderBadges } from './profileGrants.js';
@@ -97,7 +97,7 @@ export const defaultProfile = (username = '') => ({
   shownBadges: [],
   badgeOrder: [],
   media: { avatar: media(), banner: media(), background: media(), cursor: media() },
-  effects: { backgroundSettings: {}, speed: 1, color2: '#8875ff', handleText: 'none', bioText: 'none', cursor: 'none', cursorPreset: 'default', cursorColor: '', glow: 0, overlayAmount: 50, reducedMotion: false, text: 'none', textColor: '#6cc4ff', background: 'none', backgroundAmount: 50, backgroundColor: '#ffffff', overlay: 'none', decoration: null, decoHue: 0, decoSize: 120 },
+  effects: { backgroundSettings: {}, speed: 1, color2: '#8875ff', handleText: 'none', bioText: 'none', cursor: 'none', cursorPreset: 'default', cursorColor: '', cursorSize: 32, cursorHotspot: 'center', glow: 0, overlayAmount: 50, reducedMotion: false, text: 'none', textColor: '#6cc4ff', background: 'none', backgroundAmount: 50, backgroundColor: '#ffffff', overlay: 'none', decoration: null, decoHue: 0, decoSize: 120 },
   entry: { mode: 'button', title: 'click to enter', subtitle: '', textEffect: 'none', font: '', passwordSalt: '', passwordHash: '' },
   card: { scrollMode: 'fit', avatarShape: 'round', avatarSize: 104, avatarRing: 0, material: 'glass', motion: 'tilt', entrance: 'none', frame: 'none', font: '', nameFont: '', customFontUrl: '', customFontName: '', nameSize: '', nameWeight: '', nameSpacing: '', nameCase: '', bioStyle: 'normal', showViews: false, showJoined: false, board: 'wall', layout: 'minimal', alpha: 0.6, radius: 24, width: 440, blur: 14, accent: '#6cc4ff', cardColor: '#0b1626', textColor: '#ffffff', bgColor: '#07111f', borderAlpha: 0.15, tilt: true },
   links: [],
@@ -304,6 +304,9 @@ export function sanitizeRedesignProfile(source = {}, username = '') {
       bioText: text(source.effects?.bioText || 'none', 32),
       cursor: effectChoice(CURSORS, CURSOR_ALIASES[source.effects?.cursor] || source.effects?.cursor),
       cursorPreset: oneOf(source.effects?.cursorPreset, POINTER_IDS, 'default'),
+      // How an uploaded cursor is shown: its size in pixels and where the click lands.
+      cursorSize: oneOf(Number(source.effects?.cursorSize), CURSOR_SIZES, 32),
+      cursorHotspot: oneOf(source.effects?.cursorHotspot, CURSOR_HOTSPOTS, 'center'),
       cursorColor: color(source.effects?.cursorColor, ''),
       glow: clamp(source.effects?.glow, 0, 30, 0),
       overlayAmount: clamp(source.effects?.overlayAmount, 0, 100, 50),

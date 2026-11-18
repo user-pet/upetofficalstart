@@ -76,7 +76,10 @@ test('subdomains resolve to profiles, reserved names never do', () => {
 
 test('pointer CSS escapes uploaded cursor URLs', () => {
   assert.equal(pointerCss('default', '#ffffff'), '');
-  assert.equal(pointerCss('star', '#ff00ff', 'https://x.test/a").b(').match(/"/g).length, 2);
+  // Two pictures (the sized one, then the original), each with exactly one pair of quotes.
+  const custom = pointerCss('star', '#ff00ff', 'https://x.test/a").b(');
+  assert.equal(custom.match(/"/g).length, 4);
+  assert.ok(!custom.includes('").b('), 'quotes and brackets from the address are stripped');
   assert.match(pointerCss('star', 'not-a-colour'), /^url\("data:image\/svg\+xml/);
 });
 

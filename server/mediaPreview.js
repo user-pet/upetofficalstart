@@ -27,3 +27,11 @@ export function previewOptions(query = {}) {
   const one = (value) => (Array.isArray(value) ? value[0] : value);
   return { blur: one(query.blur) === '1', format: one(query.format) === 'jpeg' ? 'jpeg' : 'webp' };
 }
+
+// cursor=N asks for a pointer: an N×N transparent PNG with the picture centred,
+// which every browser accepts (they ignore cursor images over 128px).
+export const CURSOR_SIZES = [24, 32, 48, 64];
+export function cursorSize(query = {}) {
+  const value = Number(Array.isArray(query.cursor) ? query.cursor[0] : query.cursor);
+  return CURSOR_SIZES.includes(value) ? value : 0;
+}

@@ -11,7 +11,7 @@ const SLOTS = {
   avatar: { label: "Profile picture", short: "Picture", max: 20, video: true, hint: "PNG, JPG, GIF or a short video, up to 20 MB. Square works best." },
   banner: { label: "Banner", short: "Banner", max: 50, video: true, hint: "Wide image or video, up to 50 MB." },
   background: { label: "Page background", short: "Background", max: 100, video: true, hint: "Image or video behind your card, up to 100 MB. Kept at up to 4K." },
-  cursor: { label: "Cursor", short: "Cursor", max: 5, video: false, hint: "A small PNG, up to 5 MB. Shown on desktop only." },
+  cursor: { label: "Cursor", short: "Cursor", max: 5, video: false, hint: "Any picture up to 5 MB; it's sized to work in every browser. Size and click point are in Style › Effects › Cursor. Desktop only." },
 };
 const DEFAULTS = { zoom: 1, blur: 0, rotate: 0, size: 100, x: 50, y: 50 };
 // Below these sizes a picture is stretched on screen and looks soft.

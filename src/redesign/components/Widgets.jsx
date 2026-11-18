@@ -18,12 +18,62 @@ const safeBannerCssUrl = (raw) => {
   return s.replace(/["'()\\\r\n]/g, "");
 };
 
+// A slim Discord row: picture, name, handle, and add/copy buttons. Used by the
+// new layouts and as the compact Discord widget everywhere. `bare` drops the
+// row's own background, for layouts that already sit it on a card.
+export const DiscordPresence = ({ cfg, bare = false, textColor = "#ffffff" }) => {
+  const [copied, setCopied] = useState(false);
+  const handle = String(cfg.handle || "").replace(/^@/, "").trim();
+  const name = cfg.username || handle || "Discord user";
+  const userId = /^\d{17,20}$/.test(String(cfg.userId || "")) ? String(cfg.userId) : "";
+  const accent = cfg.accent || "#5865f2";
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(handle);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1600);
+    } catch { /* clipboard blocked */ }
+  };
+  return (
+    <div
+      data-testid="widget-discord"
+      data-bare={bare || undefined}
+      className="upet-presence"
+      style={{ color: textColor, "--presence-accent": accent, ...(bare ? {} : { background: hexA("#0a1422", cfg.alpha ?? 0.5), borderRadius: Math.min(cfg.radius ?? 16, 22), border: `1px solid ${hexA("#ffffff", 0.1)}`, boxShadow: cfg.glow ? `0 0 ${Math.round(cfg.glow * 28)}px ${hexA(accent, cfg.glow * 0.45)}` : undefined }) }}
+    >
+      <span className="upet-presence-avatar">
+        <span className="upet-presence-img">{cfg.avatar ? <img src={cfg.avatar} alt="" /> : <img src={iconUrl("discord", "ffffff")} alt="" className="upet-presence-glyph" />}</span>
+        {cfg.decoration && <img src={cfg.decoration} alt="" className="upet-presence-deco" />}
+        <span className="upet-presence-mark" aria-hidden="true"><img src={iconUrl("discord", "ffffff")} alt="" /></span>
+      </span>
+      <span className="upet-presence-text">
+        <span className="upet-presence-name">
+          <span className="truncate">{name}</span>
+          {cfg.guildTag && <span className="upet-presence-tag" title="Server tag">{cfg.guildBadge && <img src={cfg.guildBadge} alt="" />}{cfg.guildTag}</span>}
+        </span>
+        <span className="upet-presence-sub" aria-live="polite">{copied ? "Username copied" : handle ? `@${handle} · Discord` : "On Discord"}</span>
+      </span>
+      {userId && (
+        <a href={`https://discord.com/users/${userId}`} target="_blank" rel="noopener noreferrer" className="upet-presence-btn" aria-label={`Open ${handle || name}'s Discord profile to add them as a friend`} title="Add on Discord">
+          <UserPlus aria-hidden="true" />
+        </a>
+      )}
+      {handle && (
+        <button type="button" onClick={copy} className="upet-presence-btn" aria-label="Copy Discord username" title="Copy username">
+          <Copy aria-hidden="true" />
+        </button>
+      )}
+    </div>
+  );
+};
+
 export const DiscordWidget = ({ cfg }) => {
   const [copyStatus, setCopyStatus] = useState("");
   const handle = String(cfg.handle || "").replace(/^@/, "").trim();
   const name = cfg.username || handle || "Discord user";
   const userId = /^\d{17,20}$/.test(String(cfg.userId || "")) ? String(cfg.userId) : "";
   const expanded = cfg.layout === "expanded";
+  if (!expanded) return <DiscordPresence cfg={cfg} />;
   const badges = cfg.showBadges === false ? [] : discordBadgeLabels(cfg.publicFlags);
   const bannerUrl = safeBannerCssUrl(cfg.banner);
   const showBanner = cfg.showBanner !== false && Boolean(bannerUrl);

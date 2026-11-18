@@ -66,8 +66,15 @@ export const FRAMES = entries([
   ["blueprint", "Blueprint", "Drafting lines and a slow scan."],
   ["signal", "Signal", "A doubled, offset outline."],
 ]);
+// The layouts drawn by components/ProfileStage.jsx.
+export const STAGE_LAYOUTS = ["duo", "float", "inline", "pane", "whisper"];
 // What a profile is built from. "grid" is the wall: a header over tiles.
 export const LAYOUTS = entries([
+  ["duo", "Duo", "Your card beside a grid of music, Discord and links."],
+  ["float", "Float", "No card: you float over your background."],
+  ["inline", "Inline", "Your picture beside your name, the rest below."],
+  ["pane", "Pane", "One wide glass card, nothing extra."],
+  ["whisper", "Whisper", "Tiny and quiet: name, bio and icons."],
   ["minimal", "Centre", "One centred card."],
   ["grid", "Wall", "A wide header over a mosaic of tiles."],
   ["banner", "Cover", "A cover picture across the top."],

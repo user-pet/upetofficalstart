@@ -13,6 +13,11 @@ const Chips = ChoiceChips;
 const Bar = ({ className = "" }) => <div className={`rounded-sm bg-foreground/25 ${className}`} />;
 const Dot = ({ className = "" }) => <div className={`rounded-full bg-foreground/40 ${className}`} />;
 const ART_ROWS = [
+  ["duo", "Duo", <div className="grid h-full grid-cols-[1.1fr_1fr] gap-1.5"><div className="rounded-sm bg-foreground/20 p-1"><Dot className="size-3" /><Bar className="mt-1 h-1 w-8" /><div className="mt-1.5 flex gap-0.5">{[0, 1, 2].map((i) => <div key={i} className="size-1.5 rounded-full bg-foreground/40" />)}</div></div><div className="grid grid-cols-2 gap-1"><div className="col-span-2 rounded-sm bg-foreground/15" /><div className="rounded-sm bg-foreground/15" /><div className="rounded-sm bg-foreground/15" /></div></div>],
+  ["float", "Float", <><Dot className="mx-auto size-5" /><Bar className="mx-auto mt-1.5 h-2 w-14" /><div className="mx-auto mt-1.5 flex w-14 justify-center gap-1">{[0, 1, 2, 3].map((i) => <div key={i} className="size-2.5 rounded-full bg-foreground/35" />)}</div></>],
+  ["inline", "Inline", <><div className="flex items-center justify-center gap-1.5"><Dot className="size-6" /><div className="space-y-1"><Bar className="h-2 w-12" /><div className="h-1 w-8 rounded-sm bg-foreground/15" /></div></div><div className="mx-auto mt-2 flex w-10 justify-center gap-1">{[0, 1, 2].map((i) => <div key={i} className="size-2 rounded-full bg-foreground/30" />)}</div></>],
+  ["pane", "Pane", <div className="mx-auto flex h-full w-[86%] flex-col items-center justify-center rounded-md border border-foreground/25 bg-foreground/10"><Dot className="size-4" /><Bar className="mt-1 h-1.5 w-10" /></div>],
+  ["whisper", "Whisper", <div className="flex h-full flex-col items-center justify-center gap-1"><div className="flex gap-0.5"><div className="size-1.5 rounded-full bg-foreground/40" /><div className="size-1.5 rounded-full bg-foreground/40" /></div><Bar className="h-1 w-8" /><div className="h-1 w-12 rounded-sm bg-foreground/10" /></div>],
   ["grid", "Wall", <div className="grid h-full grid-cols-4 grid-rows-3 gap-1"><div className="col-span-4 rounded-sm bg-foreground/25" /><div className="rounded-sm bg-foreground/15" /><div className="col-span-2 rounded-sm bg-foreground/15" /><div className="rounded-sm bg-foreground/15" /><div className="col-span-2 rounded-sm bg-foreground/15" /><div className="col-span-2 rounded-sm bg-foreground/10" /></div>],
   ["crest", "Crest", <><div className="mx-auto mt-3 h-8 w-14 rounded-sm bg-foreground/15" /><Dot className="relative mx-auto -mt-11 size-5 border-2 border-surface-sunken" /></>],
   ["minimal", "Minimal", <><Dot className="mx-auto size-5" /><Bar className="mx-auto mt-1.5 h-1.5 w-10" /><div className="mx-auto mt-2 flex w-10 justify-center gap-1">{[0, 1, 2].map((i) => <div key={i} className="size-2 rounded-sm bg-foreground/15" />)}</div></>],
@@ -154,7 +159,7 @@ export default function CardTab() {
         </div>
       </Panel>
 
-      <Panel title="Layout" desc="Nine ways to arrange your page. Every layout keeps your content, music and links." testid="card-layouts">
+      <Panel title="Layout" desc={`${LAYOUTS.length} ways to arrange your page. Every layout keeps your content, music and links; the first five are the newest.`} testid="card-layouts">
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
           {LAYOUTS.map(([id, label, art, description]) => (
             <button

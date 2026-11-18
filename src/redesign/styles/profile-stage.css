@@ -1,0 +1,296 @@
+/*
+ * Stage layouts (components/ProfileStage.jsx) and the slim Discord row.
+ * Public profile renderer: every colour comes from the profile through the
+ * --st-* variables set in stageVars(); never point these at site tokens.
+ */
+
+/* Layouts respond to the room they have (a phone, or the editor's phone
+   preview on a wide screen), not to the browser window. */
+.st-stage {
+  container: st / inline-size;
+  position: relative;
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  color: var(--st-text);
+}
+.st { position: relative; margin-inline: auto; width: 100%; }
+
+/* ── Motion: blocks rise in one after another ─────────────────────────── */
+.st-rise {
+  animation: st-rise calc(0.75s / var(--motion-speed, 1)) cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: calc(90ms + var(--i, 0) * 75ms);
+}
+@keyframes st-rise {
+  from { opacity: 0; transform: translateY(16px) scale(0.985); filter: blur(6px); }
+  to { opacity: 1; transform: none; filter: none; }
+}
+
+/* ── Cards: hairline edges, slim padding, a spotlight under the pointer ─ */
+.st-card,
+.st-cell > .upet-tile {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: var(--st-radius);
+  background: var(--st-surface);
+  border: 1px solid var(--st-line);
+  backdrop-filter: blur(var(--st-blur));
+  -webkit-backdrop-filter: blur(var(--st-blur));
+  box-shadow: var(--st-neon), 0 24px 60px -30px rgba(0, 0, 0, 0.6);
+  transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1), border-color 0.3s;
+}
+.st-cell > .upet-tile { border-radius: var(--st-radius-in); }
+.st-card::after,
+.st-cell::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: inherit;
+  background: radial-gradient(280px circle at var(--mx, 50%) var(--my, -20%), var(--st-spot), transparent 65%);
+  opacity: 0;
+  transition: opacity 0.35s;
+}
+.st-cell { position: relative; isolation: isolate; min-width: 0; border-radius: var(--st-radius-in); }
+.st-card:hover::after,
+.st-cell:hover::after { opacity: 1; }
+.st-card-link:hover,
+.st-cell:hover > .upet-tile { transform: translateY(-3px); border-color: var(--st-accent); }
+
+/* ── Text ─────────────────────────────────────────────────────────────── */
+.st-name {
+  margin: 0;
+  font-size: calc(var(--st-name-base, 26px) * var(--st-name-scale, 1));
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+.st-name[data-size="sm"] { --st-name-base: 17px; }
+.st-name[data-size="md"] { --st-name-base: 26px; }
+.st-name[data-size="lg"] { --st-name-base: clamp(30px, 5vw, 38px); }
+.st-name[data-size="xl"] { --st-name-base: clamp(36px, 7vw, 54px); }
+.st-handle { margin: 0; font-size: 13px; color: var(--st-muted); }
+.st-badges { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; }
+.st-bio {
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--st-muted);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.st-bio[data-italic] { font-style: italic; }
+.st-bio-rules { padding: 14px 6px; text-align: center; border-block: 1px solid var(--st-line); }
+.st-meta { display: flex; flex-direction: column; gap: 3px; margin-top: 3px; font-size: 12px; color: var(--st-muted); }
+.st-meta-line { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 14px; font-size: 12px; color: var(--st-faint); }
+.st-meta > span,
+.st-meta-line > span { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+.st-meta svg,
+.st-meta-line svg { width: 13px; height: 13px; flex: none; opacity: 0.85; }
+
+/* ── Icons: big marks that lift and glow ──────────────────────────────── */
+.st-icons { display: flex; flex-wrap: wrap; justify-content: center; gap: calc(var(--icon, 28px) * 0.4); }
+.st-icon {
+  display: grid;
+  place-items: center;
+  width: calc(var(--icon, 28px) + 14px);
+  height: calc(var(--icon, 28px) + 14px);
+  border-radius: 14px;
+  color: var(--st-text);
+  transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1), filter 0.3s;
+}
+.st-icon:hover,
+.st-icon:focus-visible { transform: translateY(-3px) scale(1.1); filter: drop-shadow(0 8px 16px var(--st-glow)); }
+.st-icon:focus-visible { outline: 2px solid var(--st-accent); outline-offset: 2px; }
+.st-icon[style*="--st-icon-ring"] { box-shadow: inset 0 0 0 1.5px var(--st-icon-ring); }
+.st-icon:active { transform: translateY(-1px) scale(0.96); }
+.st-icon-done { width: var(--icon, 28px); height: var(--icon, 28px); color: var(--st-accent); }
+
+/* ── Plain links as slim pills ────────────────────────────────────────── */
+.st-pills { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.st-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--st-line);
+  background: var(--st-hover);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--st-text);
+  transition: transform 0.25s, border-color 0.25s;
+}
+.st-pill:hover { transform: translateY(-2px); border-color: var(--st-accent); }
+.st-pill > svg:last-child { width: 14px; height: 14px; flex: none; opacity: 0.6; }
+
+/* ── Rows (player, Discord) under floating layouts ───────────────────── */
+.st-row { width: 100%; max-width: 440px; margin-inline: auto; }
+
+/* ── Duo ──────────────────────────────────────────────────────────────── */
+.st-duo { display: grid; gap: 14px; max-width: 400px; align-items: start; }
+.st-duo[data-side] { max-width: 1000px; grid-template-columns: minmax(0, 380px) minmax(0, 1fr); }
+.st-id { display: flex; flex-direction: column; gap: 16px; padding: 20px; }
+.st-id[data-banner] { padding-top: 0; }
+.st-banner { height: 112px; margin: 0 -20px; overflow: hidden; border-bottom: 1px solid var(--st-line); }
+.st-id-head { display: flex; align-items: center; gap: 16px; min-width: 0; }
+/* With a banner only the picture overlaps it; the words sit underneath. */
+.st-id[data-banner] .st-id-head { flex-direction: column; align-items: flex-start; gap: 10px; margin-top: -46px; }
+.st-id[data-banner] .st-pic { box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.35); }
+.st-id-text { display: flex; min-width: 0; flex-direction: column; gap: 3px; }
+.st-side { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-content: start; }
+.st-wide,
+.st-cell[data-size="wide"],
+.st-cell[data-size="large"],
+.st-cell[data-size="row"] { grid-column: 1 / -1; }
+.st-cell > .upet-tile { height: 100%; }
+.st-card-player { padding: 12px 14px; }
+.st-card-tight { padding: 12px 14px; }
+.st-card-link { padding: 0; }
+.st-linkcard { display: flex; height: 100%; min-height: 128px; width: 100%; flex-direction: column; gap: 2px; padding: 14px; text-align: left; color: var(--st-text); }
+.st-linkcard-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin-bottom: auto; padding-bottom: 16px; }
+.st-linkcard-mark { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; border: 1px solid var(--st-line); background: var(--st-hover); }
+.st-linkcard-go {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid var(--st-line);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--st-muted);
+  transition: background 0.25s, color 0.25s, border-color 0.25s;
+}
+.st-linkcard-go svg { width: 12px; height: 12px; }
+.st-card-link:hover .st-linkcard-go { background: var(--st-accent-soft); border-color: var(--st-accent); color: var(--st-text); }
+.st-linkcard-name { font-size: 15px; font-weight: 700; }
+.st-linkcard-handle { overflow: hidden; font-size: 12px; color: var(--st-faint); text-overflow: ellipsis; white-space: nowrap; }
+
+/* ── Float, Inline, Whisper: no card, so a little shadow keeps text clear ─ */
+.st-float,
+.st-inline,
+.st-whisper { text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 2px 18px rgba(0, 0, 0, 0.5); }
+/* With no card behind it, the player gets a light glass panel of its own. */
+.st-float .st-row .st-player,
+.st-inline .st-row .st-player,
+.st-whisper .st-row .st-player {
+  padding: 10px 12px;
+  border-radius: var(--st-radius-in);
+  border: 1px solid var(--st-line);
+  background: rgba(0, 0, 0, 0.28);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  text-shadow: none;
+}
+.st-float { display: flex; max-width: 560px; flex-direction: column; align-items: center; gap: 14px; text-align: center; }
+.st-float .st-bio { max-width: 440px; }
+.st-float .st-pic { box-shadow: 0 0 0 1px var(--st-line), 0 20px 60px -14px var(--st-glow); }
+.st-inline { display: flex; max-width: 640px; flex-direction: column; align-items: center; gap: 18px; }
+.st-inline-head { display: flex; width: 100%; align-items: center; justify-content: center; gap: 22px; }
+.st-inline-text { display: flex; min-width: 0; flex-direction: column; gap: 6px; text-align: left; }
+.st-inline-name { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.st-inline .st-meta-line { justify-content: flex-start; }
+.st-whisper { display: flex; max-width: 360px; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
+.st-whisper .st-bio { font-size: 12.5px; font-style: italic; }
+
+/* ── Pane ─────────────────────────────────────────────────────────────── */
+.st-pane { max-width: 640px; }
+.st-pane-card { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 30px 28px 38px; text-align: center; }
+.st-pane-cover { align-self: stretch; height: 140px; margin: -30px -28px 0; overflow: hidden; border-bottom: 1px solid var(--st-line); }
+.st-pane-cover + .st-pic { margin-top: -58px; box-shadow: 0 0 0 4px rgba(0, 0, 0, 0.3); }
+.st-pane-sub { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; }
+.st-pane-views { position: absolute; left: 16px; bottom: 12px; display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--st-muted); }
+.st-pane-views svg { width: 14px; height: 14px; }
+
+/* ── The stage music player ───────────────────────────────────────────── */
+.st-player { display: flex; width: 100%; min-width: 0; align-items: center; gap: 12px; color: var(--st-text); text-align: left; }
+.st-player-cover { display: grid; width: 48px; height: 48px; flex: none; place-items: center; overflow: hidden; border-radius: 10px; border: 1px solid var(--st-line); background: var(--st-hover); }
+.st-player-cover img { width: 100%; height: 100%; object-fit: cover; }
+.st-player-cover svg { width: 18px; height: 18px; opacity: 0.7; }
+.st-player[data-playing] .st-player-cover { animation: st-breathe calc(2.6s / var(--motion-speed, 1)) ease-in-out infinite; }
+.st-player-main { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: 6px; }
+.st-player-title { display: flex; min-width: 0; align-items: center; gap: 4px; margin: 0; overflow: hidden; font-size: 13.5px; font-weight: 700; white-space: nowrap; }
+.st-player-title > span:first-child { overflow: hidden; text-overflow: ellipsis; }
+.st-player-artist { overflow: hidden; font-weight: 500; color: var(--st-muted); text-overflow: ellipsis; }
+.st-player-cc { width: 13px; height: 13px; flex: none; opacity: 0.6; }
+.st-player-track { display: flex; align-items: center; gap: 8px; }
+.st-player-time { flex: none; font-size: 10.5px; font-variant-numeric: tabular-nums; color: var(--st-faint); }
+.st-wave { display: flex; height: 24px; min-width: 0; flex: 1; cursor: pointer; align-items: center; gap: 2px; }
+.st-wave i { height: calc(var(--h) * 100%); min-width: 1.5px; flex: 1; border-radius: 2px; background: var(--st-line); transform-origin: center; transition: background 0.2s; }
+.st-wave i[data-on] { background: var(--st-player-accent, var(--st-accent)); }
+.st-player[data-playing] .st-wave i { animation: st-eq calc(1.1s / var(--motion-speed, 1)) ease-in-out infinite alternate; animation-delay: var(--d); }
+.st-wave:focus-visible { outline: 2px solid var(--st-player-accent, var(--st-accent)); outline-offset: 3px; border-radius: 4px; }
+.st-player-play {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  flex: none;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--st-text);
+  color: var(--st-ink, #000);
+  transition: transform 0.2s;
+}
+.st-player-play svg { width: 16px; height: 16px; fill: currentColor; }
+.st-player-play:hover { transform: scale(1.08); }
+@keyframes st-eq { from { transform: scaleY(1); } to { transform: scaleY(0.5); } }
+@keyframes st-breathe { 50% { transform: scale(1.05); } }
+
+/* ── Slim Discord row (also the compact Discord widget everywhere) ────── */
+.upet-presence { display: flex; width: 100%; min-width: 0; align-items: center; gap: 12px; padding: 10px 12px; text-align: left; }
+.upet-presence[data-bare] { padding: 0; }
+.upet-presence-avatar { position: relative; width: 42px; height: 42px; flex: none; }
+.upet-presence-img { display: block; width: 100%; height: 100%; overflow: hidden; border-radius: 999px; background: #22284d; }
+.upet-presence-img img { width: 100%; height: 100%; object-fit: cover; }
+.upet-presence-img .upet-presence-glyph { padding: 10px; object-fit: contain; }
+.upet-presence-deco { position: absolute; inset: -14%; width: 128%; height: 128%; max-width: none; pointer-events: none; }
+.upet-presence-mark { position: absolute; right: -3px; bottom: -3px; display: grid; width: 18px; height: 18px; place-items: center; border-radius: 999px; background: var(--presence-accent); box-shadow: 0 0 0 2.5px rgba(10, 12, 20, 0.9); }
+.upet-presence-mark img { width: 11px; height: 11px; }
+.upet-presence-text { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: 1px; }
+.upet-presence-name { display: flex; min-width: 0; align-items: center; gap: 6px; font-size: 14px; font-weight: 700; }
+.upet-presence-tag { display: inline-flex; flex: none; align-items: center; gap: 3px; padding: 1px 6px; border-radius: 6px; background: rgba(255, 255, 255, 0.1); font-size: 10px; font-weight: 700; }
+.upet-presence-tag img { width: 12px; height: 12px; }
+.upet-presence-sub { overflow: hidden; font-size: 12px; opacity: 0.62; text-overflow: ellipsis; white-space: nowrap; }
+.upet-presence-btn { display: grid; width: 32px; height: 32px; flex: none; place-items: center; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.12); background: rgba(255, 255, 255, 0.06); color: inherit; transition: background 0.2s, transform 0.2s; }
+.upet-presence-btn:hover { background: var(--presence-accent); transform: translateY(-1px); }
+.upet-presence-btn svg { width: 15px; height: 15px; }
+
+/* ── Phones ───────────────────────────────────────────────────────────── */
+@container st (max-width: 860px) {
+  .st-duo[data-side] { max-width: 460px; grid-template-columns: minmax(0, 1fr); }
+}
+@container st (max-width: 560px) {
+  .st-id { padding: 16px; }
+  .st-banner { margin: 0 -16px; }
+  .st-side { gap: 10px; }
+  .st-linkcard { min-height: 112px; }
+  .st-inline-head { flex-direction: column; text-align: center; }
+  .st-inline-text { align-items: center; text-align: center; }
+  .st-inline-name,
+  .st-inline .st-meta-line { justify-content: center; }
+  .st-pane-card { padding: 24px 18px 36px; }
+  .st-pane-cover { margin: -24px -18px 0; }
+}
+
+/* ── Still: the owner's reduced-motion switch or the visitor's setting ── */
+.st-stage[data-still] .st-rise,
+.st-stage[data-still] .st-wave i,
+.st-stage[data-still] .st-player-cover { animation: none !important; }
+.st-stage[data-still] .st-card::after,
+.st-stage[data-still] .st-cell::after { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .st-rise,
+  .st-wave i,
+  .st-player-cover { animation: none !important; }
+  .st-icon,
+  .st-pill,
+  .st-card,
+  .st-cell > .upet-tile { transition: none; }
+}

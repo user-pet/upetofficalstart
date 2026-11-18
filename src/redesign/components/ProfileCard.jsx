@@ -48,6 +48,8 @@ import { useProfileFont, nameStyle, profileFontFamily } from "../lib/profileFont
 import { pointerCss } from "../lib/pointers";
 import { LinkTile, ClockTile, NoteTile, CountdownTile, ImageTile, boardTiles, tileStyle, liveLinks } from "./ProfileTiles";
 import { PageDots, PageView, PageReveal, pageDotsSide, stacksPages } from "./ProfilePages";
+import { StageCard } from "./ProfileStage";
+import { STAGE_LAYOUTS } from "../lib/effectRegistry";
 
 const formatTime = (seconds) => {
   const safe = Math.max(0, Number(seconds) || 0);
@@ -634,7 +636,18 @@ const InlineLyrics = ({ audio, currentTime, accent, narrowOnly = false }) => {
   );
 };
 
-export const AudioBar = ({ audio, accent, cardWidth = 440, showcase = false }) => {
+// Bar heights for the stage player's waveform: made up, but always the same for a track.
+const waveform = (seed, count = 44) => {
+  let h = 2166136261;
+  for (const ch of String(seed || "track")) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+  return Array.from({ length: count }, (_, i) => {
+    h = Math.imul(h ^ (i + 1), 2246822507) >>> 0;
+    const wave = 0.55 + 0.35 * Math.sin(i / 3.1) * Math.cos(i / 7.3);
+    return Math.max(0.18, Math.min(1, wave * 0.7 + ((h % 1000) / 1000) * 0.45));
+  });
+};
+
+export const AudioBar = ({ audio, accent, cardWidth = 440, showcase = false, skin = "" }) => {
   const ref = useRef(null);
   const host = useRef(null);
   const [playing, setPlaying] = useState(false);
@@ -823,6 +836,58 @@ export const AudioBar = ({ audio, accent, cardWidth = 440, showcase = false }) =
       )}
     </div>
   );
+  // The new layouts' player: square cover, title and artist, a waveform you
+  // can click to seek (it fills as the track plays and moves while playing).
+  const stagePlayer = () => {
+    const bars = waveform(audio.title || audio.src);
+    const progress = duration > 0 ? currentTime / duration : 0;
+    const seekTo = (ratio) => {
+      if (ref.current && duration > 0) ref.current.currentTime = Math.max(0, Math.min(1, ratio)) * duration;
+    };
+    return (
+      <div className="st-player" data-playing={playing || undefined} style={{ "--st-player-accent": accent }}>
+        <button type="button" onClick={openExpanded} disabled={!expandedAvailable} className="st-player-cover" aria-label={expandedAvailable ? "Open music player" : undefined} data-testid="profile-player-open" data-analytics-feature="Music player">
+          {audio.playerShowCover !== false && audio.cover ? <img src={audio.cover} alt="" /> : <Music2 aria-hidden="true" />}
+        </button>
+        <div className="st-player-main">
+          <p className="st-player-title">
+            <span>{audio.title || "Untitled"}</span>
+            {audio.playerShowArtist !== false && audio.artist && <span className="st-player-artist"> · {audio.artist}</span>}
+            {audio.lyrics?.enabled && <Captions className="st-player-cc" aria-label="Has lyrics" />}
+          </p>
+          <div className="st-player-track">
+            <span className="st-player-time">{formatTime(currentTime)}</span>
+            <div
+              className="st-wave"
+              role="slider"
+              tabIndex={0}
+              aria-label="Seek"
+              aria-valuemin={0}
+              aria-valuemax={Math.round(duration)}
+              aria-valuenow={Math.round(currentTime)}
+              data-testid="profile-audio-progress"
+              onClick={(event) => {
+                const r = event.currentTarget.getBoundingClientRect();
+                seekTo((event.clientX - r.left) / r.width);
+              }}
+              onKeyDown={(event) => {
+                if (event.key === "ArrowRight") seekTo(progress + 0.05);
+                if (event.key === "ArrowLeft") seekTo(progress - 0.05);
+              }}
+            >
+              {bars.map((height, index) => (
+                <i key={index} data-on={index / bars.length < progress || undefined} style={{ "--h": height, "--d": `${(index % 9) * 70}ms` }} />
+              ))}
+            </div>
+            <span className="st-player-time">{formatTime(duration)}</span>
+          </div>
+        </div>
+        <button type="button" data-testid="profile-audio-toggle" onClick={toggle} aria-label={playing ? "Pause" : "Play"} className="st-player-play">
+          {playing ? <Pause aria-hidden="true" /> : <Play aria-hidden="true" />}
+        </button>
+      </div>
+    );
+  };
   return (
     <>
       <span ref={host} className="hidden" />
@@ -866,7 +931,7 @@ export const AudioBar = ({ audio, accent, cardWidth = 440, showcase = false }) =
           data-testid="profile-audio"
           className={showInline ? "flex w-full min-w-0 flex-col items-center gap-1" : "flex w-full min-w-0 justify-center"}
         >
-          {playerControls()}
+          {skin === "stage" ? stagePlayer() : playerControls()}
           {showInline && <InlineLyrics audio={audio} currentTime={currentTime} accent={accent} narrowOnly={lyricDisplay !== "card"} />}
         </div>
       )}
@@ -961,7 +1026,7 @@ export const AudioBar = ({ audio, accent, cardWidth = 440, showcase = false }) =
   );
 };
 
-const LinkIcon = ({ l, ls, accent }) => {
+export const LinkIcon = ({ l, ls, accent }) => {
   if (l.icon) return <img src={l.icon} alt="" className="shrink-0 rounded-[22%] object-cover" style={{ width: ls.size, height: ls.size }} />;
   const brand = `#${(BRAND[l.platform] || BRAND.website)[0]}`;
   const color =
@@ -990,7 +1055,7 @@ const LinkIcon = ({ l, ls, accent }) => {
 
 // A link: opens its page, or for copy links puts the text on the clipboard.
 // `children(copied)` draws the inside, so each look can show "Copied".
-const LinkAction = ({ l, className, style, label, children }) => {
+export const LinkAction = ({ l, className, style, label, children }) => {
   const [copied, setCopied] = useState(false);
   const shared = { "data-testid": `profile-link-${l.id}`, "data-analytics-feature": "Profile links", "data-highlight": l.highlight ? "true" : undefined, className, style };
   if (isCopy(l)) {
@@ -1254,7 +1319,7 @@ const Identity = ({ p, align = "center", avatarSize = 104, hideAvatar = false, h
 };
 
 // A moving edge around the card, in the profile's own two colours.
-const CardFrame = ({ kind, p }) => {
+export const CardFrame = ({ kind, p }) => {
   if (!kind || kind === "none") return null;
   return (
     <div
@@ -1371,7 +1436,7 @@ const Shell = ({ p, children, testid = "profile-card" }) => {
         data-testid={testid}
         data-material={material}
         data-motion={activeMotion}
-        className="upet-card-motion relative w-full p-6"
+        className="upet-card-motion relative w-full p-5"
         style={{ ...style, rotateX, rotateY, transformPerspective: 1200 }}
         animate={
           activeMotion === "float"
@@ -1444,7 +1509,7 @@ const Body = ({ p }) => {
     return (
       <div data-profile-layout="poster" className="space-y-5">
         <div
-          className="relative -mx-6 -mt-6 h-48 overflow-hidden"
+          className="relative -mx-5 -mt-5 h-48 overflow-hidden"
           style={{ borderRadius: `${p.card.radius}px ${p.card.radius}px 0 0` }}
         >
           {p.media.banner.src ? (
@@ -1552,7 +1617,7 @@ const Body = ({ p }) => {
     <div className="space-y-4">
       {layout === "banner" && (
         <div
-          className="-mx-6 -mt-6 mb-[-52px] h-36 isolate overflow-hidden"
+          className="-mx-5 -mt-5 mb-[-52px] h-36 isolate overflow-hidden"
           style={{
             borderTopLeftRadius: p.card.radius,
             borderTopRightRadius: p.card.radius,
@@ -1583,7 +1648,7 @@ const Body = ({ p }) => {
 };
 
 // Wall: a wide header strip over a mosaic of tiles the owner arranges.
-const BoardTile = ({ p, tile }) => {
+export const BoardTile = ({ p, tile }) => {
   if (tile.type === "link") {
     const link = p.links.find((item) => item.id === tile.ref && !isSection(item));
     return link ? <LinkTile p={p} link={link} size={tile.size} /> : null;
@@ -1610,7 +1675,7 @@ const BoardTile = ({ p, tile }) => {
   return null;
 };
 // Widgets size themselves, so they take a full row instead of a fixed cell.
-const tileSpan = (tile) => (["discord", "tiktok"].includes(tile.type) ? "row" : tile.type === "music" && tile.size === "small" ? "wide" : tile.size);
+export const tileSpan = (tile) => (["discord", "tiktok"].includes(tile.type) ? "row" : tile.type === "music" && tile.size === "small" ? "wide" : tile.size);
 
 const useWide = (min) => {
   const ref = useRef(null);
@@ -1703,6 +1768,7 @@ const BentoBoard = ({ p }) => {
 
 export const ProfileCard = ({ p: source }) => {
   const p = { ...source, links: liveLinks(source.links) };
+  if (STAGE_LAYOUTS.includes(p.card.layout)) return <StageCard p={p} />;
   return p.card.layout === "grid" ? (
     <BentoBoard p={p} />
   ) : (

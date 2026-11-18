@@ -9,6 +9,7 @@ import { PageTitle, Field, inputCls, btnCls, ghostCls, dangerCls } from "../../.
 import { Tabs, TabsList, TabsTrigger } from "../../../components/ui/tabs";
 import { GRANTABLE_BADGES, STAFF_DEPARTMENTS, STAFF_ROLES, may } from "../../../../../server/modviewPolicy.js";
 import { BADGES } from "../../../lib/catalog";
+import { REFERRAL_BADGES } from "../../../lib/profileGrants";
 
 const SECTIONS = [
   ["overview", "Inbox", Inbox],
@@ -193,7 +194,7 @@ function CaseCard({ item, role, call, reload }) {
             <div className="mt-3 flex flex-wrap gap-2">
               {GRANTABLE_BADGES.map((id) => {
                 const on = badges.includes(id);
-                return <button key={id} type="button" aria-pressed={on} onClick={() => setBadges((list) => (on ? list.filter((b) => b !== id) : [...list, id]))} className={`inline-flex h-9 items-center gap-2 rounded-md border px-3 text-sm ${on ? "border-primary bg-primary/10 text-foreground" : "border-line text-muted-foreground hover:border-line-strong"}`}><BadgeIcon id={id} size={13} />{BADGES.find((b) => b.id === id)?.label || id}</button>;
+                return <button key={id} type="button" aria-pressed={on} onClick={() => setBadges((list) => (on ? list.filter((b) => b !== id) : [...(REFERRAL_BADGES.includes(id) ? list.filter((b) => !REFERRAL_BADGES.includes(b)) : list), id]))} className={`inline-flex h-9 items-center gap-2 rounded-md border px-3 text-sm ${on ? "border-primary bg-primary/10 text-foreground" : "border-line text-muted-foreground hover:border-line-strong"}`}><BadgeIcon id={id} size={13} />{BADGES.find((b) => b.id === id)?.label || id}</button>;
               })}
             </div>
             <button type="button" disabled={busy === "badges"} onClick={() => run("badges", { action: "badgeSet", username: item.username, badges }, () => toast.success("Badges saved"))} className={`${ghostCls} mt-3`}>{busy === "badges" && <Loader2 className="size-4 animate-spin" />}Save badges</button>

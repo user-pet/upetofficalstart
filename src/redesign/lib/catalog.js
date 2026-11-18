@@ -38,6 +38,13 @@ export const BADGES = [
   { id: "premium", label: "Premium", color: "#ffd166", desc: "Supports user.pet" },
   { id: "og", label: "OG", color: "#c4b5fd", desc: "Joined in the first wave" },
   { id: "booster", label: "Booster", color: "#ff73fa", desc: "Boosted the Discord" },
+  // Referral track (Discord invites). Each tier replaces the last.
+  { id: "invite1", label: "Spark", color: "#d98a4e", desc: "Invited 15 people to the Discord", track: "referral" },
+  { id: "invite2", label: "Glow", color: "#b4c0d2", desc: "Invited 35 people to the Discord", track: "referral" },
+  { id: "invite3", label: "Flare", color: "#f4b93e", desc: "Invited 55 people to the Discord", track: "referral" },
+  { id: "invite4", label: "Comet", color: "#ff3d8b", desc: "Invited 75 people to the Discord", track: "referral" },
+  { id: "invite5", label: "Nova", color: "#9a6bff", desc: "Invited 95 people to the Discord", track: "referral" },
+  { id: "invite6", label: "Supernova", color: "#7cf0ff", desc: "Invited 115 people to the Discord", track: "referral" },
   { id: "bughunter", label: "Bug Hunter", color: "#4ade80", desc: "Reported a real bug" },
   { id: "donor", label: "Donor", color: "#fb7185", desc: "Donated to the project" },
   { id: "seller", label: "Seller", color: "#f59e0b", desc: "Sold on the marketplace" },

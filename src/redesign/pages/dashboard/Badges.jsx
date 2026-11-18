@@ -1,6 +1,7 @@
 import { Eye, EyeOff, Lock } from "lucide-react";
 import { useStore } from "../../lib/store";
 import { BADGES } from "../../lib/catalog";
+import { REFERRAL_BADGES } from "../../lib/profileGrants";
 import { BadgeIcon } from "../../components/ProfileBits";
 import { PageTitle } from "../../components/Controls";
 import { SortableList } from "../../components/ui/sortable-list";
@@ -14,7 +15,9 @@ export default function Badges() {
     ...p.badges.filter((id) => id !== "owner" && !(p.badgeOrder || []).includes(id)),
   ].filter((id, index, rows) => rows.indexOf(id) === index);
   const owned = ownedIds.map((id) => BADGES.find((badge) => badge.id === id)).filter(Boolean);
-  const locked = BADGES.filter((badge) => !ownedIds.includes(badge.id));
+  // Referral tiers you've already passed aren't "still to earn".
+  const referralTier = Math.max(-1, ...ownedIds.map((id) => REFERRAL_BADGES.indexOf(id)));
+  const locked = BADGES.filter((badge) => !ownedIds.includes(badge.id) && !(REFERRAL_BADGES.includes(badge.id) && REFERRAL_BADGES.indexOf(badge.id) <= referralTier));
   const hidden = new Set(Array.isArray(p.hiddenBadges) ? p.hiddenBadges : ownedIds.filter((id) => !p.shownBadges.includes(id)));
   const shownCount = ownedIds.filter((id) => !hidden.has(id)).length;
 

@@ -269,7 +269,7 @@ service cloud.firestore {
     // name (founders excepted). Other legacy badge names are left alone.
     function directoryBadgesAllowed(username) {
       let claimed = request.resource.data.get('badges', []);
-      let official = ['founder', 'staff', 'verified', 'premium', 'og', 'booster', 'bughunter', 'donor', 'seller', 'owner'].toSet();
+      let official = ['founder', 'staff', 'verified', 'premium', 'og', 'booster', 'invite1', 'invite2', 'invite3', 'invite4', 'invite5', 'invite6', 'bughunter', 'donor', 'seller', 'owner'].toSet();
       let grantsPath = /databases/$(database)/documents/profileBadgeGrants/$(username);
       let granted = exists(grantsPath) ? get(grantsPath).data.get('badges', []) : [];
       return founder()

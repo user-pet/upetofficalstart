@@ -4,7 +4,7 @@ import { PROFILE_FONT_IDS } from './profileFonts.js';
 import { POINTER_IDS } from './pointers.js';
 import { migrateProfile, toRendererProfile } from '../../shared/profileSchema.js';
 import { profileName } from '../../shared/profileIdentity.js';
-import { BADGE_ORDER, OFFICIAL_BADGES, orderBadges } from './profileGrants.js';
+import { BADGE_ORDER, OFFICIAL_BADGES, REFERRAL_BADGES, orderBadges } from './profileGrants.js';
 import { sanitizeMusicEmbed } from '../../shared/musicEmbeds.js';
 import { cleanDiscordCode } from '../../shared/discordDomain.js';
 
@@ -69,9 +69,11 @@ const mediaType = (source = {}) => {
 
 // Founder badges are granted by the public username so public profile reads can
 // render them without exposing account emails or requiring a private user read.
+// Referral tiers are earned like anyone else's, so they aren't built in.
+const FOUNDER_SET = BADGE_ORDER.filter((id) => !REFERRAL_BADGES.includes(id));
 const SYSTEM_BADGES = {
-  lamp: BADGE_ORDER,
-  dome: BADGE_ORDER,
+  lamp: FOUNDER_SET,
+  dome: FOUNDER_SET,
 };
 
 export const defaultProfile = (username = '') => ({

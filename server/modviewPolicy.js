@@ -3,7 +3,7 @@ import { cleanBusinessApplication } from '../src/shared/businessApplication.js';
 
 export const STAFF_ROLES = ['owner', 'support_admin', 'moderator', 'support_agent'];
 export const STAFF_DEPARTMENTS = ['support', 'trust_safety', 'marketplace', 'community', 'operations'];
-export const GRANTABLE_BADGES = ['staff', 'verified', 'premium', 'og', 'booster', 'bughunter', 'donor', 'seller'];
+export const GRANTABLE_BADGES = ['staff', 'verified', 'premium', 'og', 'booster', 'invite1', 'invite2', 'invite3', 'invite4', 'invite5', 'invite6', 'bughunter', 'donor', 'seller'];
 export const REPORT_STATUSES = ['open', 'reviewing', 'resolved', 'dismissed'];
 export const ACCOUNT_STATUSES = ['active', 'restricted'];
 export const isFounderIdentity = (identity) => hasTrustedRole(identity, 'founder');

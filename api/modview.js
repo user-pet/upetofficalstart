@@ -5,7 +5,7 @@ import { database } from '../server/visitorStore.js';
 import { bearerToken, verifyFirebaseIdentity } from '../server/firebaseAuth.js';
 import { ACCOUNT_STATUSES, assertBusinessReady, GRANTABLE_BADGES, isFounderIdentity, may, STAFF_DEPARTMENTS, STAFF_ROLES, validUsername } from '../server/modviewPolicy.js';
 import { BUSINESS_PROGRAM_ENABLED } from '../src/shared/featureFlags.js';
-import { applyProfileGrants } from '../src/redesign/lib/profileGrants.js';
+import { applyProfileGrants, topReferralOnly } from '../src/redesign/lib/profileGrants.js';
 import { publicMessage } from '../server/publicError.js';
 
 const fail = (res, status, error) => res.status(status).json({ error });
@@ -228,7 +228,7 @@ export default async function handler(req, res) {
         const account = await accountByQuery(db, body.email);
         username = String(account?.data()?.username || '').trim().toLowerCase();
       }
-      const badges = [...new Set(Array.isArray(body.badges) ? body.badges : [])];
+      const badges = topReferralOnly([...new Set(Array.isArray(body.badges) ? body.badges : [])]);
       if (!validUsername(username) || badges.some((badge) => !GRANTABLE_BADGES.includes(badge))) return fail(res, 400, 'Choose a valid profile and badges.');
       const profile = await db.collection('profiles').doc(username).get();
       if (!profile.exists) return fail(res, 404, 'Profile not found.');

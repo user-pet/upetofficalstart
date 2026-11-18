@@ -35,7 +35,7 @@ const scheduleText = (link) => {
   return "";
 };
 
-const blankLink = () => ({ id: newLinkId(), kind: "link", label: "", url: "", platform: "website", note: "", display: "button", action: "open", copy: "", icon: "", highlight: false, pinned: false, span: "auto", startAt: "", endAt: "", hidden: false });
+const blankLink = () => ({ id: newLinkId(), kind: "link", label: "", url: "", platform: "website", note: "", display: "auto", action: "open", copy: "", icon: "", highlight: false, pinned: false, span: "auto", startAt: "", endAt: "", hidden: false });
 
 function LinkIconBox({ link, size = 40 }) {
   const color = platformColor(link.platform);
@@ -78,6 +78,7 @@ function LinkRow({ link, clicks, onEdit, onChange, onRemove }) {
         <span className="flex min-w-0 items-center gap-2">
           <span className="truncate text-sm font-medium text-foreground">{link.label || platformName(link.platform)}</span>
           {link.display === "icon" && <Chip>Icon</Chip>}
+          {link.display === "row" && <Chip>Button</Chip>}
           {isCopy(link) && <Chip>Copies</Chip>}
           {link.pinned && <Chip>Pinned</Chip>}
           {scheduled && <Chip>Scheduled</Chip>}
@@ -197,8 +198,8 @@ function LinkDialog({ open, initial, links, profile, onSave, onDelete, onClose }
 
             <div>
               <p className="label">Show as</p>
-              <div className="mt-2 grid grid-cols-2 gap-2">
-                {[["button", "A button", "Full width, with its title"], ["icon", "An icon", "In a row above your buttons"]].map(([id, name, hint]) => (
+              <div className="mt-2 grid grid-cols-3 gap-2">
+                {[["auto", "Automatic", "Socials as icons, other links as buttons"], ["icon", "An icon", "In the row of big icons"], ["row", "A button", "With its title, full width"]].map(([id, name, hint]) => (
                   <button key={id} type="button" aria-pressed={draft.display === id} onClick={() => set({ display: id })} data-testid={`link-display-${id}`}
                     className={`rounded-lg border p-3 text-left ${draft.display === id ? "border-primary bg-primary/5" : "border-line hover:border-line-strong"}`}>
                     <span className="block text-sm text-foreground">{name}</span>
@@ -227,7 +228,7 @@ function LinkDialog({ open, initial, links, profile, onSave, onDelete, onClose }
             <div className="rounded-lg border border-line">
               <div className="px-4"><ToggleRow testid="link-highlight-toggle" label="Highlight it" hint="Stands out in your page's accent colour." checked={draft.highlight} onChange={(v) => set({ highlight: v })} /></div>
               <div className="border-t border-line px-4"><ToggleRow label="Pin to the top" hint="Stays first, above everything else." checked={draft.pinned} onChange={(v) => set({ pinned: v })} /></div>
-              {draft.display === "button" && <div className="border-t border-line px-4"><ToggleRow label="Half width" hint="Two half-width links share a row." checked={draft.span === "half"} onChange={(v) => set({ span: v ? "half" : "auto" })} /></div>}
+              {draft.display !== "icon" && <div className="border-t border-line px-4"><ToggleRow label="Half width" hint="Two half-width links share a row." checked={draft.span === "half"} onChange={(v) => set({ span: v ? "half" : "auto" })} /></div>}
               <div className="border-t border-line p-4">
                 <p className="flex items-center gap-2 text-sm text-foreground"><CalendarClock className="size-4 text-faint" aria-hidden="true" />Only show it between</p>
                 <div className="mt-3 grid gap-3 sm:grid-cols-2">
@@ -313,15 +314,16 @@ function LookPart() {
   const setL = (k) => (v) => setProfile(`linkStyle.${k}`, v);
   return (
     <>
-      <Panel title="Buttons" desc="How every link button looks." testid="link-style">
+      <Panel title="Buttons" desc="How your links look on your page." testid="link-style">
         <div className="space-y-5">
           <div>
             <p className="label">Look</p>
-            <div className="mt-2"><ChoiceChips testid="link-look" value={ls.look || "classic"} options={[["classic", "Classic"], ["tile", "Outlined, lifts on hover"], ["soft", "Soft, raised from the card"]]} onChange={setL("look")} /></div>
+            <div className="mt-2"><ChoiceChips testid="link-look" value={ls.look || "classic"} options={[["classic", "Classic"], ["tile", "Outlined, lifts on hover"], ["soft", "Soft, filled with your accent"]]} onChange={setL("look")} /></div>
           </div>
           <div>
-            <p className="label">Layout</p>
-            <div className="mt-2"><ChoiceChips testid="link-style-mode" value={ls.mode} options={[["list", "Buttons"], ["icons", "Icons only"]]} onChange={setL("mode")} /></div>
+            <p className="label">How links show</p>
+            <div className="mt-2"><ChoiceChips as="chips" testid="link-style-mode" value={ls.mode || "smart"} options={[["smart", "Smart"], ["icons", "Icons only"], ["buttons", "Buttons only"]]} onChange={setL("mode")} /></div>
+            <p className="mt-2 text-xs text-faint">{(ls.mode || "smart") === "smart" ? "Socials show as big icons, other links as buttons. Each link can choose for itself." : ls.mode === "icons" ? "Every link is an icon; hover shows its name." : "Every link is a button with its title, like a classic link page."}</p>
           </div>
           <div className="grid gap-5 md:grid-cols-2">
             <SliderRow testid="link-radius" label="Rounding" value={ls.radius} min={0} max={24} unit="px" onChange={setL("radius")} />

@@ -2,9 +2,10 @@ import { ArrowUpRight, CalendarDays, Check, Copy, Eye, Languages, MapPin } from 
 import { Avatar, BadgeIcon, FxText, MediaLayer, OverlayFx, Tip } from "./ProfileBits";
 import { DiscordPresence, hexA } from "./Widgets";
 import { AudioBar, CardFrame, LinkAction, LinkIcon } from "./ProfileCard";
-import { ClockTile, CountdownTile, ImageTile, NoteTile } from "./ProfileTiles";
-import { TikTokWidget } from "./Widgets";
+import { ClockTile, CountdownTile, ImageTile, NoteTile, ProgressTile, StatTile, StatusTile, VideoTile, WeatherTile, liveLinks } from "./ProfileTiles";
+import { DiscordWidget, TikTokWidget } from "./Widgets";
 import { useMotionPreference } from "./EffectRenderer";
+import { tileSize } from "../lib/effectRegistry";
 import { BADGES } from "../lib/catalog";
 import { isCopy, isSection } from "../lib/links";
 import { platformName } from "../lib/platforms";
@@ -63,11 +64,21 @@ const Rise = ({ i = 0, as: Tag = "div", className = "", style, children, ...rest
 );
 
 const shownBadges = (p) => (p.shownBadges || []).filter((id) => p.badges.includes(id));
-const socialLinks = (p) => p.links.filter((l) => !isSection(l) && l.platform !== "website");
-const textLinks = (p) => p.links.filter((l) => !isSection(l) && l.platform === "website");
-// Plain links with the headings between them, dropping headings left empty.
+// Which links show as icons. "Smart" puts socials in the icon row and other
+// links on buttons; each link can also choose for itself (Icon or Button).
+const asIcon = (p, l) => {
+  const mode = p.linkStyle.mode || "smart";
+  if (mode === "icons") return true;
+  if (mode === "buttons") return false;
+  if (l.display === "icon") return true;
+  if (l.display === "row") return false;
+  return l.platform !== "website";
+};
+const socialLinks = (p) => p.links.filter((l) => !isSection(l) && asIcon(p, l));
+const textLinks = (p) => p.links.filter((l) => !isSection(l) && !asIcon(p, l));
+// Button links with the headings between them, dropping headings left empty.
 const plainLinks = (p) => {
-  const rows = p.links.filter((l) => isSection(l) || l.platform === "website");
+  const rows = p.links.filter((l) => isSection(l) || !asIcon(p, l));
   return rows.filter((l, index) => !isSection(l) || (rows[index + 1] && !isSection(rows[index + 1])));
 };
 const hasAudio = (p) => Boolean(p.audio.src || p.audio.embedUrl);
@@ -153,8 +164,9 @@ const Meta = ({ p, line = false, skip = [] }) => {
 };
 
 // Big icons, the way people expect socials on a profile. Copy links say "Copied".
-const Icons = ({ p, links, size = 28, className = "" }) => {
+const Icons = ({ p, links, size: base = 28, className = "" }) => {
   if (!links.length) return null;
+  const size = Math.round(base * Math.max(0.7, Math.min(1.6, (p.linkStyle.size || 18) / 18)));
   const ls = { ...p.linkStyle, size };
   return (
     <div className={`st-icons ${className}`} data-testid="profile-link-icons" style={{ "--icon": `${size}px` }}>
@@ -176,7 +188,7 @@ const Icons = ({ p, links, size = 28, className = "" }) => {
 // labelled rows, with notes and headings, for people who keep lots of links.
 const Pills = ({ p, links }) => {
   if (!links.length) return null;
-  if (links.length > 2) return <Rows p={p} />;
+  if (links.length > 2 || p.linkStyle.mode === "buttons" || links.some((l) => l.note || l.span === "half")) return <Rows p={p} />;
   return (
     <div className="st-pills">
       {links.map((l) => (
@@ -194,13 +206,18 @@ const Pills = ({ p, links }) => {
   );
 };
 
-const Rows = ({ p }) => (
-  <div className="st-rows">
-    {plainLinks(p).map((l) =>
+// Labelled buttons, in the owner's chosen look and rounding; half-width
+// links share a row.
+const Rows = ({ p }) => {
+  const rows = plainLinks(p);
+  const halves = rows.some((l) => !isSection(l) && l.span === "half");
+  return (
+  <div className="st-rows" data-look={p.linkStyle.look || "classic"} data-halves={halves || undefined} style={{ "--st-link-radius": `${p.linkStyle.radius ?? 12}px` }}>
+    {rows.map((l) =>
       isSection(l) ? (
         <p key={l.id} className="st-rows-head" data-testid={`profile-section-${l.id}`}>{l.label}</p>
       ) : (
-        <LinkAction key={l.id} l={l} label={l.label || l.url} className="st-linkrow" style={l.highlight ? { borderColor: p.card.accent, background: hexA(p.card.accent, 0.14) } : undefined}>
+        <LinkAction key={l.id} l={l} label={l.label || l.url} className="st-linkrow" style={{ ...(halves && l.span !== "half" ? { gridColumn: "1 / -1" } : {}), ...(l.highlight ? { borderColor: p.card.accent, background: hexA(p.card.accent, 0.14) } : {}) }}>
           {(copied) => (
             <>
               <LinkIcon l={l} ls={{ ...p.linkStyle, size: 18, glow: 0 }} accent={p.card.accent} />
@@ -216,7 +233,8 @@ const Rows = ({ p }) => (
       ),
     )}
   </div>
-);
+  );
+};
 
 // The page's overlay effect (grain, scanlines, shine…) inside a card.
 const CardOverlay = ({ p, reduce }) =>
@@ -245,13 +263,20 @@ const LinkCard = ({ p, l }) => {
   );
 };
 
-const Player = ({ p }) =>
-  cardPlayer(p) ? <AudioBar skin="stage" audio={{ ...p.audio, reducedMotion: p.effects.reducedMotion }} accent={p.card.accent} cardWidth={p.card.width} /> : null;
+// In Duo the player sits on a card of its own; elsewhere it brings its own
+// panel from the owner's player settings.
+const Player = ({ p, panel = true }) =>
+  cardPlayer(p) ? <AudioBar skin="stage" panel={panel} audio={{ ...p.audio, reducedMotion: p.effects.reducedMotion }} accent={p.card.accent} cardWidth={p.card.width} /> : null;
 // Floating players (left, right or a button) live in the corner on every layout.
 const CornerPlayer = ({ p }) =>
   hasAudio(p) && !cardPlayer(p) ? <AudioBar audio={{ ...p.audio, reducedMotion: p.effects.reducedMotion }} accent={p.card.accent} cardWidth={p.card.width} /> : null;
 
-const Presence = ({ p, bare = true }) => (p.widgets.discord.enabled ? <DiscordPresence cfg={p.widgets.discord} bare={bare} textColor={p.card.textColor} /> : null);
+const Presence = ({ p, bare = true }) => {
+  const cfg = p.widgets.discord;
+  if (!cfg.enabled) return null;
+  if (!bare && cfg.layout === "expanded") return <DiscordWidget cfg={cfg} />;
+  return <DiscordPresence cfg={cfg} bare={bare} textColor={p.card.textColor} />;
+};
 
 // TikTok set up as a widget shows with the other socials.
 const withTikTok = (p, links) => {
@@ -279,26 +304,35 @@ const Pic = ({ p, size, className = "" }) => (
 // One of the owner's tiles in Duo's grid. Music, Discord, TikTok and links
 // use the same cards as the rest of the layout; clocks, notes, countdowns and
 // pictures keep their own faces on the same card surface.
+const FACES = { clock: ClockTile, note: NoteTile, countdown: CountdownTile, image: ImageTile, video: VideoTile, weather: WeatherTile, status: StatusTile, stat: StatTile, progress: ProgressTile };
+
+// One tile in Duo's grid. Its size (small 1×1, wide 2×1, tall 1×2, large 2×2)
+// sets its place in the grid; data-tile-id lets the editor find it.
 const Tile = ({ p, tile, i }) => {
-  const wide = tile.size === "wide" || tile.size === "large";
-  const span = wide ? "st-wide" : "";
+  const size = tileSize(tile.type, tile.size);
+  const cell = (className, children, extra = {}) => (
+    <Rise i={i} className={className} data-size={size} data-tile-id={tile.id} {...extra}>
+      {children}
+    </Rise>
+  );
   if (tile.type === "link") {
     const link = p.links.find((item) => item.id === tile.ref && !isSection(item));
-    return link ? <Rise i={i} className={`st-card st-card-link ${span}`}><LinkCard p={p} l={link} /></Rise> : null;
+    return link ? cell("st-card st-card-link", <LinkCard p={p} l={link} />) : null;
   }
   if (tile.type === "music") {
     if (!hasAudio(p)) return null;
     const lyrics = p.audio.lyrics || {};
     const audio = { ...p.audio, reducedMotion: p.effects.reducedMotion, playerPlacement: "card", lyrics: { ...lyrics, display: ["left", "right"].includes(lyrics.display) ? "player" : lyrics.display } };
-    return <Rise i={i} className="st-card st-wide st-card-player" data-testid="tile-music"><AudioBar skin="stage" audio={audio} accent={p.card.accent} cardWidth={p.card.width} /></Rise>;
+    return cell("st-card st-card-player", <AudioBar skin="stage" audio={audio} accent={p.card.accent} cardWidth={p.card.width} />, { "data-testid": "tile-music" });
   }
-  if (tile.type === "discord") return p.widgets.discord.enabled ? <Rise i={i} className="st-card st-wide st-card-tight" data-testid="tile-discord"><Presence p={p} /></Rise> : null;
-  if (tile.type === "tiktok") return p.widgets.tiktok.enabled ? <Rise i={i} className="st-wide" data-testid="tile-tiktok"><TikTokWidget cfg={p.widgets.tiktok} /></Rise> : null;
-  const Face = { clock: ClockTile, note: NoteTile, countdown: CountdownTile, image: ImageTile }[tile.type];
-  return Face ? <Rise i={i} className={`st-cell ${span}`} data-size={tile.size}><Face p={p} tile={tile} /></Rise> : null;
+  if (tile.type === "discord") return p.widgets.discord.enabled ? cell("st-card st-card-tight", <Presence p={p} />, { "data-testid": "tile-discord" }) : null;
+  if (tile.type === "tiktok") return p.widgets.tiktok.enabled ? cell("st-cell-bare", <TikTokWidget cfg={{ ...p.widgets.tiktok, videoUrl: size === "large" ? p.widgets.tiktok.videoUrl : "" }} />, { "data-testid": "tile-tiktok" }) : null;
+  const Face = FACES[tile.type];
+  return Face ? cell("st-cell", <Face p={p} tile={{ ...tile, size }} />) : null;
 };
 
-// Duo: an identity card beside a grid of music, Discord, tiles and link cards.
+// Duo: an identity card beside music, Discord, and a grid of tiles (or, with
+// no tiles chosen, cards for your socials).
 const Duo = ({ p, frame, reduce }) => {
   const icons = withTikTok(p, socialLinks(p));
   const pills = textLinks(p);
@@ -308,7 +342,8 @@ const Duo = ({ p, frame, reduce }) => {
   const cards = tiles.length ? [] : icons.slice(0, 4);
   const player = cardPlayer(p) && !musicTile;
   const presence = p.widgets.discord.enabled && !discordTile;
-  const side = player || presence || tiles.length > 0 || cards.length > 0;
+  const grid = tiles.length > 0 || cards.length > 0;
+  const side = player || presence || grid;
   const banner = p.media.banner.src;
   let order = 0;
   return (
@@ -335,22 +370,38 @@ const Duo = ({ p, frame, reduce }) => {
         <CardFrame kind={frame} p={p} />
       </Rise>
       {side && (
-        <div className="st-side" data-testid="profile-tiles">
-          {player && <Rise i={order++} className="st-card st-wide st-card-player"><Player p={p} /></Rise>}
-          {presence && <Rise i={order++} className="st-card st-wide st-card-tight"><Presence p={p} /></Rise>}
-          {tiles.map((tile) => (
-            <Tile key={tile.id} p={p} tile={tile} i={order++} />
-          ))}
-          {cards.map((l) => (
-            <Rise key={l.id} i={order++} className="st-card st-card-link">
-              <LinkCard p={p} l={l} />
-            </Rise>
-          ))}
+        <div className="st-side">
+          {player && <Rise i={order++} className="st-card st-card-player"><Player p={p} panel={false} /></Rise>}
+          {presence && (p.widgets.discord.layout === "expanded" ? <Rise i={order++}><DiscordWidget cfg={p.widgets.discord} /></Rise> : <Rise i={order++} className="st-card st-card-tight"><Presence p={p} /></Rise>)}
+          {grid && (
+            <div className="st-tiles" data-testid="profile-tiles">
+              {tiles.map((tile) => <Tile key={tile.id} p={p} tile={tile} i={order++} />)}
+              {cards.map((l) => (
+                <Rise key={l.id} i={order++} className="st-card st-card-link" data-size="small">
+                  <LinkCard p={p} l={l} />
+                </Rise>
+              ))}
+            </div>
+          )}
         </div>
       )}
     </div>
   );
 };
+
+// One tile drawn by the real renderer on the page's own colours, for the
+// editor. It sits in a two-column grid the way Duo shows it.
+export function StageTilePreview({ p, tile }) {
+  return (
+    <div className="st-stage" data-still="" style={stageVars(p)}>
+      <div className="st st-duo" style={{ maxWidth: "100%" }}>
+        <div className="st-tiles st-tiles-preview">
+          <Tile p={{ ...p, links: liveLinks(p.links) }} tile={tile} i={0} />
+        </div>
+      </div>
+    </div>
+  );
+}
 
 // Float: no card at all. You, over your background.
 const Float = ({ p }) => {

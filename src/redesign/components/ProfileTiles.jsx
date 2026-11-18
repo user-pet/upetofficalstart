@@ -1,14 +1,17 @@
 import { useEffect, useState } from "react";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, Cloud, CloudDrizzle, CloudFog, CloudLightning, CloudRain, CloudSnow, CloudSun, Moon, Sun } from "lucide-react";
 import PlatformIcon from "./PlatformIcon";
 import { BRAND } from "../lib/catalog";
 import { platformName as registryName } from "../lib/platforms";
 import { liveLinks, isSection, isCopy, copyText } from "../lib/links";
 import { hexA } from "./Widgets";
+import { videoEmbed } from "../lib/videoEmbed";
+
+export { videoEmbed };
 
 /*
- * Tiles for the wall layout. Part of the public profile renderer: every
- * colour comes from the profile, never from site tokens.
+ * Tiles for Duo's grid. Part of the public profile renderer: every colour
+ * comes from the profile, never from site tokens.
  */
 export const tileStyle = (p) => {
   const c = p.card;
@@ -193,6 +196,116 @@ export function ImageTile({ p, tile }) {
         <span className="relative m-2 mt-auto max-w-[calc(100%-1rem)] self-start truncate rounded-full bg-black/60 px-3 py-1 text-[0.75rem]/[1.125rem] font-medium text-white">{tile.title}</span>
       )}
     </Tag>
+  );
+}
+
+export function VideoTile({ p, tile }) {
+  const embed = videoEmbed(tile.url);
+  if (!embed) return null;
+  return (
+    <div className="upet-tile upet-tile-video" data-testid="tile-video" style={{ ...tileStyle(p), padding: 0 }}>
+      <iframe src={embed} title={tile.title || "Video"} loading="lazy" allow="encrypted-media; picture-in-picture; fullscreen" allowFullScreen className="absolute inset-0 h-full w-full border-0" />
+    </div>
+  );
+}
+
+// Weather codes from Open-Meteo, as a word and a picture.
+const weatherLook = (code, day) => {
+  if (code === 0 || code === 1) return [code ? "Mostly clear" : "Clear", day ? Sun : Moon];
+  if (code === 2) return ["Partly cloudy", day ? CloudSun : Cloud];
+  if (code === 3) return ["Cloudy", Cloud];
+  if (code === 45 || code === 48) return ["Fog", CloudFog];
+  if (code >= 51 && code <= 57) return ["Drizzle", CloudDrizzle];
+  if ((code >= 61 && code <= 67) || (code >= 80 && code <= 82)) return ["Rain", CloudRain];
+  if ((code >= 71 && code <= 77) || code === 85 || code === 86) return ["Snow", CloudSnow];
+  if (code >= 95) return ["Thunder", CloudLightning];
+  return ["", Cloud];
+};
+
+// Live weather for the owner's place (Open-Meteo: free, no key). Each browser
+// asks at most once every 20 minutes per place.
+export function WeatherTile({ p, tile }) {
+  const [now, setNow] = useState(null);
+  const placed = Boolean(tile.lat || tile.lon);
+  useEffect(() => {
+    if (!placed) return undefined;
+    let live = true;
+    const key = `upet-weather-${tile.lat},${tile.lon},${tile.units}`;
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(key) || "null");
+      if (saved && Date.now() - saved.at < 20 * 60_000) { setNow(saved.data); return undefined; }
+    } catch { /* private mode */ }
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${tile.lat}&longitude=${tile.lon}&current=temperature_2m,weather_code,is_day&daily=temperature_2m_max,temperature_2m_min&forecast_days=1&timezone=auto${tile.units === "f" ? "&temperature_unit=fahrenheit" : ""}`;
+    fetch(url)
+      .then((response) => (response.ok ? response.json() : Promise.reject()))
+      .then((json) => {
+        const data = { temp: json.current?.temperature_2m, code: json.current?.weather_code, day: json.current?.is_day !== 0, high: json.daily?.temperature_2m_max?.[0], low: json.daily?.temperature_2m_min?.[0] };
+        if (!live || !Number.isFinite(data.temp)) return;
+        setNow(data);
+        try { sessionStorage.setItem(key, JSON.stringify({ at: Date.now(), data })); } catch { /* private mode */ }
+      })
+      .catch(() => {});
+    return () => { live = false; };
+  }, [placed, tile.lat, tile.lon, tile.units]);
+  if (!placed) return null;
+  const [word, Icon] = now ? weatherLook(now.code, now.day) : ["", Cloud];
+  const unit = tile.units === "f" ? "°F" : "°C";
+  const side = tile.size === "wide";
+  return (
+    <div className={`upet-tile ${side ? "flex-row items-center gap-5" : ""}`} data-testid="tile-weather" style={tileStyle(p)}>
+      <Icon className={`shrink-0 ${side ? "size-14" : "size-9"}`} style={{ color: p.card.accent }} strokeWidth={1.6} aria-hidden="true" />
+      <div className={`min-w-0 ${side ? "" : "mt-auto"}`}>
+        <div className="profile-display text-[2rem]/[2.25rem] font-extrabold tabular-nums">{now ? `${Math.round(now.temp)}${unit}` : "–"}</div>
+        <div className="truncate text-[0.8125rem]/[1.125rem] font-semibold">{tile.title || "Weather"}</div>
+        <div className="truncate text-[0.75rem]/[1.125rem] opacity-60">{now ? `${word}${Number.isFinite(now.high) ? ` · ${Math.round(now.high)}° / ${Math.round(now.low)}°` : ""}` : "Loading…"}</div>
+      </div>
+    </div>
+  );
+}
+
+const STATUS = { online: ["Online", "#3ba55d"], away: ["Away", "#f0b232"], busy: ["Busy", "#ed4245"], offline: ["Offline", "#80848e"] };
+// What the owner is up to, with a coloured dot (it breathes while online).
+export function StatusTile({ p, tile }) {
+  const [label, color] = STATUS[tile.state] || STATUS.online;
+  return (
+    <div className="upet-tile justify-center gap-2" data-testid="tile-status" style={tileStyle(p)}>
+      <span className="flex items-center gap-2 text-[0.75rem]/[1rem] font-semibold uppercase tracking-[0.08em] opacity-80">
+        <span className="upet-status-dot" data-state={tile.state} style={{ "--dot": color }} aria-hidden="true" />
+        {label}
+      </span>
+      {tile.text && <p className="profile-display break-words text-[1.0625rem]/[1.4rem] font-semibold">{tile.text}</p>}
+    </div>
+  );
+}
+
+// One big number with what it means.
+export function StatTile({ p, tile }) {
+  if (!tile.value) return null;
+  return (
+    <div className="upet-tile" data-testid="tile-stat" style={tileStyle(p)}>
+      <div className="profile-display mt-auto break-words text-[2.75rem]/[2.875rem] font-extrabold tabular-nums" style={{ color: p.card.accent }}>{tile.value}</div>
+      {tile.title && <div className="truncate text-[0.875rem]/[1.25rem] font-semibold">{tile.title}</div>}
+      {tile.sub && <div className="truncate text-[0.75rem]/[1.125rem] opacity-60">{tile.sub}</div>}
+    </div>
+  );
+}
+
+// How far along something is, as a number and a bar.
+export function ProgressTile({ p, tile }) {
+  const value = Math.max(0, Math.min(100, Number(tile.value) || 0));
+  return (
+    <div className="upet-tile justify-between gap-3" data-testid="tile-progress" style={tileStyle(p)}>
+      <div className="flex items-baseline justify-between gap-3">
+        <span className="min-w-0 truncate text-[0.875rem]/[1.25rem] font-semibold">{tile.title || "Progress"}</span>
+        <span className="profile-display shrink-0 text-[1.75rem]/[2rem] font-extrabold tabular-nums">{value}%</span>
+      </div>
+      <div>
+        <div className="h-2 overflow-hidden rounded-full" style={{ background: hexA(p.card.textColor, 0.14) }} role="progressbar" aria-valuenow={value} aria-valuemin={0} aria-valuemax={100} aria-label={tile.title || "Progress"}>
+          <div className="upet-progress-fill h-full rounded-full" style={{ width: `${value}%`, background: p.card.accent }} />
+        </div>
+        {tile.note && <div className="mt-2 truncate text-[0.75rem]/[1.125rem] opacity-60">{tile.note}</div>}
+      </div>
+    </div>
   );
 }
 

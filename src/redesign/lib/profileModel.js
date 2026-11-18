@@ -1,5 +1,5 @@
 import { sanitizeBackgroundSettings } from './backgroundSettings.js';
-import { CURSORS, MATERIALS, MOTIONS, ENTRANCES, FRAMES, TILE_TYPES, PAGE_TYPES, PAGE_STYLES, PAGE_STYLE_DEFAULTS, HEADING_EFFECTS, GAME_PLATFORMS, effectChoice, stageLayout } from './effectRegistry.js';
+import { CURSORS, MATERIALS, MOTIONS, ENTRANCES, FRAMES, TILE_TYPES, tileSize, PAGE_TYPES, PAGE_STYLES, PAGE_STYLE_DEFAULTS, HEADING_EFFECTS, GAME_PLATFORMS, effectChoice, stageLayout } from './effectRegistry.js';
 import { PROFILE_FONT_IDS } from './profileFonts.js';
 import { CURSOR_HOTSPOTS, CURSOR_SIZES, POINTER_IDS } from './pointers.js';
 import { migrateProfile, toRendererProfile } from '../../shared/profileSchema.js';
@@ -108,7 +108,7 @@ export const defaultProfile = (username = '') => ({
   tooltips: { enabled: true, style: 'glass', color: '#0b1626', textColor: '#ffffff', position: 'top' },
   badgeStyle: { style: 'soft', bgAlpha: 0.15, size: 14, glow: 0, monochrome: false, color: '#6cc4ff' },
   shop: { enabled: false, private: true, name: '', description: '', contactUrl: '', currency: 'GBP', design: {}, products: [] },
-  linkStyle: { mode: 'list', look: 'classic', iconColor: 'brand', glow: 0.6, glowColor: '', size: 18, radius: 12 },
+  linkStyle: { mode: 'smart', look: 'classic', iconColor: 'brand', glow: 0.6, glowColor: '', size: 18, radius: 12 },
   integrations: {},
 });
 
@@ -160,7 +160,8 @@ export function sanitizeRedesignProfile(source = {}, username = '') {
     note: text(item?.note, 60),
     hidden: Boolean(item?.hidden),
     highlight: Boolean(item?.highlight),
-    display: oneOf(item?.display, ['button', 'icon'], 'button'),
+    // auto: socials as icons, other links as buttons. icon / row force one.
+    display: oneOf(item?.display === 'button' ? 'auto' : item?.display, ['auto', 'icon', 'row'], 'auto'),
     // "copy" puts text on the visitor's clipboard instead of opening a page.
     action: oneOf(item?.action, ['open', 'copy'], 'open'),
     copy: text(item?.copy, 200),
@@ -170,12 +171,17 @@ export function sanitizeRedesignProfile(source = {}, username = '') {
   const tiles = Array.isArray(source.tiles) ? source.tiles.slice(0, 16).map((item, index) => {
     const type = effectChoice(TILE_TYPES, item?.type, '');
     if (!type) return null;
-    const tile = { id: text(item?.id || `tile-${index}`, 32), type, size: oneOf(TILE_SIZE_ALIASES[item?.size] || item?.size, ['small', 'wide', 'tall', 'large'], 'small') };
+    const tile = { id: text(item?.id || `tile-${index}`, 32), type, size: tileSize(type, TILE_SIZE_ALIASES[item?.size] || item?.size) };
     if (type === 'link') { tile.ref = text(item?.ref, 80); if (!linkIds.has(tile.ref)) return null; }
     if (type === 'clock') { tile.title = text(item?.title, 40); tile.timezone = timeZone(item?.timezone); tile.hour12 = Boolean(item?.hour12); }
     if (type === 'note') { tile.title = text(item?.title, 40); tile.text = text(item?.text, 280); }
     if (type === 'countdown') { tile.title = text(item?.title, 60); tile.date = isoDate(item?.date); }
     if (type === 'image') { tile.title = text(item?.title, 80); tile.src = assetUrl(item?.src); tile.url = externalUrl(item?.url); }
+    if (type === 'video') { tile.title = text(item?.title, 80); tile.url = externalUrl(item?.url); }
+    if (type === 'weather') { tile.title = text(item?.title, 40); tile.lat = clamp(item?.lat, -90, 90, 0); tile.lon = clamp(item?.lon, -180, 180, 0); tile.units = oneOf(item?.units, ['c', 'f'], 'c'); }
+    if (type === 'status') { tile.state = oneOf(item?.state, ['online', 'away', 'busy', 'offline'], 'online'); tile.text = text(item?.text, 80); }
+    if (type === 'stat') { tile.value = text(item?.value, 16); tile.title = text(item?.title, 40); tile.sub = text(item?.sub, 40); }
+    if (type === 'progress') { tile.title = text(item?.title, 60); tile.value = Math.round(clamp(item?.value, 0, 100, 50)); tile.note = text(item?.note, 40); }
     return tile;
   }).filter(Boolean) : [];
   const usedSlugs = new Set();
@@ -486,7 +492,8 @@ export function sanitizeRedesignProfile(source = {}, username = '') {
       ? { ...source.shop }
       : { ...fallback.shop },
     linkStyle: {
-      mode: oneOf(source.linkStyle?.mode, ['list', 'icons'], 'list'),
+      // smart: socials as icons, other links as buttons ("list" was the old default).
+      mode: oneOf(source.linkStyle?.mode === 'list' ? 'smart' : source.linkStyle?.mode, ['smart', 'icons', 'buttons'], 'smart'),
       look: oneOf(source.linkStyle?.look, ['classic', 'tile', 'soft'], 'classic'),
       iconColor: text(source.linkStyle?.iconColor || 'brand', 16),
       glow: clamp(source.linkStyle?.glow, 0, 2, 0.6),

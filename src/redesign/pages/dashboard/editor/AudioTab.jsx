@@ -6,6 +6,7 @@ import { ChoiceChips, ColorRow, Panel, SliderRow, ToggleRow, Field, inputCls } f
 import { AUDIO_INPUT_ACCEPT } from "../../../../shared/mediaTypes";
 import { MUSIC_PROVIDER_LABELS, parseMusicEmbed } from "../../../../shared/musicEmbeds";
 import StreamingPlayer from "../../../components/StreamingPlayer";
+import { stageCover, stagePanel } from "../../../components/ProfileCard";
 
 const alphaHex = (value) => Math.round(Math.max(0, Math.min(1, value)) * 255).toString(16).padStart(2, "0");
 
@@ -143,25 +144,31 @@ export default function AudioTab() {
           <div className="md:col-span-2"><ToggleRow testid="audio-popup-on-load" label="Show the visual player popup when the page opens" checked={Boolean(a.popupOnLoad)} onChange={set("popupOnLoad")} /><p className="mt-2 text-xs text-muted-foreground">The separate autoplay setting controls whether music starts.</p></div>
         </div>
       </Panel>
-      <Panel title="Mini-player appearance" desc="Tune the small profile player. Defaults keep its original compact look." testid="audio-player-appearance">
-        <div className="mb-5 flex justify-center rounded-lg bg-surface p-5">
-          <div className="relative flex w-full max-w-md items-center gap-3 overflow-hidden border p-2.5 pb-3.5 transition-all" style={{ borderRadius: a.playerRadius ?? 12, color: a.playerTextColor || "#fff", backgroundColor: `${a.playerBackground || "#000000"}${alphaHex(a.playerOpacity ?? .3)}`, backgroundImage: a.playerEffect === "gradient" ? `linear-gradient(135deg, transparent, ${user.profile.card.accent}70)` : a.playerEffect === "scanlines" ? "repeating-linear-gradient(0deg, transparent 0 3px, rgba(255,255,255,.08) 4px, transparent 5px)" : undefined, borderColor: a.playerBorder === false ? "transparent" : "rgba(255,255,255,.12)", backdropFilter: `blur(${(a.playerBlur || 0) + (a.playerEffect === "panel" ? 12 : 0)}px)`, boxShadow: a.playerEffect === "glow" ? `0 0 24px ${user.profile.card.accent}70` : undefined, transform: `scale(${Math.min(115, a.playerScale || 100) / 100})` }}>
-            {a.playerShowCover !== false && (a.cover ? <img src={a.cover} alt="" className="rounded-full object-cover" style={{ width: a.playerCoverSize || 36, height: a.playerCoverSize || 36 }} /> : <span className="grid rounded-full bg-surface-raised" style={{ width: a.playerCoverSize || 36, height: a.playerCoverSize || 36 }} />)}<div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold">{a.title || "Track title"}</p>{a.playerShowArtist !== false && <p className="truncate text-xs opacity-60">{a.artist || "Artist"}</p>}</div><span className="grid h-8 w-8 place-items-center rounded-full bg-primary text-primary-foreground"><Music className="h-3.5 w-3.5" /></span>
-            {a.playerShowProgress && <div className="absolute inset-x-2 bottom-1.5"><ProgressPreview audio={a} /></div>}
+      <Panel title="Mini-player appearance" desc="How the player looks on your page." testid="audio-player-appearance">
+        <div className="mb-5 rounded-lg p-5" style={{ background: user.profile.card.bgColor }} data-testid="player-preview">
+          {/* The player as the new layouts draw it (still, with a made-up waveform). */}
+          <div className="st-stage" data-still="" style={{ color: user.profile.card.textColor, "--st-text": user.profile.card.textColor, "--st-accent": user.profile.card.accent, "--st-ink": user.profile.card.cardColor }}>
+            <div className="st-player mx-auto max-w-md" style={{ "--st-player-accent": user.profile.card.accent, "--st-cover": `${stageCover(a)}px`, ...stagePanel(a, user.profile.card.accent) }}>
+              {a.playerShowCover !== false && <span className="st-player-cover">{a.cover ? <img src={a.cover} alt="" /> : <Music aria-hidden="true" />}</span>}
+              <div className="st-player-main">
+                <p className="st-player-title"><span>{a.title || "Track title"}</span>{a.playerShowArtist !== false && <span className="st-player-artist"> · {a.artist || "Artist"}</span>}</p>
+                <div className="st-player-track"><span className="st-player-time">0:42</span><div className="st-wave">{Array.from({ length: 36 }, (_, i) => <i key={i} data-on={i < 12 || undefined} style={{ "--h": 0.3 + 0.6 * Math.abs(Math.sin(i * 1.7)) }} />)}</div><span className="st-player-time">2:58</span></div>
+              </div>
+              <span className="st-player-play"><Play aria-hidden="true" /></span>
+            </div>
           </div>
+          <p className="mt-3 text-center text-xs text-faint">On Duo the player sits on its own card; these settings style it on the other layouts.</p>
         </div>
         <div className="space-y-5">
           <div><p className="mb-2 text-xs text-muted-foreground">Player treatment</p><ChoiceChips testid="player-effect" value={a.playerEffect || "none"} options={[["none", "Original"], ["glow", "Glow"], ["panel", "Glass"], ["gradient", "Accent wash"], ["scanlines", "Scan lines"]]} onChange={set("playerEffect")} /></div>
           <div className="grid gap-5 md:grid-cols-3">
             <SliderRow testid="player-opacity" label="Panel alpha" value={a.playerOpacity ?? 0.3} min={0} max={1} step={0.01} onChange={set("playerOpacity")} />
-            <SliderRow testid="player-scale" label="Player size" value={a.playerScale ?? 100} min={70} max={140} unit="%" onChange={set("playerScale")} />
             <SliderRow testid="player-cover-size" label="Cover size" value={a.playerCoverSize ?? 36} min={24} max={72} unit="px" onChange={set("playerCoverSize")} />
             <SliderRow testid="player-radius" label="Rounding" value={a.playerRadius ?? 12} min={0} max={40} unit="px" onChange={set("playerRadius")} />
             <SliderRow testid="player-blur" label="Glass blur" value={a.playerBlur ?? 0} min={0} max={24} unit="px" onChange={set("playerBlur")} />
           </div>
           <div className="grid gap-3 md:grid-cols-2"><ColorRow testid="player-background" label="Panel" value={a.playerBackground || "#000000"} onChange={set("playerBackground")} /><ColorRow testid="player-text-color" label="Text" value={a.playerTextColor || "#ffffff"} onChange={set("playerTextColor")} /></div>
-          <div className="grid gap-3 md:grid-cols-2"><ToggleRow testid="player-show-cover" label="Show cover art" checked={a.playerShowCover !== false} onChange={set("playerShowCover")} /><ToggleRow testid="player-show-artist" label="Show artist" checked={a.playerShowArtist !== false} onChange={set("playerShowArtist")} /><ToggleRow testid="player-show-progress" label="Show progress bar" checked={Boolean(a.playerShowProgress)} onChange={set("playerShowProgress")} /><ToggleRow testid="player-border" label="Show player border" checked={a.playerBorder !== false} onChange={set("playerBorder")} /></div>
-          {a.playerShowProgress && <div className="rounded-lg border border-line bg-surface-raised p-4"><p className="mb-3 text-xs font-semibold">Progress bar</p><div className="grid gap-5 md:grid-cols-2"><div><p className="mb-2 text-xs text-muted-foreground">Shape</p><ChoiceChips testid="player-progress-style" value={a.playerProgressStyle || "rounded"} options={[["line", "Clean line"], ["rounded", "Scrubber"], ["glow", "Soft glow"]]} onChange={set("playerProgressStyle")} /></div><SliderRow testid="player-progress-height" label="Thickness" value={a.playerProgressHeight ?? 4} min={2} max={10} unit="px" onChange={set("playerProgressHeight")} /><ColorRow testid="player-progress-color" label="Progress color" value={a.playerProgressColor || "#6cc4ff"} onChange={set("playerProgressColor")} /><ToggleRow testid="player-progress-glow" label="Extra glow" checked={Boolean(a.playerProgressGlow)} onChange={set("playerProgressGlow")} /></div></div>}
+          <div className="grid gap-3 md:grid-cols-2"><ToggleRow testid="player-show-cover" label="Show cover art" checked={a.playerShowCover !== false} onChange={set("playerShowCover")} /><ToggleRow testid="player-show-artist" label="Show artist" checked={a.playerShowArtist !== false} onChange={set("playerShowArtist")} /><ToggleRow testid="player-border" label="Show player border" checked={a.playerBorder !== false} onChange={set("playerBorder")} /></div>
         </div>
       </Panel>
       <Panel title="Expanded player" desc="Optional larger player opened from the mini-player." testid="audio-expanded-appearance">

@@ -634,7 +634,38 @@ const waveform = (seed, count = 44) => {
   });
 };
 
-export const AudioBar = ({ audio, accent, cardWidth = 440, showcase = false, skin = "" }) => {
+// The stage player's own panel, from the owner's player settings (used where
+// the player isn't already on a card of its own).
+export const stagePanel = (audio, accent) => {
+  const effect = audio.playerEffect || "none";
+  const color = audio.playerTextColor || "#ffffff";
+  const base = hexA(audio.playerBackground || "#000000", audio.playerOpacity ?? 0.3);
+  const layers = [
+    effect === "scanlines" ? `repeating-linear-gradient(0deg, transparent 0 3px, ${hexA("#ffffff", 0.07)} 4px, transparent 5px)` : "",
+    effect === "gradient" ? `linear-gradient(120deg, ${hexA(accent, 0.38)}, transparent 70%)` : "",
+    `linear-gradient(${base}, ${base})`,
+  ].filter(Boolean);
+  return {
+    padding: "10px 12px",
+    borderRadius: `${audio.playerRadius ?? 12}px`,
+    border: `1px solid ${audio.playerBorder === false ? "transparent" : hexA("#ffffff", 0.1)}`,
+    background: layers.join(", "),
+    backdropFilter: `blur(${(audio.playerBlur || 0) + (effect === "panel" ? 16 : 8)}px)`,
+    WebkitBackdropFilter: `blur(${(audio.playerBlur || 0) + (effect === "panel" ? 16 : 8)}px)`,
+    boxShadow: effect === "glow" ? `0 0 26px ${hexA(accent, 0.45)}` : undefined,
+    textShadow: "none",
+    "--st-text": color,
+    "--st-muted": hexA(color, 0.68),
+    "--st-faint": hexA(color, 0.46),
+    "--st-line": hexA(color, 0.16),
+    "--st-hover": hexA(color, 0.08),
+    color,
+  };
+};
+// Cover size: the setting runs 24–72px; the stage player shows 32–72px.
+export const stageCover = (audio) => Math.round(32 + ((audio.playerCoverSize ?? 36) - 24) * (40 / 48));
+
+export const AudioBar = ({ audio, accent, cardWidth = 440, showcase = false, skin = "", panel = false }) => {
   const ref = useRef(null);
   const host = useRef(null);
   const [playing, setPlaying] = useState(false);
@@ -832,7 +863,7 @@ export const AudioBar = ({ audio, accent, cardWidth = 440, showcase = false, ski
       if (ref.current && duration > 0) ref.current.currentTime = Math.max(0, Math.min(1, ratio)) * duration;
     };
     return (
-      <div className="st-player" data-playing={playing || undefined} style={{ "--st-player-accent": accent }}>
+      <div className="st-player" data-playing={playing || undefined} style={{ "--st-player-accent": accent, "--st-cover": `${stageCover(audio)}px`, ...(panel ? stagePanel(audio, accent) : {}) }}>
         <button type="button" onClick={openExpanded} disabled={!expandedAvailable} className="st-player-cover" aria-label={expandedAvailable ? "Open music player" : undefined} data-testid="profile-player-open" data-analytics-feature="Music player">
           {audio.playerShowCover !== false && audio.cover ? <img src={audio.cover} alt="" /> : <Music2 aria-hidden="true" />}
         </button>

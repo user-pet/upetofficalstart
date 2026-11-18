@@ -59,7 +59,7 @@ test('the profile keeps sections, copy links and the new options, and drops junk
   assert.equal(copy.action, 'copy');
   assert.equal(copy.copy, 'mika.makes');
   assert.equal(copy.url, '');
-  assert.deepEqual({ kind: old.kind, display: old.display, action: old.action, highlight: old.highlight, hidden: old.hidden, note: old.note, icon: old.icon }, { kind: 'link', display: 'button', action: 'open', highlight: false, hidden: false, note: '', icon: '' }, 'old links get the defaults, so they render as before');
+  assert.deepEqual({ kind: old.kind, display: old.display, action: old.action, highlight: old.highlight, hidden: old.hidden, note: old.note, icon: old.icon }, { kind: 'link', display: 'auto', action: 'open', highlight: false, hidden: false, note: '', icon: '' }, 'old links get the defaults (auto: socials as icons, other links as buttons)');
 });
 
 test('hidden links leave the page, pinned links rise, sections stay in place', () => {

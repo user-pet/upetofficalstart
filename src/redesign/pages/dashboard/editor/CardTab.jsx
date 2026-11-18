@@ -22,6 +22,10 @@ const ART_ROWS = [
 // Names and one-line descriptions come from the shared registry.
 const LAYOUTS = LAYOUT_INFO.map((info) => [info.id, info.name, ART_ROWS.find(([id]) => id === info.id)?.[2], info.description]);
 
+// Settings a layout doesn't use say so, instead of silently doing nothing.
+const CARDLESS = ["float", "inline"];
+const NotUsed = ({ children }) => <p className="mb-4 rounded-md border border-line bg-surface-sunken px-3 py-2 text-xs text-muted-foreground" data-testid="setting-not-used">{children}</p>;
+
 // Colour palettes users can apply in one click. These are profile data, not site colours.
 const THEME_PRESETS = [
   { id: "midnight", name: "Midnight Glass", accent: "#62b5ff", cardColor: "#0e1d33", textColor: "#eaf4ff", bgColor: "#07111f", alpha: 0.72, blur: 22, radius: 28 },
@@ -129,6 +133,7 @@ export default function CardTab() {
       </Panel>
 
       <Panel title="Look" desc="One look for your card and every panel under it. Previews use your own colours." testid="card-looks">
+        {CARDLESS.includes(c.layout) && <NotUsed>{LAYOUT_INFO.find((l) => l.id === c.layout)?.name} has no card, so the look doesn't change your page. Duo, Pane and Portrait use it.</NotUsed>}
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           {MATERIALS.map((item) => (
             <button
@@ -170,6 +175,7 @@ export default function CardTab() {
       </Panel>
 
       <Panel title="Frame" desc="A moving edge around your card, drawn in your accent and second colour." testid="card-frames">
+        {CARDLESS.includes(c.layout) && <NotUsed>Frames go round a card, and {LAYOUT_INFO.find((l) => l.id === c.layout)?.name} has none. Duo, Pane and Portrait show them.</NotUsed>}
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           {FRAMES.map((item) => (
             <button
@@ -218,6 +224,7 @@ export default function CardTab() {
       </Panel>
 
       <Panel title="Shape" desc="Transparency, rounding and size of the card." testid="card-sliders">
+        {CARDLESS.includes(c.layout) && <NotUsed>{LAYOUT_INFO.find((l) => l.id === c.layout)?.name} has no card, so these only matter on Duo, Pane and Portrait.</NotUsed>}
         <div className="grid gap-6 md:grid-cols-2">
           <SliderRow testid="card-alpha" label="Opacity" value={c.alpha} min={0} max={1} step={0.01} onChange={set("alpha")} />
           <SliderRow testid="card-radius" label="Rounding" value={c.radius} min={0} max={48} unit="px" onChange={set("radius")} />
@@ -233,6 +240,7 @@ export default function CardTab() {
       </Panel>
 
       <Panel title="Picture frame" desc="The shape and size of your profile picture." testid="avatar-frame-settings">
+        {c.layout === "portrait" && <NotUsed>Portrait shows your picture across the top of the card, so its shape, size and ring don't apply.</NotUsed>}
         <div className="space-y-6">
           <Chips testid="avatar-shape" value={c.avatarShape || "round"} options={[["round", "Round"], ["soft", "Soft square"], ["square", "Square"]]} onChange={set("avatarShape")} />
           <div className="grid gap-6 sm:grid-cols-2">

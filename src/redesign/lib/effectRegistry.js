@@ -85,16 +85,46 @@ export const LAYOUT_MIGRATION = {
   slideshow: "float", canvas: "float", whisper: "float",
 };
 export const stageLayout = (id) => (STAGE_LAYOUTS.includes(id) ? id : LAYOUT_MIGRATION[id] || "duo");
+// Tiles fill the grid beside your card in the Duo layout.
 export const TILE_TYPES = entries([
-  ["link", "Link", "One of your links as a big tile."],
+  ["link", "Link", "One of your links as a card."],
   ["music", "Music", "Your track with play controls."],
-  ["discord", "Discord", "Your Discord card."],
-  ["tiktok", "TikTok", "Your TikTok card."],
+  ["discord", "Discord", "Your Discord account."],
+  ["tiktok", "TikTok", "Your TikTok, and a video if you like."],
+  ["video", "Video", "A YouTube or Vimeo video."],
   ["clock", "Clock", "The time where you are."],
-  ["note", "Note", "A status, quote or short text."],
+  ["weather", "Weather", "The weather where you are, live."],
+  ["status", "Status", "What you're up to, with a coloured dot."],
+  ["note", "Note", "A quote or a few lines of text."],
+  ["stat", "Big number", "One number worth showing off."],
+  ["progress", "Progress", "How far along something is."],
   ["countdown", "Countdown", "Days until something."],
   ["image", "Picture", "A picture with a caption."],
 ]);
+// The sizes each kind of tile can take in Duo's two-column grid:
+// small 1×1, wide 2×1, tall 1×2, large 2×2. The first is the default.
+export const TILE_SIZES = {
+  link: ["small", "wide", "tall", "large"],
+  music: ["wide"],
+  discord: ["wide"],
+  tiktok: ["wide", "large"],
+  video: ["wide", "large"],
+  clock: ["small", "wide", "tall"],
+  weather: ["small", "wide", "tall"],
+  status: ["wide", "small"],
+  note: ["small", "wide", "tall", "large"],
+  stat: ["small", "wide"],
+  progress: ["wide", "small"],
+  countdown: ["small", "wide"],
+  image: ["small", "wide", "tall", "large"],
+};
+// A size that kind of tile can take: the one asked for, or the closest.
+export const tileSize = (type, size) => {
+  const allowed = TILE_SIZES[type] || ["small"];
+  if (allowed.includes(size)) return size;
+  if ((size === "large" || size === "tall") && allowed.includes("wide")) return "wide";
+  return allowed[0];
+};
 export const PAGE_TYPES = entries([
   ["specs", "List", "Labelled rows: a setup, favourites, details."],
   ["gallery", "Gallery", "Pictures to flick through."],

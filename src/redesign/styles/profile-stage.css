@@ -170,12 +170,27 @@
 .st-id[data-banner] .st-id-head { flex-direction: column; align-items: flex-start; gap: 10px; margin-top: -46px; }
 .st-id[data-banner] .st-pic { box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.35); }
 .st-id-text { display: flex; min-width: 0; flex-direction: column; gap: 3px; }
-.st-side { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-content: start; }
-.st-wide,
-.st-cell[data-size="wide"],
-.st-cell[data-size="large"],
-.st-cell[data-size="row"] { grid-column: 1 / -1; }
+.st-side { display: flex; min-width: 0; flex-direction: column; gap: 14px; }
+/* The tile grid: two columns; small 1×1, wide 2×1, tall 1×2, large 2×2.
+   "dense" lets small tiles fill the gaps bigger ones leave. */
+.st-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(124px, auto); grid-auto-flow: row dense; gap: 14px; }
+.st-tiles > [data-size="wide"] { grid-column: span 2; }
+.st-tiles > [data-size="tall"] { grid-row: span 2; }
+.st-tiles > [data-size="large"] { grid-column: span 2; grid-row: span 2; }
+.st-tiles > .st-card-player,
+.st-tiles > .st-card-tight { align-self: stretch; display: flex; align-items: center; }
+.st-tiles > .st-card-player > *,
+.st-tiles > .st-card-tight > * { width: 100%; }
 .st-cell > .upet-tile { height: 100%; }
+.st-cell-bare { min-width: 0; }
+.upet-tile-video { min-height: 200px; }
+.st-tiles > [data-size="large"] .upet-tile-video { min-height: 320px; }
+/* Editor preview of a single tile. */
+/* The same column width as Duo's real grid, so tiles show at their true size. */
+.st-tiles-preview { max-width: 560px; }
+/* A flash when the editor jumps to a tile in the phone preview. */
+.st-flash { animation: st-flash 1.4s ease-out; }
+@keyframes st-flash { 0%, 60% { box-shadow: 0 0 0 2px var(--st-accent), 0 0 24px var(--st-glow); } 100% { box-shadow: 0 0 0 0 transparent; } }
 .st-card-player { padding: 12px 14px; }
 .st-card-tight { padding: 12px 14px; }
 .st-card-link { padding: 0; }
@@ -204,17 +219,7 @@
 /* ── Float and Inline: no card, so a little shadow keeps text clear ─ */
 .st-float,
 .st-inline { text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 2px 18px rgba(0, 0, 0, 0.5); }
-/* With no card behind it, the player gets a light glass panel of its own. */
-.st-float .st-row .st-player,
-.st-inline .st-row .st-player {
-  padding: 10px 12px;
-  border-radius: var(--st-radius-in);
-  border: 1px solid var(--st-line);
-  background: rgba(0, 0, 0, 0.28);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  text-shadow: none;
-}
+/* Off a card, the player's panel comes from the owner's player settings (stagePanel). */
 .st-float { display: flex; max-width: 560px; flex-direction: column; align-items: center; gap: 14px; text-align: center; }
 .st-float .st-bio { max-width: 440px; }
 .st-float .st-pic { box-shadow: 0 0 0 1px var(--st-line), 0 20px 60px -14px var(--st-glow); }
@@ -270,11 +275,19 @@
 .st-linkrow-label { overflow: hidden; font-size: 14px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
 .st-linkrow-note { overflow: hidden; font-size: 12px; color: var(--st-faint); text-overflow: ellipsis; white-space: nowrap; }
 .st-linkrow-pin { width: 6px; height: 6px; flex: none; border-radius: 999px; background: var(--st-accent); }
+.st-linkrow { border-radius: var(--st-link-radius, var(--st-radius-in)); }
+.st-rows[data-halves] { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.st-rows[data-halves] > .st-rows-head { grid-column: 1 / -1; }
+/* Link looks: Classic (hairline), Outlined (no fill, lifts more), Soft (raised fill). */
+.st-rows[data-look="tile"] .st-linkrow { background: transparent; border-color: var(--st-line); }
+.st-rows[data-look="tile"] .st-linkrow:hover { transform: translateY(-3px); box-shadow: 0 10px 24px -14px var(--st-glow); }
+.st-rows[data-look="soft"] .st-linkrow { border-color: transparent; background: var(--st-accent-soft); box-shadow: 0 6px 16px -10px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08); }
+.st-rows[data-look="soft"] .st-linkrow:active { transform: translateY(1px); background: var(--st-accent); }
 .st-linkrow > svg:last-child { width: 15px; height: 15px; flex: none; opacity: 0.6; }
 
 /* ── The stage music player ───────────────────────────────────────────── */
 .st-player { display: flex; width: 100%; min-width: 0; align-items: center; gap: 12px; color: var(--st-text); text-align: left; }
-.st-player-cover { display: grid; width: 48px; height: 48px; flex: none; place-items: center; overflow: hidden; border-radius: 10px; border: 1px solid var(--st-line); background: var(--st-hover); }
+.st-player-cover { display: grid; width: var(--st-cover, 48px); height: var(--st-cover, 48px); flex: none; place-items: center; overflow: hidden; border-radius: 10px; border: 1px solid var(--st-line); background: var(--st-hover); }
 .st-player-cover img { width: 100%; height: 100%; object-fit: cover; }
 .st-player-cover svg { width: 18px; height: 18px; opacity: 0.7; }
 .st-player[data-playing] .st-player-cover { animation: st-breathe calc(2.6s / var(--motion-speed, 1)) ease-in-out infinite; }
@@ -305,6 +318,15 @@
 .st-player-play:hover { transform: scale(1.08); }
 @keyframes st-eq { from { transform: scaleY(1); } to { transform: scaleY(0.5); } }
 @keyframes st-breathe { 50% { transform: scale(1.05); } }
+
+/* ── Tile details ─────────────────────────────────────────────────────── */
+.upet-status-dot { position: relative; width: 10px; height: 10px; flex: none; border-radius: 999px; background: var(--dot); }
+.upet-status-dot[data-state="online"]::after { content: ""; position: absolute; inset: -4px; border-radius: inherit; border: 2px solid var(--dot); opacity: 0; animation: st-ping calc(2.2s / var(--motion-speed, 1)) ease-out infinite; }
+@keyframes st-ping { 0% { opacity: 0.7; transform: scale(0.6); } 100% { opacity: 0; transform: scale(1.6); } }
+.upet-progress-fill { animation: st-fill 1.2s cubic-bezier(0.2, 0.8, 0.2, 1) 0.3s backwards; transform-origin: left; }
+@keyframes st-fill { from { transform: scaleX(0); } }
+.st-stage[data-still] .upet-status-dot::after,
+.st-stage[data-still] .upet-progress-fill { animation: none; }
 
 /* ── Slim Discord row (also the compact Discord widget everywhere) ────── */
 .upet-presence { display: flex; width: 100%; min-width: 0; align-items: center; gap: 12px; padding: 10px 12px; text-align: left; }
@@ -346,7 +368,9 @@
 @container st (max-width: 560px) {
   .st-id { padding: 16px; }
   .st-banner { margin: 0 -16px; }
-  .st-side { gap: 10px; }
+  .st-side,
+  .st-tiles { gap: 10px; }
+  .st-tiles { grid-auto-rows: minmax(112px, auto); }
   .st-linkcard { min-height: 112px; }
   /* Inline stays sideways on phones (that is what makes it Inline). */
   .st-inline { align-items: stretch; }
@@ -366,6 +390,9 @@
 .st-stage[data-still] .st-card::after,
 .st-stage[data-still] .st-cell::after { display: none; }
 @media (prefers-reduced-motion: reduce) {
+  .upet-status-dot::after,
+  .upet-progress-fill,
+  .st-flash,
   .st-rise,
   .st-wave i,
   .st-player-cover,

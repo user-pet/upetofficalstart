@@ -1,21 +1,27 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { LAYOUTS, STAGE_LAYOUTS } from '../src/redesign/lib/effectRegistry.js';
+import { LAYOUT_MIGRATION, LAYOUTS, STAGE_LAYOUTS, stageLayout } from '../src/redesign/lib/effectRegistry.js';
 import { defaultProfile, sanitizeRedesignProfile } from '../src/redesign/lib/profileModel.js';
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 
-test('the five stage layouts are registered, first, and survive saving', () => {
-  assert.deepEqual(STAGE_LAYOUTS, ['duo', 'float', 'inline', 'pane', 'whisper']);
-  assert.deepEqual(LAYOUTS.slice(0, 5).map((layout) => layout.id), STAGE_LAYOUTS);
+test('five layouts, each a different shape, and they survive saving', () => {
+  assert.deepEqual(STAGE_LAYOUTS, ['duo', 'pane', 'portrait', 'float', 'inline']);
+  assert.deepEqual(LAYOUTS.map((layout) => layout.id), STAGE_LAYOUTS);
+  assert.equal(new Set(LAYOUTS.map((layout) => layout.name)).size, LAYOUTS.length, 'no two share a name');
   for (const id of STAGE_LAYOUTS) assert.equal(sanitizeRedesignProfile({ card: { layout: id } }, 'someone').card.layout, id);
 });
 
-test('new pages start on Duo; saved pages keep their own layout', () => {
+test('new pages start on Duo; retired layouts move to their closest new one', () => {
   assert.equal(defaultProfile('someone').card.layout, 'duo');
-  assert.equal(sanitizeRedesignProfile({ card: { layout: 'minimal' } }, 'someone').card.layout, 'minimal');
-  assert.equal(sanitizeRedesignProfile({ card: { layout: 'banner' } }, 'someone').card.layout, 'banner');
+  const moved = { minimal: 'pane', banner: 'pane', crest: 'pane', poster: 'portrait', grid: 'duo', split: 'duo', bento: 'duo', compact: 'duo', slideshow: 'float', whisper: 'float' };
+  for (const [old, now] of Object.entries(moved)) {
+    assert.equal(sanitizeRedesignProfile({ card: { layout: old } }, 'someone').card.layout, now, old);
+    assert.equal(stageLayout(old), now);
+  }
+  for (const target of Object.values(LAYOUT_MIGRATION)) assert.ok(STAGE_LAYOUTS.includes(target), `${target} exists`);
+  assert.equal(stageLayout('nonsense'), 'duo');
 });
 
 test('every stage layout has an editor wireframe and a renderer', () => {

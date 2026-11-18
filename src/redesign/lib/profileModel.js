@@ -1,5 +1,5 @@
 import { sanitizeBackgroundSettings } from './backgroundSettings.js';
-import { CURSORS, MATERIALS, MOTIONS, ENTRANCES, FRAMES, LAYOUTS, TILE_TYPES, PAGE_TYPES, PAGE_STYLES, PAGE_STYLE_DEFAULTS, HEADING_EFFECTS, GAME_PLATFORMS, effectChoice } from './effectRegistry.js';
+import { CURSORS, MATERIALS, MOTIONS, ENTRANCES, FRAMES, TILE_TYPES, PAGE_TYPES, PAGE_STYLES, PAGE_STYLE_DEFAULTS, HEADING_EFFECTS, GAME_PLATFORMS, effectChoice, stageLayout } from './effectRegistry.js';
 import { PROFILE_FONT_IDS } from './profileFonts.js';
 import { CURSOR_HOTSPOTS, CURSOR_SIZES, POINTER_IDS } from './pointers.js';
 import { migrateProfile, toRendererProfile } from '../../shared/profileSchema.js';
@@ -37,7 +37,6 @@ const fontUrl = (value) => {
   return /^https:\/\//i.test(url) ? assetUrl(url) : '';
 };
 // Names kept from an earlier editor build, mapped onto the current options.
-const LAYOUT_ALIASES = { stereo: 'split', portrait: 'poster' };
 const ENTRANCE_ALIASES = { condense: 'zoom', origin: 'rise', deal: 'flip', trace: 'rise', signal: 'rise', circuit: 'rise', blueprint: 'rise', lock: 'rise' };
 const FRAME_FROM_ENTRANCE = { trace: 'trace', signal: 'signal', circuit: 'circuit', blueprint: 'blueprint', lock: 'corners' };
 const CURSOR_ALIASES = { splash: 'ripple', blob: 'dot', spotlight: 'dot', pixel: 'trail' };
@@ -355,7 +354,8 @@ export function sanitizeRedesignProfile(source = {}, username = '') {
       showViews: Boolean(source.card?.showViews),
       showJoined: Boolean(source.card?.showJoined),
       board: oneOf(source.card?.board, ['wall', 'side'], 'wall'),
-      layout: effectChoice(LAYOUTS, LAYOUT_ALIASES[source.card?.layout] || source.card?.layout, 'minimal'),
+      // Retired layouts move to their closest new one (see LAYOUT_MIGRATION).
+      layout: stageLayout(source.card?.layout),
       alpha: clamp(source.card?.alpha, 0, 1, 0.6),
       radius: clamp(source.card?.radius, 0, 64, 24),
       width: clamp(source.card?.width, 280, 900, 440),

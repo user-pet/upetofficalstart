@@ -1,7 +1,6 @@
 import { backgroundSettings } from "../lib/backgroundSettings";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { bounded } from "../lib/effectRegistry";
-import "./effects.css";
 const LetterGlitch = lazy(() => import("./LetterGlitch"));
 const Dither = lazy(() => import("./Dither"));
 const PixelSnow = lazy(() => import("./PixelSnow"));

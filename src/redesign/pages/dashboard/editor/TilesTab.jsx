@@ -98,7 +98,8 @@ export default function TilesTab() {
   const { user, setProfile, updateProfile } = useStore();
   const p = user.profile;
   const tiles = p.tiles || [];
-  const onWall = p.card.layout === "grid";
+  // Tiles fill the grid beside your card in the Duo layout.
+  const onWall = p.card.layout === "duo";
   const [openId, setOpenId] = useState(null);
   const save = (next) => setProfile("tiles", next);
   const add = (type) => {
@@ -126,11 +127,11 @@ export default function TilesTab() {
       {!onWall && (
         <div className="mb-8 flex flex-wrap items-center gap-4 rounded-lg border border-line bg-surface-raised p-4" data-testid="tiles-layout-hint">
           <LayoutGrid className="size-5 shrink-0 text-primary" aria-hidden="true" />
-          <p className="min-w-0 flex-1 text-sm text-muted-foreground">Tiles show when your page uses the <span className="text-foreground">Wall</span> layout.</p>
-          <button type="button" className={btnCls} onClick={() => updateProfile({ "card.layout": "grid" })} data-testid="tiles-use-wall">Switch to Wall</button>
+          <p className="min-w-0 flex-1 text-sm text-muted-foreground">Tiles show beside your card in the <span className="text-foreground">Duo</span> layout.</p>
+          <button type="button" className={btnCls} onClick={() => updateProfile({ "card.layout": "duo" })} data-testid="tiles-use-wall">Switch to Duo</button>
         </div>
       )}
-      <Panel title="Add a tile" desc="Each tile is a block on your wall. Mix sizes for a layout nobody else has." testid="tiles-add">
+      <Panel title="Add a tile" desc="Each tile is a block in the grid beside your card. Mix sizes for a layout nobody else has." testid="tiles-add">
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           {TILE_TYPES.map((type) => {
             const Icon = ICONS[type.id];

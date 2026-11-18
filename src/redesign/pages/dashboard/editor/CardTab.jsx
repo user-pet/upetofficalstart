@@ -14,19 +14,10 @@ const Bar = ({ className = "" }) => <div className={`rounded-sm bg-foreground/25
 const Dot = ({ className = "" }) => <div className={`rounded-full bg-foreground/40 ${className}`} />;
 const ART_ROWS = [
   ["duo", "Duo", <div className="grid h-full grid-cols-[1.1fr_1fr] gap-1.5"><div className="rounded-sm bg-foreground/20 p-1"><Dot className="size-3" /><Bar className="mt-1 h-1 w-8" /><div className="mt-1.5 flex gap-0.5">{[0, 1, 2].map((i) => <div key={i} className="size-1.5 rounded-full bg-foreground/40" />)}</div></div><div className="grid grid-cols-2 gap-1"><div className="col-span-2 rounded-sm bg-foreground/15" /><div className="rounded-sm bg-foreground/15" /><div className="rounded-sm bg-foreground/15" /></div></div>],
+  ["portrait", "Portrait", <div className="mx-auto flex h-full w-12 flex-col overflow-hidden rounded-md border border-foreground/20"><div className="h-7 bg-foreground/25" /><div className="space-y-1 p-1"><Bar className="h-1.5 w-7" /><div className="flex gap-0.5">{[0, 1, 2].map((i) => <div key={i} className="size-1.5 rounded-full bg-foreground/30" />)}</div></div></div>],
   ["float", "Float", <><Dot className="mx-auto size-5" /><Bar className="mx-auto mt-1.5 h-2 w-14" /><div className="mx-auto mt-1.5 flex w-14 justify-center gap-1">{[0, 1, 2, 3].map((i) => <div key={i} className="size-2.5 rounded-full bg-foreground/35" />)}</div></>],
   ["inline", "Inline", <><div className="flex items-center justify-center gap-1.5"><Dot className="size-6" /><div className="space-y-1"><Bar className="h-2 w-12" /><div className="h-1 w-8 rounded-sm bg-foreground/15" /></div></div><div className="mx-auto mt-2 flex w-10 justify-center gap-1">{[0, 1, 2].map((i) => <div key={i} className="size-2 rounded-full bg-foreground/30" />)}</div></>],
   ["pane", "Pane", <div className="mx-auto flex h-full w-[86%] flex-col items-center justify-center rounded-md border border-foreground/25 bg-foreground/10"><Dot className="size-4" /><Bar className="mt-1 h-1.5 w-10" /></div>],
-  ["whisper", "Whisper", <div className="flex h-full flex-col items-center justify-center gap-1"><div className="flex gap-0.5"><div className="size-1.5 rounded-full bg-foreground/40" /><div className="size-1.5 rounded-full bg-foreground/40" /></div><Bar className="h-1 w-8" /><div className="h-1 w-12 rounded-sm bg-foreground/10" /></div>],
-  ["grid", "Wall", <div className="grid h-full grid-cols-4 grid-rows-3 gap-1"><div className="col-span-4 rounded-sm bg-foreground/25" /><div className="rounded-sm bg-foreground/15" /><div className="col-span-2 rounded-sm bg-foreground/15" /><div className="rounded-sm bg-foreground/15" /><div className="col-span-2 rounded-sm bg-foreground/15" /><div className="col-span-2 rounded-sm bg-foreground/10" /></div>],
-  ["crest", "Crest", <><div className="mx-auto mt-3 h-8 w-14 rounded-sm bg-foreground/15" /><Dot className="relative mx-auto -mt-11 size-5 border-2 border-surface-sunken" /></>],
-  ["minimal", "Minimal", <><Dot className="mx-auto size-5" /><Bar className="mx-auto mt-1.5 h-1.5 w-10" /><div className="mx-auto mt-2 flex w-10 justify-center gap-1">{[0, 1, 2].map((i) => <div key={i} className="size-2 rounded-sm bg-foreground/15" />)}</div></>],
-  ["banner", "Banner", <><div className="h-5 w-full rounded-sm bg-foreground/15" /><Dot className="mx-auto -mt-2.5 size-5 border-2 border-surface-sunken" /><Bar className="mx-auto mt-1 h-1.5 w-10" /></>],
-  ["compact", "Compact", <><div className="flex items-center gap-1.5"><Dot className="size-5" /><div className="space-y-1"><Bar className="h-1.5 w-10" /><div className="h-1.5 w-6 rounded-sm bg-foreground/15" /></div></div><div className="mt-2 h-2 w-full rounded-sm bg-foreground/15" /></>],
-  ["split", "Editorial", <div className="grid h-full grid-cols-2 gap-2"><div className="rounded-sm bg-foreground/15" /><div className="space-y-2">{[1, 2, 3].map((i) => <Bar key={i} className="h-2" />)}</div></div>],
-  ["poster", "Portrait", <><div className="h-8 rounded-sm bg-foreground/15" /><Bar className="mt-2 h-2 w-12" /></>],
-  ["bento", "Mosaic", <div className="grid h-full grid-cols-2 gap-1"><div className="col-span-2 rounded-sm bg-foreground/25" /><div className="rounded-sm bg-foreground/15" /><div className="rounded-sm bg-foreground/15" /></div>],
-  ["slideshow", "Slideshow", <div className="space-y-1">{[25, 15, 10].map((o) => <div key={o} className={`h-3 w-full rounded-sm ${o === 25 ? "bg-foreground/25" : o === 15 ? "bg-foreground/15" : "bg-foreground/10"}`} />)}</div>],
 ];
 // Names and one-line descriptions come from the shared registry.
 const LAYOUTS = LAYOUT_INFO.map((info) => [info.id, info.name, ART_ROWS.find(([id]) => id === info.id)?.[2], info.description]);
@@ -159,7 +150,7 @@ export default function CardTab() {
         </div>
       </Panel>
 
-      <Panel title="Layout" desc={`${LAYOUTS.length} ways to arrange your page. Every layout keeps your content, music and links; the first five are the newest.`} testid="card-layouts">
+      <Panel title="Layout" desc="Five shapes for your page. Switching keeps your pictures, colours, links and music." testid="card-layouts">
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
           {LAYOUTS.map(([id, label, art, description]) => (
             <button
@@ -167,7 +158,7 @@ export default function CardTab() {
               type="button"
               data-testid={`layout-${id}`}
               aria-pressed={c.layout === id}
-              onClick={() => updateProfile({ "card.layout": id, ...(id === "split" ? { "card.width": Math.max(c.width, 600) } : {}) })}
+              onClick={() => updateProfile({ "card.layout": id })}
               className={`rounded-lg border bg-surface p-1.5 text-left hover:border-line-strong ${c.layout === id ? "border-primary" : "border-line"}`}
             >
               <div className="h-16 rounded-md bg-surface-sunken p-2.5">{art}</div>

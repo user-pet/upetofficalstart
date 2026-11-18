@@ -103,8 +103,8 @@ test("each effect category has unique persistent IDs", () => {
     assert.equal(new Set(list.map((i) => i.id)).size, list.length);
 });
 
-test("new layouts, avatar framing and natural scrolling survive publication", () => {
-  for (const layout of ["split", "poster", "bento"]) {
+test("every layout, avatar framing and natural scrolling survive publication", () => {
+  for (const layout of ["duo", "pane", "portrait", "float", "inline"]) {
     const profile = defaultProfile("effectdemo");
     Object.assign(profile.card, {
       layout,

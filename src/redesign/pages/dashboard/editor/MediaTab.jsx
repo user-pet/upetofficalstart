@@ -150,7 +150,8 @@ function BannerOff() {
 export default function MediaTab() {
   const { storageError, user, setProfile } = useStore();
   const p = user.profile;
-  const bannerLayout = ["banner", "poster", "grid"].includes(p.card.layout);
+  // Duo and Pane show a banner across the top of the card; Portrait uses it when there is no picture.
+  const bannerLayout = ["duo", "pane", "portrait"].includes(p.card.layout);
   return (
     <>
       <Panel title="Pictures" desc="Click or drop a file on a tile, then use Adjust for zoom, blur, rotation and position. The background can be a video; the cursor shows on desktop only." testid="media-pictures">

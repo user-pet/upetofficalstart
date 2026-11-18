@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { LAYOUTS } from "../../lib/effectRegistry";
 import { liveCount, realLinks } from "../../lib/links";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
@@ -252,7 +253,7 @@ export default function Overview() {
     { title: "Pick your fonts", done: !!(p.card.font || p.card.nameFont), to: "/dashboard/editor?tab=fonts" },
     { title: "Pick a background", done: p.effects.background !== "none" || !!p.media.background.src, to: "/dashboard/editor?tab=background" },
     { title: "Add a song", done: !!(p.audio.src || p.audio.embedUrl), to: "/dashboard/editor?tab=audio" },
-    { title: "Build a wall of tiles", done: p.card.layout === "grid" && (p.tiles || []).length > 0, to: "/dashboard/editor?tab=tiles" },
+    { title: "Add tiles beside your card", done: p.card.layout === "duo" && (p.tiles || []).length > 0, to: "/dashboard/editor?tab=tiles" },
     { title: "Add a page", done: (p.pages || []).length > 0, to: "/dashboard/editor?tab=pages" },
     { title: "Connect Discord", done: !!user.connections?.discord, to: "/dashboard/settings" },
   ];
@@ -263,7 +264,7 @@ export default function Overview() {
   const quickDetail = {
     media: p.media.avatar.src ? "Picture set" : "No picture yet",
     links: `${liveCount(p.links)} live`,
-    card: p.card.layout === "grid" ? "Wall layout" : `${p.card.layout[0].toUpperCase()}${p.card.layout.slice(1)} layout`,
+    card: `${LAYOUTS.find((layout) => layout.id === p.card.layout)?.name || "Duo"} layout`,
     tiles: (p.tiles || []).length ? `${p.tiles.length} tiles` : "Automatic",
     pages: (p.pages || []).length ? `${p.pages.length} ${p.pages.length === 1 ? "page" : "pages"}` : "None yet",
     fonts: p.card.nameFont || p.card.font ? "Custom type" : "Original type",
@@ -319,7 +320,7 @@ export default function Overview() {
             <p className="mt-4 line-clamp-2 text-sm text-muted-foreground" data-testid="overview-bio-summary">{p.bio || "No bio yet."}</p>
             <p className="mt-4 flex items-center justify-between border-t border-line pt-3 text-xs tabular-nums text-faint">
               <span>Joined {joined}</span>
-              <span>{p.card.layout === "grid" ? "Wall" : p.card.layout} · {(p.tiles || []).length} tiles · {(p.pages || []).length} pages</span>
+              <span>{LAYOUTS.find((layout) => layout.id === p.card.layout)?.name || "Duo"} · {(p.tiles || []).length} tiles · {(p.pages || []).length} pages</span>
             </p>
           </Link>
         </div>

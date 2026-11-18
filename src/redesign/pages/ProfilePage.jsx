@@ -213,7 +213,7 @@ export default function ProfilePage({ hostUsername = '' }) {
       const link = event.target.closest?.('[data-analytics-feature="Profile links"][data-testid^="profile-link-"]');
       if (link) recordClick(normalized, link.dataset.testid.slice('profile-link-'.length));
     }} onMouseMove={onMove} onMouseLeave={() => setTilt({ x: 0, y: 0 })} style={pagePointer ? { '--upet-custom-cursor': pagePointer } : undefined}>
-      {entered && profile.card.layout === 'slideshow' ? <ProfileScene p={profile} fitDesktop className="h-full w-full" /> : <ProfileScene p={sceneProfile} scrollable={entered} fitDesktop={entered && (stacked || !page)} pageNav={entered} activePage={page ? page.slug : ''} onPageChange={openPage} className="h-full w-full">
+      {<ProfileScene p={sceneProfile} scrollable={entered} fitDesktop={entered && (stacked || !page)} pageNav={entered} activePage={page ? page.slug : ''} onPageChange={openPage} className="h-full w-full">
         {!entered ? (
           <EntryGate key={normalized} entry={profile.entry} reducedMotion={profile.effects.reducedMotion} speed={profile.effects.speed} accent={profile.card.accent} onEnter={() => setEntered(true)} />
         ) : (

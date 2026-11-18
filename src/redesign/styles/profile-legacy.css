@@ -147,107 +147,19 @@
   font-family: var(--profile-headline);
 }
 
-/* ---- Links in the "tile" look ------------------------------------------ */
-.upet-link-tile {
-  border-color: var(--link-line);
-  transition: transform 0.2s ease, border-color 0.2s ease;
-}
-.upet-link-tile:hover {
-  transform: translateY(-2px);
-  border-color: var(--link-accent);
-}
-.upet-link-arrow,
+/* ---- Tile arrows ------------------------------------------------------ */
+
 .upet-tile-arrow {
   opacity: 0.5;
   transition: transform 0.2s ease, opacity 0.2s ease;
 }
-.upet-link-tile:hover .upet-link-arrow,
 .upet-tile-link:hover .upet-tile-arrow {
   opacity: 1;
   transform: translate(2px, -2px);
 }
 
-/* ---- Links in the "soft" look --------------------------------------------
- * Adapted from a button by TimTrayler on Uiverse.io (MIT). Raised out of the
- * card colour with two soft shadows; pressing fills it with the accent. */
-.upet-link-soft {
-  --soft-dark: color-mix(in srgb, var(--soft-base) 72%, black);
-  --soft-light: color-mix(in srgb, var(--soft-base) 86%, white);
-  background: var(--soft-base);
-  box-shadow: 6px 6px 12px var(--soft-dark), -6px -6px 12px var(--soft-light);
-  transition: box-shadow 0.3s ease-in-out, background-color 0.1s ease-in-out, color 0.1s ease-in-out, transform 0.1s ease-in-out;
-}
-.upet-link-soft:hover {
-  box-shadow: 9px 9px 18px var(--soft-dark), -9px -9px 18px var(--soft-light);
-}
-.upet-link-soft:active {
-  background: var(--link-accent);
-  box-shadow: 9px 9px 18px var(--soft-dark), -9px -9px 18px var(--soft-light), 0 0 24px 3px var(--link-accent);
-  transform: scale(0.97);
-}
+/* ---- Tiles (Duo's grid) --------------------------------------------- */
 
-/* ---- Wall: a header over a mosaic of tiles ------------------------------ */
-.upet-board {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 12px;
-  width: 100%;
-  margin-inline: auto;
-  align-items: start;
-}
-.upet-board-head {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 16px;
-}
-.upet-board-head.is-wide {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 28px;
-  padding: 12px 8px;
-}
-.upet-board-head.is-wide .upet-board-links {
-  max-width: 200px;
-}
-.upet-board-head.is-wide .upet-board-links > div {
-  justify-content: flex-end;
-}
-.upet-board-cover {
-  position: absolute;
-  inset: -24px;
-  overflow: hidden;
-  opacity: 0.45;
-  -webkit-mask-image: linear-gradient(100deg, transparent 30%, #000 100%);
-  mask-image: linear-gradient(100deg, transparent 30%, #000 100%);
-}
-.upet-board-tiles {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-auto-rows: minmax(148px, auto);
-  grid-auto-flow: dense;
-  gap: 12px;
-}
-.upet-board-tiles > * {
-  display: flex;
-  min-width: 0;
-}
-.upet-board-tiles > :empty {
-  display: none;
-}
-.upet-board-tiles > [data-size="wide"],
-.upet-board-tiles > [data-size="large"] {
-  grid-column: span 2;
-}
-.upet-board-tiles > [data-size="tall"],
-.upet-board-tiles > [data-size="large"] {
-  grid-row: span 2;
-}
-.upet-board-tiles > [data-size="row"] {
-  grid-column: 1 / -1;
-}
 .upet-tile {
   position: relative;
   display: flex;
@@ -285,16 +197,6 @@
 }
 .upet-tile-link:hover .upet-tile-spine {
   opacity: 1;
-}
-@container upet-profile-scene (min-width: 700px) {
-  .upet-board[data-arrange="wall"] .upet-board-tiles {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-}
-@container upet-profile-scene (min-width: 900px) {
-  .upet-board[data-arrange="side"][data-tiles] {
-    grid-template-columns: var(--board-card) minmax(0, 1fr);
-  }
 }
 
 /* ---- Card frames ------------------------------------------------------- */
@@ -405,39 +307,6 @@
 }
 
 /* ---- One-shot entrance extras ------------------------------------------ */
-@keyframes upet-enter-sweep {
-  to { left: 130%; }
-}
-@keyframes upet-enter-ripple {
-  from { opacity: 0.9; transform: scale(1); }
-  to { opacity: 0; transform: scale(1.14); }
-}
-.upet-enter-sweep {
-  position: absolute;
-  inset: 0;
-  z-index: 16;
-  overflow: hidden;
-  pointer-events: none;
-}
-.upet-enter-sweep::before {
-  content: "";
-  position: absolute;
-  top: -20%;
-  bottom: -20%;
-  left: -60%;
-  width: 45%;
-  background: linear-gradient(100deg, transparent, color-mix(in srgb, var(--frame-a) 45%, transparent), rgb(255 255 255 / 0.5), transparent);
-  transform: skewX(-18deg);
-  animation: upet-enter-sweep 1.1s 0.25s cubic-bezier(0.2, 0.8, 0.2, 1) both;
-}
-.upet-enter-ripple {
-  position: absolute;
-  inset: 0;
-  z-index: 16;
-  pointer-events: none;
-  border: 1.5px solid var(--frame-a);
-  animation: upet-enter-ripple 1.1s 0.15s ease-out both;
-}
 
 /* ---- Page rail --------------------------------------------------------- */
 .upet-page-dots {
@@ -547,14 +416,8 @@
   }
 }
 .upet-profile-scene[data-reduce-motion] .upet-frame,
-.upet-profile-scene[data-reduce-motion] .upet-frame *,
-.upet-profile-scene[data-reduce-motion] .upet-enter-sweep,
-.upet-profile-scene[data-reduce-motion] .upet-enter-ripple {
+.upet-profile-scene[data-reduce-motion] .upet-frame * {
   animation: none;
-}
-@media (prefers-reduced-motion: reduce) {
-  .upet-link-soft { transition: none; }
-  .upet-link-soft:active { transform: none; }
 }
 
 /* A card too tall to fit even at 72% scrolls instead of shrinking further. */

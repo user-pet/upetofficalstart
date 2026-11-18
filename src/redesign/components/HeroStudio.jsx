@@ -37,10 +37,11 @@ export const HERO_FONTS = [
   ["notebook", "Notebook", "caveat", "outfit"],
 ];
 export const HERO_LAYOUTS = [
-  ["minimal", "Centre"],
-  ["crest", "Crest"],
-  ["grid", "Wall"],
-  ["compact", "Compact"],
+  ["duo", "Duo"],
+  ["pane", "Pane"],
+  ["portrait", "Portrait"],
+  ["float", "Float"],
+  ["inline", "Inline"],
 ];
 export const HERO_ENTRANCES = [
   ["flip", "Deal"],
@@ -64,7 +65,7 @@ export function useHeroDraft() {
   const [look, setLook] = useState("glass");
   const [background, setBackground] = useState("spotlight");
   const [font, setFont] = useState("poster");
-  const [layout, setLayout] = useState("minimal");
+  const [layout, setLayout] = useState("duo");
   const [entrance, setEntrance] = useState("flip");
   const [frame, setFrame] = useState("none");
   // Bumping this replays the entrance, so visitors see the arrival again.
@@ -106,9 +107,8 @@ export function HeroProfile({ draft, className = "" }) {
         alpha: 0.72,
         radius: 22,
         width: 380,
-        layout: "minimal",
-        motion: draft.layout === "grid" ? "none" : "tilt",
-        tilt: draft.layout !== "grid",
+        motion: draft.layout === "duo" ? "none" : "tilt",
+        tilt: draft.layout !== "duo",
         avatarRing: 3,
       },
       effects: { ...base.effects, background: draft.background, backgroundColor: draft.accent, color2: "#f3ebdd", backgroundAmount: 55, textColor: draft.accent },
@@ -119,7 +119,7 @@ export function HeroProfile({ draft, className = "" }) {
         { id: "photos", platform: "instagram", label: "Photos", url: "https://instagram.com" },
       ],
       linkStyle: { ...base.linkStyle, glow: 0, look: "tile" },
-      tiles: draft.layout === "grid" ? [
+      tiles: draft.layout === "duo" ? [
         { id: "clock", type: "clock", size: "small", title: "Here", timezone: "" },
         { id: "note", type: "note", size: "small", text: "Back on Friday with something new." },
         { id: "site", type: "link", ref: "site", size: "wide" },

@@ -42,7 +42,6 @@ test('pages: scrolling to them by default, dots kept clear of lyrics', () => {
   assert.equal(stacksPages({ pages: [], card: {} }), false);
   assert.equal(stacksPages({ pages, card: {} }), true, 'scroll is the default');
   assert.equal(stacksPages({ pages, card: {}, pageStyle: { nav: 'single' } }), false);
-  assert.equal(stacksPages({ pages, card: { layout: 'slideshow' } }), false);
   assert.equal(pageDotsSide({}), 'left');
   assert.equal(pageDotsSide({ audio: { lyrics: { enabled: true, display: 'left' } } }), 'right', 'automatic dots move away from lyrics on the left');
   assert.equal(pageDotsSide({ audio: { lyrics: { enabled: false, display: 'left' } } }), 'left');

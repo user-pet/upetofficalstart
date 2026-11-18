@@ -6,8 +6,9 @@ import { pointerCss } from '../src/redesign/lib/pointers.js';
 import { PROFILE_FONTS, profileFontFamily } from '../src/redesign/lib/profileFonts.js';
 
 test('profiles without the new fields keep their original look', () => {
+  // The old Centre layout was retired: its pages move to Pane, the closest shape.
   const profile = sanitizeRedesignProfile({ card: { layout: 'minimal', entrance: 'rise' } }, 'old');
-  assert.equal(profile.card.layout, 'minimal');
+  assert.equal(profile.card.layout, 'pane');
   assert.equal(profile.card.font, '');
   assert.equal(profile.card.nameFont, '');
   assert.equal(profile.card.nameSize, '');
@@ -19,7 +20,7 @@ test('profiles without the new fields keep their original look', () => {
 
 test('names from the earlier editor map onto current options', () => {
   const profile = sanitizeRedesignProfile({ card: { layout: 'stereo', entrance: 'lock', font: 'syne' }, effects: { cursor: 'splash' } }, 'mapped');
-  assert.equal(profile.card.layout, 'split');
+  assert.equal(profile.card.layout, 'duo', 'stereo was side-by-side, which became Duo');
   assert.equal(profile.card.entrance, 'rise');
   assert.equal(profile.card.frame, 'corners');
   assert.equal(profile.card.font, 'syne');

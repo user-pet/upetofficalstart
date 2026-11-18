@@ -66,25 +66,25 @@ export const FRAMES = entries([
   ["blueprint", "Blueprint", "Drafting lines and a slow scan."],
   ["signal", "Signal", "A doubled, offset outline."],
 ]);
-// The layouts drawn by components/ProfileStage.jsx.
-export const STAGE_LAYOUTS = ["duo", "float", "inline", "pane", "whisper"];
-// What a profile is built from. "grid" is the wall: a header over tiles.
+// The layouts, all drawn by components/ProfileStage.jsx. Each one is a
+// different shape, so no two look alike.
 export const LAYOUTS = entries([
-  ["duo", "Duo", "Your card beside a grid of music, Discord and links."],
+  ["duo", "Duo", "Your card beside a grid of music, Discord, tiles and links."],
+  ["pane", "Pane", "One wide card with everything centred."],
+  ["portrait", "Portrait", "A tall photo card: your picture fills the top."],
   ["float", "Float", "No card: you float over your background."],
-  ["inline", "Inline", "Your picture beside your name, the rest below."],
-  ["pane", "Pane", "One wide glass card, nothing extra."],
-  ["whisper", "Whisper", "Tiny and quiet: name, bio and icons."],
-  ["minimal", "Centre", "One centred card."],
-  ["grid", "Wall", "A wide header over a mosaic of tiles."],
-  ["banner", "Cover", "A cover picture across the top."],
-  ["crest", "Crest", "Your picture breaks over the top edge."],
-  ["split", "Side by side", "You on the left, links on the right."],
-  ["poster", "Poster", "A tall cover with you underneath."],
-  ["bento", "Stack", "Separate panels in one column."],
-  ["compact", "Compact", "A small left-aligned header."],
-  ["slideshow", "Slideshow", "Full-screen pages you scroll through."],
+  ["inline", "Inline", "No card: your picture beside your name."],
 ]);
+export const STAGE_LAYOUTS = LAYOUTS.map((layout) => layout.id);
+// Layouts that were retired, and where their pages moved. Saved pages keep
+// their colours, pictures, fonts, links and music; only the shape changes.
+export const LAYOUT_MIGRATION = {
+  minimal: "pane", banner: "pane", crest: "pane", focus: "pane",
+  poster: "portrait", portrait: "portrait",
+  grid: "duo", split: "duo", stereo: "duo", bento: "duo", compact: "duo", stack: "duo",
+  slideshow: "float", canvas: "float", whisper: "float",
+};
+export const stageLayout = (id) => (STAGE_LAYOUTS.includes(id) ? id : LAYOUT_MIGRATION[id] || "duo");
 export const TILE_TYPES = entries([
   ["link", "Link", "One of your links as a big tile."],
   ["music", "Music", "Your track with play controls."],

@@ -1,7 +1,9 @@
 import { ArrowUpRight, CalendarDays, Check, Copy, Eye, Languages, MapPin } from "lucide-react";
-import { Avatar, BadgeIcon, FxText, MediaLayer, Tip } from "./ProfileBits";
+import { Avatar, BadgeIcon, FxText, MediaLayer, OverlayFx, Tip } from "./ProfileBits";
 import { DiscordPresence, hexA } from "./Widgets";
-import { AudioBar, BoardTile, CardFrame, LinkAction, LinkIcon, tileSpan } from "./ProfileCard";
+import { AudioBar, CardFrame, LinkAction, LinkIcon } from "./ProfileCard";
+import { ClockTile, CountdownTile, ImageTile, NoteTile } from "./ProfileTiles";
+import { TikTokWidget } from "./Widgets";
 import { useMotionPreference } from "./EffectRenderer";
 import { BADGES } from "../lib/catalog";
 import { isCopy, isSection } from "../lib/links";
@@ -9,7 +11,7 @@ import { platformName } from "../lib/platforms";
 import { nameStyle } from "../lib/profileFonts";
 
 /*
- * The stage layouts: Duo, Float, Inline, Pane and Whisper.
+ * The layouts: Duo, Pane, Portrait, Float and Inline. Each is a different shape.
  *
  * Built for how people look at a profile: who is this (picture, name,
  * badges), where do I find them (big icons), what are they into (music,
@@ -39,6 +41,7 @@ const stageVars = (p) => {
     "--st-hover": hexA(t, 0.07),
     "--st-accent": c.accent,
     "--st-ink": c.cardColor,
+    "--st-fade": hexA(c.cardColor, Math.max(0.85, c.alpha)),
     "--st-accent-soft": hexA(c.accent, 0.16),
     "--st-glow": hexA(c.accent, 0.5),
     "--st-surface": surface(c),
@@ -62,6 +65,11 @@ const Rise = ({ i = 0, as: Tag = "div", className = "", style, children, ...rest
 const shownBadges = (p) => (p.shownBadges || []).filter((id) => p.badges.includes(id));
 const socialLinks = (p) => p.links.filter((l) => !isSection(l) && l.platform !== "website");
 const textLinks = (p) => p.links.filter((l) => !isSection(l) && l.platform === "website");
+// Plain links with the headings between them, dropping headings left empty.
+const plainLinks = (p) => {
+  const rows = p.links.filter((l) => isSection(l) || l.platform === "website");
+  return rows.filter((l, index) => !isSection(l) || (rows[index + 1] && !isSection(rows[index + 1])));
+};
 const hasAudio = (p) => Boolean(p.audio.src || p.audio.embedUrl);
 const cardPlayer = (p) => hasAudio(p) && (p.audio.playerPlacement || "card") === "card";
 const joinedText = (time) => (Number(time) > 0 ? `Joined ${new Intl.DateTimeFormat("en-GB", { month: "short", year: "numeric" }).format(Number(time))}` : "");
@@ -164,9 +172,11 @@ const Icons = ({ p, links, size = 28, className = "" }) => {
   );
 };
 
-// Plain links (websites, shops) as slim pills under the icons.
+// Plain links (websites, shops): one or two as slim pills; more become
+// labelled rows, with notes and headings, for people who keep lots of links.
 const Pills = ({ p, links }) => {
   if (!links.length) return null;
+  if (links.length > 2) return <Rows p={p} />;
   return (
     <div className="st-pills">
       {links.map((l) => (
@@ -183,6 +193,38 @@ const Pills = ({ p, links }) => {
     </div>
   );
 };
+
+const Rows = ({ p }) => (
+  <div className="st-rows">
+    {plainLinks(p).map((l) =>
+      isSection(l) ? (
+        <p key={l.id} className="st-rows-head" data-testid={`profile-section-${l.id}`}>{l.label}</p>
+      ) : (
+        <LinkAction key={l.id} l={l} label={l.label || l.url} className="st-linkrow" style={l.highlight ? { borderColor: p.card.accent, background: hexA(p.card.accent, 0.14) } : undefined}>
+          {(copied) => (
+            <>
+              <LinkIcon l={l} ls={{ ...p.linkStyle, size: 18, glow: 0 }} accent={p.card.accent} />
+              <span className="st-linkrow-text">
+                <span className="st-linkrow-label">{l.label || l.url || l.copy}</span>
+                {(l.note || copied) && <span className="st-linkrow-note">{copied ? "Copied" : l.note}</span>}
+              </span>
+              {l.pinned && <span className="st-linkrow-pin" aria-label="Pinned" />}
+              {isCopy(l) ? <Copy aria-hidden="true" /> : <ArrowUpRight aria-hidden="true" />}
+            </>
+          )}
+        </LinkAction>
+      ),
+    )}
+  </div>
+);
+
+// The page's overlay effect (grain, scanlines, shine…) inside a card.
+const CardOverlay = ({ p, reduce }) =>
+  p.effects.overlay && p.effects.overlay !== "none" ? (
+    <div className="st-overlay" aria-hidden="true">
+      <OverlayFx kind={p.effects.overlay} amount={p.effects.overlayAmount} reducedMotion={reduce} />
+    </div>
+  ) : null;
 
 // A social link as a card in Duo's grid: mark, name, handle and a go-to pill.
 const LinkCard = ({ p, l }) => {
@@ -234,8 +276,30 @@ const Pic = ({ p, size, className = "" }) => (
   />
 );
 
+// One of the owner's tiles in Duo's grid. Music, Discord, TikTok and links
+// use the same cards as the rest of the layout; clocks, notes, countdowns and
+// pictures keep their own faces on the same card surface.
+const Tile = ({ p, tile, i }) => {
+  const wide = tile.size === "wide" || tile.size === "large";
+  const span = wide ? "st-wide" : "";
+  if (tile.type === "link") {
+    const link = p.links.find((item) => item.id === tile.ref && !isSection(item));
+    return link ? <Rise i={i} className={`st-card st-card-link ${span}`}><LinkCard p={p} l={link} /></Rise> : null;
+  }
+  if (tile.type === "music") {
+    if (!hasAudio(p)) return null;
+    const lyrics = p.audio.lyrics || {};
+    const audio = { ...p.audio, reducedMotion: p.effects.reducedMotion, playerPlacement: "card", lyrics: { ...lyrics, display: ["left", "right"].includes(lyrics.display) ? "player" : lyrics.display } };
+    return <Rise i={i} className="st-card st-wide st-card-player" data-testid="tile-music"><AudioBar skin="stage" audio={audio} accent={p.card.accent} cardWidth={p.card.width} /></Rise>;
+  }
+  if (tile.type === "discord") return p.widgets.discord.enabled ? <Rise i={i} className="st-card st-wide st-card-tight" data-testid="tile-discord"><Presence p={p} /></Rise> : null;
+  if (tile.type === "tiktok") return p.widgets.tiktok.enabled ? <Rise i={i} className="st-wide" data-testid="tile-tiktok"><TikTokWidget cfg={p.widgets.tiktok} /></Rise> : null;
+  const Face = { clock: ClockTile, note: NoteTile, countdown: CountdownTile, image: ImageTile }[tile.type];
+  return Face ? <Rise i={i} className={`st-cell ${span}`} data-size={tile.size}><Face p={p} tile={tile} /></Rise> : null;
+};
+
 // Duo: an identity card beside a grid of music, Discord, tiles and link cards.
-const Duo = ({ p, frame }) => {
+const Duo = ({ p, frame, reduce }) => {
   const icons = withTikTok(p, socialLinks(p));
   const pills = textLinks(p);
   const tiles = p.tiles?.length ? p.tiles : [];
@@ -248,8 +312,8 @@ const Duo = ({ p, frame }) => {
   const banner = p.media.banner.src;
   let order = 0;
   return (
-    <div className="st st-duo" data-side={side || undefined} data-profile-layout="duo">
-      <Rise i={order++} className="st-card st-id" data-banner={banner ? "" : undefined}>
+    <div className="st st-duo" data-side={side || undefined} data-profile-layout="duo" style={{ "--st-id": `${Math.min(440, Math.max(320, p.card.width - 60))}px` }}>
+      <Rise i={order++} className="st-card st-id st-main" data-banner={banner ? "" : undefined}>
         {banner && (
           <div className="st-banner">
             <MediaLayer media={p.media.banner} className="h-full w-full" />
@@ -267,6 +331,7 @@ const Duo = ({ p, frame }) => {
         <Bio p={p} rules />
         <Icons p={p} links={icons} size={30} />
         <Pills p={p} links={pills} />
+        <CardOverlay p={p} reduce={reduce} />
         <CardFrame kind={frame} p={p} />
       </Rise>
       {side && (
@@ -274,9 +339,7 @@ const Duo = ({ p, frame }) => {
           {player && <Rise i={order++} className="st-card st-wide st-card-player"><Player p={p} /></Rise>}
           {presence && <Rise i={order++} className="st-card st-wide st-card-tight"><Presence p={p} /></Rise>}
           {tiles.map((tile) => (
-            <Rise key={tile.id} i={order++} className="st-cell" data-size={tileSpan(tile)}>
-              <BoardTile p={p} tile={tile} />
-            </Rise>
+            <Tile key={tile.id} p={p} tile={tile} i={order++} />
           ))}
           {cards.map((l) => (
             <Rise key={l.id} i={order++} className="st-card st-card-link">
@@ -294,13 +357,13 @@ const Float = ({ p }) => {
   const showPic = Boolean(p.media.avatar.src);
   let i = 0;
   return (
-    <div className="st st-float" data-profile-layout="float">
+    <div className="st st-float st-main" data-profile-layout="float">
       {showPic && <Rise i={i++}><Pic p={p} size={100} /></Rise>}
       <Rise i={i++}><Name p={p} size="xl" /></Rise>
       <Rise i={i++}><Badges p={p} /></Rise>
       <Rise i={i++}><Bio p={p} /></Rise>
       <Rise i={i++}><Icons p={p} links={withTikTok(p, socialLinks(p))} size={36} /></Rise>
-      <Rise i={i++}><Pills p={p} links={textLinks(p)} /></Rise>
+      <Rise i={i++} className="st-row"><Pills p={p} links={textLinks(p)} /></Rise>
       {p.widgets.discord.enabled && <Rise i={i++} className="st-row"><Presence p={p} bare={false} /></Rise>}
       {cardPlayer(p) && <Rise i={i++} className="st-row"><Player p={p} /></Rise>}
       <Rise i={i++}><Meta p={p} line /></Rise>
@@ -312,7 +375,7 @@ const Float = ({ p }) => {
 const Inline = ({ p }) => {
   let i = 0;
   return (
-    <div className="st st-inline" data-profile-layout="inline">
+    <div className="st st-inline st-main" data-profile-layout="inline">
       <Rise i={i++} className="st-inline-head">
         <Pic p={p} size={108} />
         <div className="st-inline-text">
@@ -325,7 +388,7 @@ const Inline = ({ p }) => {
         </div>
       </Rise>
       <Rise i={i++}><Icons p={p} links={withTikTok(p, socialLinks(p))} size={30} /></Rise>
-      <Rise i={i++}><Pills p={p} links={textLinks(p)} /></Rise>
+      <Rise i={i++} className="st-row"><Pills p={p} links={textLinks(p)} /></Rise>
       {p.widgets.discord.enabled && <Rise i={i++} className="st-row"><Presence p={p} bare={false} /></Rise>}
       {cardPlayer(p) && <Rise i={i++} className="st-row"><Player p={p} /></Rise>}
     </div>
@@ -333,11 +396,11 @@ const Inline = ({ p }) => {
 };
 
 // Pane: one wide glass card; views sit quietly in its corner.
-const Pane = ({ p, frame }) => {
+const Pane = ({ p, frame, reduce }) => {
   let i = 0;
   return (
-    <div className="st st-pane" data-profile-layout="pane">
-      <Rise i={i++} className="st-card st-pane-card">
+    <div className="st st-pane" data-profile-layout="pane" style={{ maxWidth: Math.min(700, Math.max(420, p.card.width + 120)) }}>
+      <Rise i={i++} className="st-card st-pane-card st-main">
         {p.media.banner.src && (
           <div className="st-pane-cover">
             <MediaLayer media={p.media.banner} className="h-full w-full" />
@@ -352,9 +415,10 @@ const Pane = ({ p, frame }) => {
         <Bio p={p} />
         <Meta p={p} line skip={["views"]} />
         <Icons p={p} links={withTikTok(p, socialLinks(p))} size={28} />
-        <Pills p={p} links={textLinks(p)} />
+        <div className="st-row"><Pills p={p} links={textLinks(p)} /></div>
         {cardPlayer(p) && <div className="st-row"><Player p={p} /></div>}
         {p.widgets.discord.enabled && <div className="st-row"><Presence p={p} bare={false} /></div>}
+        <CardOverlay p={p} reduce={reduce} />
         {p.card.showViews && (
           <span className="st-pane-views"><Eye aria-hidden="true" /><span className="sr-only">Views: </span>{Number(p.views || 0).toLocaleString("en-GB")}</span>
         )}
@@ -364,41 +428,85 @@ const Pane = ({ p, frame }) => {
   );
 };
 
-// Whisper: tiny and quiet.
-const Whisper = ({ p }) => {
+// Portrait: a tall photo card. Your picture fills the top, edge to edge;
+// everything else sits underneath, left-aligned.
+const Portrait = ({ p, frame, reduce }) => {
+  const photo = p.media.avatar.src ? p.media.avatar : p.media.banner.src ? p.media.banner : null;
   let i = 0;
   return (
-    <div className="st st-whisper" data-profile-layout="whisper">
-      <Rise i={i++}><Badges p={p} size={13} /></Rise>
-      <Rise i={i++}><Name p={p} size="sm" /></Rise>
-      <Rise i={i++}><Bio p={p} /></Rise>
-      <Rise i={i++}><Icons p={p} links={withTikTok(p, socialLinks(p))} size={20} /></Rise>
-      <Rise i={i++}><Pills p={p} links={textLinks(p)} /></Rise>
-      {cardPlayer(p) && <Rise i={i++} className="st-row"><Player p={p} /></Rise>}
-      <Rise i={i++}><Meta p={p} line /></Rise>
+    <div className="st st-portrait" data-profile-layout="portrait" style={{ maxWidth: Math.min(440, Math.max(320, p.card.width - 60)) }}>
+      <Rise i={i++} className="st-card st-portrait-card st-main">
+        <div className="st-portrait-photo">
+          {photo ? <MediaLayer media={photo} className="h-full w-full" /> : <div className="st-portrait-empty"><span className="profile-display">{(p.displayName || p.username || "?").trim().charAt(0).toUpperCase()}</span></div>}
+          <div className="st-portrait-fade" />
+          <Badges p={p} className="st-portrait-badges" />
+        </div>
+        <div className="st-portrait-body">
+          <div>
+            <Name p={p} size="lg" />
+            <Handle p={p} />
+          </div>
+          <Bio p={p} />
+          <Meta p={p} line />
+          <Icons p={p} links={withTikTok(p, socialLinks(p))} size={26} />
+          <Pills p={p} links={textLinks(p)} />
+          {cardPlayer(p) && <Player p={p} />}
+          {p.widgets.discord.enabled && <Presence p={p} bare={false} />}
+        </div>
+        <CardOverlay p={p} reduce={reduce} />
+        <CardFrame kind={frame} p={p} />
+      </Rise>
     </div>
   );
 };
 
-const LAYOUT = { duo: Duo, float: Float, inline: Inline, pane: Pane, whisper: Whisper };
+const LAYOUT = { duo: Duo, pane: Pane, portrait: Portrait, float: Float, inline: Inline };
 
 export function StageCard({ p }) {
   const reduce = useMotionPreference() || p.effects.reducedMotion;
   const Layout = LAYOUT[p.card.layout] || Duo;
   const frame = reduce ? "none" : p.card.frame || "none";
-  // A soft spotlight follows the pointer across cards.
+  // The owner's card motion (tilt, float, breathe) and entrance style.
+  const motion = reduce ? "none" : p.card.motion || (p.card.tilt ? "tilt" : "none");
+  const entrance = p.card.entrance && p.card.entrance !== "none" ? p.card.entrance : "rise";
+  // A soft spotlight follows the pointer across cards; tilt leans the main card.
   const follow = (event) => {
     if (reduce || event.pointerType === "touch") return;
     const card = event.target.closest?.(".st-card, .st-cell");
-    if (!card) return;
-    const r = card.getBoundingClientRect();
-    card.style.setProperty("--mx", `${event.clientX - r.left}px`);
-    card.style.setProperty("--my", `${event.clientY - r.top}px`);
+    if (card) {
+      const r = card.getBoundingClientRect();
+      card.style.setProperty("--mx", `${event.clientX - r.left}px`);
+      card.style.setProperty("--my", `${event.clientY - r.top}px`);
+    }
+    if (motion === "tilt") {
+      const main = event.currentTarget.querySelector(".st-main");
+      if (!main) return;
+      const r = main.getBoundingClientRect();
+      main.style.setProperty("--rx", `${(((event.clientY - r.top) / r.height) - 0.5) * -7}deg`);
+      main.style.setProperty("--ry", `${(((event.clientX - r.left) / r.width) - 0.5) * 9}deg`);
+    }
+  };
+  const settle = (event) => {
+    const main = event.currentTarget.querySelector(".st-main");
+    main?.style.setProperty("--rx", "0deg");
+    main?.style.setProperty("--ry", "0deg");
   };
   return (
-    <div className="st-stage" data-testid="profile-card" data-stage={p.card.layout} data-still={reduce || undefined} style={stageVars(p)} onPointerMove={follow}>
-      <Layout p={p} frame={frame} />
+    <div className="st-stage" data-testid="profile-card" data-stage={p.card.layout} data-motion={motion} data-entrance={entrance} data-still={reduce || undefined} style={stageVars(p)} onPointerMove={follow} onPointerLeave={settle}>
+      <Layout p={p} frame={frame} reduce={reduce} />
       <CornerPlayer p={p} />
+    </div>
+  );
+}
+
+// One link exactly as visitors get it, on the page's own card, for the
+// editor's add and edit dialog.
+export function StageLinkPreview({ p, link }) {
+  const social = link.platform !== "website" && !isSection(link);
+  const one = { ...p, links: [link] };
+  return (
+    <div className="st-stage" data-still="" style={{ ...stageVars(p), background: hexA(p.card.cardColor, Math.max(0.9, p.card.alpha)), borderRadius: 14, padding: 16 }} data-testid="link-preview">
+      {social ? <Icons p={one} links={[link]} size={30} /> : <Pills p={one} links={[link]} />}
     </div>
   );
 }

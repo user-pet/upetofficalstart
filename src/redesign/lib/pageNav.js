@@ -1,8 +1,8 @@
 // How visitors move between a profile and its extra pages.
 
 // Pages sit under the profile and are reached by scrolling, unless the owner
-// chose to show one at a time. A slideshow has no pages.
-export const stacksPages = (p) => (p?.pages?.length || 0) > 0 && p.card?.layout !== "slideshow" && (p.pageStyle?.nav || "scroll") !== "single";
+// chose to show one at a time.
+export const stacksPages = (p) => (p?.pages?.length || 0) > 0 && (p.pageStyle?.nav || "scroll") !== "single";
 
 // Which side the page dots sit on ("" hides them). Automatic keeps them clear
 // of lyrics shown on the left.

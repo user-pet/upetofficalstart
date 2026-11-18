@@ -17,14 +17,42 @@
 .st { position: relative; margin-inline: auto; width: 100%; }
 
 /* ── Motion: blocks rise in one after another ─────────────────────────── */
+/* "backwards" (not "both") so a finished entrance never locks transform,
+   which card tilt needs. */
 .st-rise {
-  animation: st-rise calc(0.75s / var(--motion-speed, 1)) cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: st-rise calc(0.75s / var(--motion-speed, 1)) cubic-bezier(0.16, 1, 0.3, 1) backwards;
   animation-delay: calc(90ms + var(--i, 0) * 75ms);
 }
 @keyframes st-rise {
   from { opacity: 0; transform: translateY(16px) scale(0.985); filter: blur(6px); }
   to { opacity: 1; transform: none; filter: none; }
 }
+/* The owner's entrance choice changes how each block arrives. */
+.st-stage[data-entrance="fade"] .st-rise { animation-name: st-in-fade; }
+.st-stage[data-entrance="zoom"] .st-rise { animation-name: st-in-zoom; }
+.st-stage[data-entrance="blur"] .st-rise { animation-name: st-in-blur; }
+.st-stage[data-entrance="flip"] .st-rise { animation-name: st-in-flip; }
+.st-stage[data-entrance="sweep"] .st-rise { animation-name: st-in-sweep; }
+.st-stage[data-entrance="snap"] .st-rise { animation-name: st-in-snap; animation-duration: calc(0.42s / var(--motion-speed, 1)); }
+.st-stage[data-entrance="ripple"] .st-rise { animation-name: st-in-ripple; }
+@keyframes st-in-fade { from { opacity: 0; } }
+@keyframes st-in-zoom { from { opacity: 0; transform: scale(0.9); } }
+@keyframes st-in-blur { from { opacity: 0; filter: blur(16px); } }
+@keyframes st-in-flip { from { opacity: 0; transform: perspective(900px) rotateX(-55deg) translateY(18px); } }
+@keyframes st-in-sweep { from { opacity: 0; transform: translateX(-46px) skewX(5deg); } }
+@keyframes st-in-snap { from { opacity: 0; transform: scale(1.08); } }
+@keyframes st-in-ripple { from { opacity: 0; transform: scale(0.94); box-shadow: 0 0 0 0 var(--st-glow); } }
+
+/* Card motion: float and breathe move the whole layout; tilt leans the
+   main card toward the pointer (set in StageCard). */
+.st-stage[data-motion="float"] > .st { animation: st-bob calc(7s / var(--motion-speed, 1)) ease-in-out infinite; }
+.st-stage[data-motion="breathe"] > .st { animation: st-breathe-all calc(5s / var(--motion-speed, 1)) ease-in-out infinite; }
+.st-stage[data-motion="tilt"] .st-main { transform: perspective(1200px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform 0.25s ease-out; }
+@keyframes st-bob { 50% { transform: translateY(-8px); } }
+@keyframes st-breathe-all { 50% { transform: scale(1.012); } }
+
+/* The page's overlay effect inside a card. */
+.st-overlay { position: absolute; inset: 0; z-index: -1; overflow: hidden; border-radius: inherit; pointer-events: none; }
 
 /* ── Cards: hairline edges, slim padding, a spotlight under the pointer ─ */
 .st-card,
@@ -132,8 +160,8 @@
 .st-row { width: 100%; max-width: 440px; margin-inline: auto; }
 
 /* ── Duo ──────────────────────────────────────────────────────────────── */
-.st-duo { display: grid; gap: 14px; max-width: 400px; align-items: start; }
-.st-duo[data-side] { max-width: 1000px; grid-template-columns: minmax(0, 380px) minmax(0, 1fr); }
+.st-duo { display: grid; gap: 14px; max-width: calc(var(--st-id, 380px) + 20px); align-items: start; }
+.st-duo[data-side] { max-width: calc(var(--st-id, 380px) + 620px); grid-template-columns: minmax(0, var(--st-id, 380px)) minmax(0, 1fr); }
 .st-id { display: flex; flex-direction: column; gap: 16px; padding: 20px; }
 .st-id[data-banner] { padding-top: 0; }
 .st-banner { height: 112px; margin: 0 -20px; overflow: hidden; border-bottom: 1px solid var(--st-line); }
@@ -173,14 +201,12 @@
 .st-linkcard-name { font-size: 15px; font-weight: 700; }
 .st-linkcard-handle { overflow: hidden; font-size: 12px; color: var(--st-faint); text-overflow: ellipsis; white-space: nowrap; }
 
-/* ── Float, Inline, Whisper: no card, so a little shadow keeps text clear ─ */
+/* ── Float and Inline: no card, so a little shadow keeps text clear ─ */
 .st-float,
-.st-inline,
-.st-whisper { text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 2px 18px rgba(0, 0, 0, 0.5); }
+.st-inline { text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 2px 18px rgba(0, 0, 0, 0.5); }
 /* With no card behind it, the player gets a light glass panel of its own. */
 .st-float .st-row .st-player,
-.st-inline .st-row .st-player,
-.st-whisper .st-row .st-player {
+.st-inline .st-row .st-player {
   padding: 10px 12px;
   border-radius: var(--st-radius-in);
   border: 1px solid var(--st-line);
@@ -197,8 +223,6 @@
 .st-inline-text { display: flex; min-width: 0; flex-direction: column; gap: 6px; text-align: left; }
 .st-inline-name { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .st-inline .st-meta-line { justify-content: flex-start; }
-.st-whisper { display: flex; max-width: 360px; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
-.st-whisper .st-bio { font-size: 12.5px; font-style: italic; }
 
 /* ── Pane ─────────────────────────────────────────────────────────────── */
 .st-pane { max-width: 640px; }
@@ -208,6 +232,45 @@
 .st-pane-sub { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; }
 .st-pane-views { position: absolute; left: 16px; bottom: 12px; display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--st-muted); }
 .st-pane-views svg { width: 14px; height: 14px; }
+
+/* ── Portrait: a tall photo card ──────────────────────────────────────── */
+.st-portrait { max-width: 380px; }
+.st-portrait-card { display: flex; flex-direction: column; padding: 0; }
+.st-portrait-photo { position: relative; aspect-ratio: 10 / 11; overflow: hidden; }
+.st-portrait-empty { display: grid; width: 100%; height: 100%; place-items: center; background: radial-gradient(circle at 30% 20%, var(--st-accent-soft), transparent 62%), var(--st-hover); }
+.st-portrait-empty span { font-size: 128px; font-weight: 800; line-height: 1; color: var(--st-accent); opacity: 0.85; }
+.st-portrait-fade { position: absolute; inset: 0; background: linear-gradient(180deg, transparent 48%, var(--st-fade) 100%); }
+.st-portrait-badges { position: absolute; left: 18px; bottom: 12px; }
+.st-portrait-body { display: flex; flex-direction: column; gap: 12px; padding: 4px 20px 22px; text-align: left; }
+.st-portrait .st-icons,
+.st-portrait .st-pills,
+.st-portrait .st-meta-line { justify-content: flex-start; }
+.st-portrait .st-handle { margin-top: 4px; }
+
+/* ── Labelled link rows (more than two plain links) ───────────────────── */
+.st-rows { display: flex; width: 100%; flex-direction: column; gap: 8px; }
+.st-rows-head { margin: 6px 2px 0; font-size: 12px; font-weight: 700; color: var(--st-muted); text-align: left; }
+.st-linkrow {
+  display: flex;
+  width: 100%;
+  min-height: 48px;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: var(--st-radius-in);
+  border: 1px solid var(--st-line);
+  background: var(--st-hover);
+  color: var(--st-text);
+  text-align: left;
+  text-shadow: none;
+  transition: transform 0.25s, border-color 0.25s;
+}
+.st-linkrow:hover { transform: translateY(-2px); border-color: var(--st-accent); }
+.st-linkrow-text { display: flex; min-width: 0; flex: 1; flex-direction: column; }
+.st-linkrow-label { overflow: hidden; font-size: 14px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.st-linkrow-note { overflow: hidden; font-size: 12px; color: var(--st-faint); text-overflow: ellipsis; white-space: nowrap; }
+.st-linkrow-pin { width: 6px; height: 6px; flex: none; border-radius: 999px; background: var(--st-accent); }
+.st-linkrow > svg:last-child { width: 15px; height: 15px; flex: none; opacity: 0.6; }
 
 /* ── The stage music player ───────────────────────────────────────────── */
 .st-player { display: flex; width: 100%; min-width: 0; align-items: center; gap: 12px; color: var(--st-text); text-align: left; }
@@ -262,6 +325,20 @@
 .upet-presence-btn:hover { background: var(--presence-accent); transform: translateY(-1px); }
 .upet-presence-btn svg { width: 15px; height: 15px; }
 
+/* Expanded Discord and TikTok: the slim row on a card of its own. */
+.upet-widget-card { display: flex; width: 100%; min-width: 0; flex-direction: column; overflow: hidden; border: 1px solid rgba(255, 255, 255, 0.1); color: #ffffff; text-align: left; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+.upet-widget-card > .upet-presence { padding: 12px 14px; }
+.upet-widget-strip { height: 64px; border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
+.upet-widget-strip + .upet-presence { margin-top: -22px; }
+.upet-widget-strip + .upet-presence .upet-presence-avatar { width: 52px; height: 52px; }
+.upet-widget-strip + .upet-presence .upet-presence-img { box-shadow: 0 0 0 3px rgba(10, 12, 20, 0.9); }
+.upet-widget-chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 14px 12px; }
+.upet-widget-chips span { padding: 2px 8px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.1); background: rgba(255, 255, 255, 0.06); font-size: 10.5px; font-weight: 600; opacity: 0.8; }
+.upet-presence-tiktok { background: #000000; }
+.upet-widget-follow { flex: none; padding: 6px 14px; border-radius: 999px; color: #000000; font-size: 12px; font-weight: 700; transition: transform 0.2s; }
+.upet-widget-follow:hover { transform: translateY(-1px); }
+.upet-widget-video { display: block; width: 100%; height: 420px; border: 0; border-top: 1px solid rgba(255, 255, 255, 0.08); }
+
 /* ── Phones ───────────────────────────────────────────────────────────── */
 @container st (max-width: 860px) {
   .st-duo[data-side] { max-width: 460px; grid-template-columns: minmax(0, 1fr); }
@@ -271,10 +348,12 @@
   .st-banner { margin: 0 -16px; }
   .st-side { gap: 10px; }
   .st-linkcard { min-height: 112px; }
-  .st-inline-head { flex-direction: column; text-align: center; }
-  .st-inline-text { align-items: center; text-align: center; }
-  .st-inline-name,
-  .st-inline .st-meta-line { justify-content: center; }
+  /* Inline stays sideways on phones (that is what makes it Inline). */
+  .st-inline { align-items: stretch; }
+  .st-inline-head { justify-content: flex-start; gap: 14px; }
+  .st-inline .st-pic { width: 76px !important; height: 76px !important; }
+  .st-inline .st-icons,
+  .st-inline .st-pills { justify-content: flex-start; }
   .st-pane-card { padding: 24px 18px 36px; }
   .st-pane-cover { margin: -24px -18px 0; }
 }
@@ -282,13 +361,16 @@
 /* ── Still: the owner's reduced-motion switch or the visitor's setting ── */
 .st-stage[data-still] .st-rise,
 .st-stage[data-still] .st-wave i,
-.st-stage[data-still] .st-player-cover { animation: none !important; }
+.st-stage[data-still] .st-player-cover,
+.st-stage[data-still] > .st { animation: none !important; }
 .st-stage[data-still] .st-card::after,
 .st-stage[data-still] .st-cell::after { display: none; }
 @media (prefers-reduced-motion: reduce) {
   .st-rise,
   .st-wave i,
-  .st-player-cover { animation: none !important; }
+  .st-player-cover,
+  .st-stage > .st { animation: none !important; }
+  .st-main { transform: none !important; }
   .st-icon,
   .st-pill,
   .st-card,

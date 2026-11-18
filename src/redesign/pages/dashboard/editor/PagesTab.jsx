@@ -22,6 +22,9 @@ const TYPE_NAMES = Object.fromEntries(PAGE_TYPES.map((type) => [type.id, type.na
 
 const newId = (prefix) => `${prefix}${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
 const slugify = (value) => String(value || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 24);
+// While typing, a trailing "-" stays so "about-me" can be typed; the address
+// is tidied when the field loses focus (and again on save).
+const typingSlug = (value) => String(value || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+/, "").slice(0, 24);
 const uniqueSlug = (base, pages) => {
   const root = base || "page";
   let slug = root;
@@ -437,7 +440,7 @@ function PageEditor({ page, pages, username, globalStyle, onChange, fresh }) {
     <div ref={ref} className="mt-3 grid gap-5 border-t border-line pt-4" data-testid="page-editor">
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label="Title"><input className={inputCls} maxLength={40} value={page.title} onChange={(e) => onChange({ title: e.target.value })} data-testid="page-title" /></Field>
-        <Field label="Address" hint={addressHint}><input className={inputCls} maxLength={24} value={page.slug} onChange={(e) => onChange({ slug: slugify(e.target.value) })} data-testid="page-slug" /></Field>
+        <Field label="Address" hint={addressHint}><input className={inputCls} maxLength={24} value={page.slug} onChange={(e) => onChange({ slug: typingSlug(e.target.value) })} onBlur={(e) => onChange({ slug: slugify(e.target.value) || slugify(page.title) || "page" })} data-testid="page-slug" /></Field>
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label="Small line above the title (optional)"><input className={inputCls} maxLength={40} value={page.eyebrow || ""} onChange={(e) => onChange({ eyebrow: e.target.value })} placeholder="My favourites" /></Field>

@@ -99,7 +99,7 @@ export default function EditorPreview({ tab }) {
       <button
         type="button"
         onClick={() => setExpanded(true)}
-        className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] right-4 z-30 inline-flex h-10 items-center gap-2 rounded-md border border-line-strong bg-surface-raised px-4 text-sm text-foreground xl:hidden"
+        className="ws-preview-pill fixed right-4 z-30 inline-flex h-10 items-center gap-2 rounded-md border border-line-strong bg-surface-raised px-4 text-sm text-foreground xl:hidden"
         aria-label="Open live preview"
       >
         <Eye className="size-4" aria-hidden="true" />

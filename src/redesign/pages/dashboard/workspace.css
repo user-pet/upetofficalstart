@@ -140,6 +140,19 @@
       left: calc(var(--spacing-rail) + 1rem);
     }
   }
+  /* The phone preview's button (below the wide breakpoint). The unsaved-changes
+     bar sits where it would be, so while the bar shows the button moves above it. */
+  .ws-preview-pill {
+    bottom: calc(5rem + env(safe-area-inset-bottom));
+  }
+  body:has(.ws-unsaved) .ws-preview-pill {
+    bottom: calc(9.5rem + env(safe-area-inset-bottom));
+  }
+  @media (min-width: 1024px) {
+    body:has(.ws-unsaved) .ws-preview-pill {
+      bottom: 6rem;
+    }
+  }
 
   /* ── Effect tiles (EffectsTab) ───────────────────────────── */
   .effects-studio-heading {

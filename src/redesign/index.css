@@ -8,6 +8,7 @@
 @import "./styles/tokens.css";
 @import "./styles/profile-legacy.css" layer(components);
 @import "./styles/profile-stage.css" layer(components);
+@import "./styles/donate.css" layer(components);
 @import "./pages/dashboard/workspace.css" layer(components);
 
 @source "../../index.html";

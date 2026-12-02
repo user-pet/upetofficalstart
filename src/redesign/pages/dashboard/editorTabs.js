@@ -60,6 +60,8 @@ export const EDITOR_SEARCH = [
   ["/dashboard/share", "Search engines: listing and description", "Share settings"],
   ["/dashboard/share", "Link previews: picture, blur, colour, Discord, X and iMessage", "Share settings"],
   ["/dashboard/domain", "Your own address and Discord domain verification", "Your domain"],
+  ["/dashboard/donations", "Donations: PayPal, donation page and donate button", "Donations"],
+  ["/dashboard/donations", "Support user.pet", "Donations"],
   ["/dashboard/editor?tab=audio&part=lyrics", "Lyric placement: captions, under the player, beside the card", "Music"],
   ["/dashboard/editor?tab=pages&part=style", "Scroll down to pages, page dots", "Pages"],
 ];

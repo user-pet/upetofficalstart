@@ -10,6 +10,7 @@ import { BADGES } from "../lib/catalog";
 import { isCopy, isSection } from "../lib/links";
 import { platformName } from "../lib/platforms";
 import { nameStyle } from "../lib/profileFonts";
+import { DonateButton, cardDonate } from "./DonateView";
 
 /*
  * The layouts: Duo, Pane, Portrait, Float and Inline. Each is a different shape.
@@ -366,6 +367,7 @@ const Duo = ({ p, frame, reduce }) => {
         <Bio p={p} rules />
         <Icons p={p} links={icons} size={30} />
         <Pills p={p} links={pills} />
+        <DonateButton p={p} />
         <CardOverlay p={p} reduce={reduce} />
         <CardFrame kind={frame} p={p} />
       </Rise>
@@ -415,6 +417,7 @@ const Float = ({ p }) => {
       <Rise i={i++}><Bio p={p} /></Rise>
       <Rise i={i++}><Icons p={p} links={withTikTok(p, socialLinks(p))} size={36} /></Rise>
       <Rise i={i++} className="st-row"><Pills p={p} links={textLinks(p)} /></Rise>
+      {cardDonate(p) && <Rise i={i++} className="st-row"><DonateButton p={p} /></Rise>}
       {p.widgets.discord.enabled && <Rise i={i++} className="st-row"><Presence p={p} bare={false} /></Rise>}
       {cardPlayer(p) && <Rise i={i++} className="st-row"><Player p={p} /></Rise>}
       <Rise i={i++}><Meta p={p} line /></Rise>
@@ -440,6 +443,7 @@ const Inline = ({ p }) => {
       </Rise>
       <Rise i={i++}><Icons p={p} links={withTikTok(p, socialLinks(p))} size={30} /></Rise>
       <Rise i={i++} className="st-row"><Pills p={p} links={textLinks(p)} /></Rise>
+      {cardDonate(p) && <Rise i={i++} className="st-row"><DonateButton p={p} /></Rise>}
       {p.widgets.discord.enabled && <Rise i={i++} className="st-row"><Presence p={p} bare={false} /></Rise>}
       {cardPlayer(p) && <Rise i={i++} className="st-row"><Player p={p} /></Rise>}
     </div>
@@ -467,6 +471,7 @@ const Pane = ({ p, frame, reduce }) => {
         <Meta p={p} line skip={["views"]} />
         <Icons p={p} links={withTikTok(p, socialLinks(p))} size={28} />
         <div className="st-row"><Pills p={p} links={textLinks(p)} /></div>
+        <DonateButton p={p} />
         {cardPlayer(p) && <div className="st-row"><Player p={p} /></div>}
         {p.widgets.discord.enabled && <div className="st-row"><Presence p={p} bare={false} /></div>}
         <CardOverlay p={p} reduce={reduce} />
@@ -501,6 +506,7 @@ const Portrait = ({ p, frame, reduce }) => {
           <Meta p={p} line />
           <Icons p={p} links={withTikTok(p, socialLinks(p))} size={26} />
           <Pills p={p} links={textLinks(p)} />
+          <DonateButton p={p} />
           {cardPlayer(p) && <Player p={p} />}
           {p.widgets.discord.enabled && <Presence p={p} bare={false} />}
         </div>

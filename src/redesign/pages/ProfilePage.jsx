@@ -13,6 +13,7 @@ import { PageView, stacksPages } from '../components/ProfilePages';
 import { mainSiteUrl, profileFromHost, reportUrl } from '../../shared/profileHost.js';
 import { playTabTitle, tabTitleFrames } from '../lib/tabTitle';
 import { pointerCss } from '../lib/pointers';
+import { DonateButton } from '../components/DonateView';
 
 // `hostUsername` is set when the page is opened as name.user.pet.
 export default function ProfilePage({ hostUsername = '' }) {
@@ -236,6 +237,7 @@ export default function ProfilePage({ hostUsername = '' }) {
         {entered && <ProfileShare url={address} name={profile.displayName || profile.username} reportHref={reportUrl(normalized)} />}
         <span className="flex items-center gap-1.5 pl-1 text-xs text-white/60"><Eye className="h-3.5 w-3.5" />{views ?? db.users[normalized]?.profile.views ?? 0}</span>
       </div>
+      {entered && <div className="absolute right-4 top-[max(1rem,env(safe-area-inset-top))] z-20"><DonateButton p={profile} corner /></div>}
       <a href={mainSiteUrl('/')} className="absolute bottom-[max(.75rem,env(safe-area-inset-bottom))] right-4 z-20 text-white/70"><Logo className="scale-75" /></a>
     </div>
   );

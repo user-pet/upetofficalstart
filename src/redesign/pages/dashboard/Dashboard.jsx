@@ -18,6 +18,7 @@ import {
   Sparkles,
   Globe,
   Share2,
+  HandHeart,
 } from "lucide-react";
 import { useStore } from "../../lib/store";
 import { useHelpAuth } from "../../../help/context/HelpAuth.jsx";
@@ -39,6 +40,7 @@ const VisitorAnalytics = lazyWithRetry(() => import("./VisitorAnalytics"), "dash
 const Modview = lazyWithRetry(() => import("./Modview"), "dashboard-modview");
 const Presets = lazyWithRetry(() => import("./Presets"), "dashboard-profiles");
 const Domain = lazyWithRetry(() => import("./Domain"), "dashboard-domain");
+const Donations = lazyWithRetry(() => import("./Donations"), "dashboard-donations");
 const Share = lazyWithRetry(() => import("./Domain").then((module) => ({ default: module.SharePage })), "dashboard-share");
 
 const PAGES = {
@@ -52,6 +54,7 @@ const PAGES = {
   modview: Modview,
   domain: Domain,
   share: Share,
+  donations: Donations,
 };
 const warm = (id) => PAGES[id]?.preload?.().catch(() => {});
 
@@ -62,6 +65,7 @@ const NAV = [
   ["editor", "Profile editor", PenLine, "Your page"],
   ["profiles", "Saved looks", GalleryVerticalEnd, "Your page"],
   ["badges", "Badges", Award, "Your page"],
+  ["donations", "Donations", HandHeart, "Your page"],
   ["domain", "Your domain", Globe, "Domain"],
   ["share", "Share settings", Share2, "Domain"],
   ["leaderboard", "Leaderboard", Trophy, "Community"],
@@ -284,6 +288,7 @@ export default function Dashboard() {
             <Route path="badges" element={<Badges />} />
             <Route path="domain" element={<Domain />} />
             <Route path="share" element={<Share />} />
+            <Route path="donations" element={<Donations />} />
             <Route path="leaderboard" element={<Leaderboard />} />
             <Route path="settings" element={<Settings />} />
             <Route path="visitors" element={isFounder ? <VisitorAnalytics /> : <Navigate to="/dashboard/overview" replace />} />

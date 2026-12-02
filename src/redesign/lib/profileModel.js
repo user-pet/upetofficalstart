@@ -7,6 +7,7 @@ import { profileName } from '../../shared/profileIdentity.js';
 import { BADGE_ORDER, OFFICIAL_BADGES, REFERRAL_BADGES, orderBadges } from './profileGrants.js';
 import { sanitizeMusicEmbed } from '../../shared/musicEmbeds.js';
 import { cleanDiscordCode } from '../../shared/discordDomain.js';
+import { DONATE_DEFAULTS, sanitizeDonate } from '../../shared/donate.js';
 
 // Browser tab, search listing and link previews. Defaults keep things as they were.
 export const SHARE_DEFAULTS = Object.freeze({ tabIcon: 'site', tabIconUrl: '', tabTitles: [], tabEffect: 'none', tabSpeed: 3, searchable: true, searchDescription: '', image: 'avatar', imageUrl: '', blur: false, color: '', caption: 'auto', captionText: '' });
@@ -90,6 +91,8 @@ export const defaultProfile = (username = '') => ({
   share: { ...SHARE_DEFAULTS, tabTitles: [] },
   // name.user.pet: the code Discord gives to show it on a Discord profile.
   domain: { discord: '', subdomain: true },
+  // donate.user.pet/name and the profile's donate button (PayPal).
+  donate: sanitizeDonate(DONATE_DEFAULTS),
   views: 0,
   viewHistory: [],
   badges: [],
@@ -289,6 +292,7 @@ export function sanitizeRedesignProfile(source = {}, username = '') {
     pageStyle,
     share: sanitizeShare(source.share),
     domain: { discord: cleanDiscordCode(source.domain?.discord), subdomain: source.domain?.subdomain !== false },
+    donate: sanitizeDonate(source.donate),
     views: clamp(source.views, 0, Number.MAX_SAFE_INTEGER, 0),
     viewHistory: Array.isArray(source.viewHistory) ? source.viewHistory.slice(-30).map((row) => ({ day: text(row?.day, 10), count: clamp(row?.count, 0, 1000000, 0) })) : [],
     badges,

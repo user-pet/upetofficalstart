@@ -5,8 +5,16 @@ user.pet is a link-in-bio platform competing with Linktree, guns.lol, noiz.bio a
 The selling point is NOT usernames or UIDs. It is **you**: deep customization of your own page.
 Public URLs are `user.pet/{username}`. The live site is currently an "Under Construction" page.
 
-## Shops and donations: PAUSED
-Shops (selling from a profile) and donations are **not live and must not be built or enabled**.
+## Donations: PayPal (owner, 2026-12-02)
+The owner asked for member donations through PayPal. Built on branch `feat/donations`:
+- Dashboard › Donations (`pages/dashboard/Donations.jsx`): PayPal.me name, currency, amounts, goal, story, full look settings, the profile's donate button, and a "Support user.pet" box (`PROJECT_PAYPAL_URL` in `src/shared/links.js`, empty until the project's PayPal exists).
+- Public page at `donate.user.pet/name` (host check `isDonateHost` in `src/shared/donate.js`) and `user.pet/name/donate` (used on previews and localhost). Renderer: `components/DonateView.jsx`, `styles/donate.css` (frozen profile styling, never site tokens).
+- Settings live in `profile.donate` inside the published profile document, so no Firestore rules change. Cleaned by `sanitizeDonate`; tests in `tests/donate.test.mjs`.
+- Money goes visitor → PayPal.me → owner. We never handle card data or money, and take no fee. A real "Connect with PayPal" sign-in would need a PayPal developer app (and partner approval for anything that routes payments); not built.
+- To look at it locally without Firebase, run the design preview: `npx vite --config vite.preview.config.js` and open `/dashboard/donations`.
+
+## Shops: PAUSED
+Shops (selling from a profile) are **not live and must not be built or enabled**. (Donations: see above.)
 - No pages, routes, nav items, tabs, buttons, marketing copy or checkout code for them.
 - Leftover data (`profile.shop`) is preserved but never rendered; old `/:username/shop` URLs redirect to the profile.
 - When they return, payments use **Stripe Connect**. Never handle card data or money ourselves. Plan it before writing code.

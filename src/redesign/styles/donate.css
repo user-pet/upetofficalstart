@@ -1,0 +1,143 @@
+/*
+ * Donation pages and the profile's donate button. Part of the public
+ * renderer: every colour comes from the owner's own settings (set as
+ * variables in DonateView.jsx), never from site tokens.
+ */
+.dn {
+  --dn-text: #ffffff;
+  --dn-muted: rgb(255 255 255 / 0.7);
+  --dn-faint: rgb(255 255 255 / 0.45);
+  --dn-line: rgb(255 255 255 / 0.14);
+  --dn-accent: #ff3d8b;
+  --dn-on-accent: #ffffff;
+  --dn-surface: rgb(20 18 24 / 0.85);
+  --dn-radius: 20px;
+  --dn-radius-in: 12px;
+  width: 100%;
+  max-width: 30rem;
+  margin: 0 auto;
+  color: var(--dn-text);
+  font-family: var(--dn-font, var(--profile-font, inherit));
+}
+.dn[data-layout="split"] { max-width: 52rem; }
+.dn-card {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--dn-line);
+  border-radius: var(--dn-radius);
+  background: var(--dn-surface);
+}
+.dn[data-layout="minimal"] .dn-card { border: 0; background: transparent; }
+.dn-body { display: flex; flex-direction: column; gap: 1.1rem; padding: 1.75rem; }
+.dn[data-layout="minimal"] .dn-body { align-items: center; padding: 1rem 0; text-align: center; }
+.dn-cover { position: relative; aspect-ratio: 16 / 7; overflow: hidden; background: var(--dn-line); }
+.dn-cover img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.dn[data-layout="split"] .dn-card { display: grid; }
+@media (min-width: 720px) {
+  .dn[data-layout="split"] .dn-card { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); }
+  .dn[data-layout="split"] .dn-cover { aspect-ratio: auto; min-height: 100%; }
+}
+.dn-who { display: flex; align-items: center; gap: 0.75rem; min-width: 0; }
+.dn[data-layout="minimal"] .dn-who { flex-direction: column; }
+.dn-who-name { font-size: 0.95rem; font-weight: 600; line-height: 1.2; }
+.dn-who-handle { font-size: 0.8rem; color: var(--dn-faint); }
+.dn-title {
+  margin: 0;
+  font-family: var(--dn-headline, var(--dn-font, inherit));
+  font-size: clamp(1.6rem, 4vw, 2.1rem);
+  font-weight: 700;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+.dn-story { margin: 0; color: var(--dn-muted); font-size: 0.95rem; line-height: 1.55; white-space: pre-line; overflow-wrap: anywhere; }
+.dn-goal { display: grid; gap: 0.45rem; width: 100%; }
+.dn-goal-top { display: flex; justify-content: space-between; gap: 1rem; font-size: 0.85rem; color: var(--dn-muted); }
+.dn-goal-top strong { color: var(--dn-text); font-weight: 600; }
+.dn-goal-bar { height: 0.5rem; overflow: hidden; border-radius: 999px; background: var(--dn-line); }
+.dn-goal-fill { height: 100%; border-radius: inherit; background: var(--dn-accent); }
+.dn-amounts { display: grid; grid-template-columns: repeat(auto-fit, minmax(4.5rem, 1fr)); gap: 0.5rem; width: 100%; }
+.dn-amount {
+  height: 2.9rem;
+  border: 1px solid var(--dn-line);
+  border-radius: var(--dn-radius-in);
+  background: transparent;
+  color: var(--dn-text);
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+.dn-amount:hover { border-color: var(--dn-accent); }
+.dn-amount[aria-pressed="true"] { border-color: var(--dn-accent); background: var(--dn-accent-soft); }
+.dn-custom {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  width: 100%;
+  height: 2.9rem;
+  padding: 0 0.9rem;
+  border: 1px solid var(--dn-line);
+  border-radius: var(--dn-radius-in);
+  color: var(--dn-muted);
+}
+.dn-custom:focus-within { border-color: var(--dn-accent); }
+.dn-custom input { min-width: 0; flex: 1; border: 0; background: transparent; color: var(--dn-text); font: inherit; font-size: 1rem; outline: none; }
+.dn-pay {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  width: 100%;
+  height: 3.2rem;
+  border-radius: var(--dn-radius-in);
+  background: var(--dn-accent);
+  color: var(--dn-on-accent);
+  font-size: 1rem;
+  font-weight: 700;
+  text-decoration: none;
+  transition: filter 0.15s, transform 0.15s;
+}
+.dn-pay:hover { filter: brightness(1.08); }
+.dn-pay:active { transform: translateY(1px); }
+.dn-pay[aria-disabled="true"] { opacity: 0.45; pointer-events: none; }
+.dn-pay svg { width: 1.1rem; height: 1.1rem; }
+.dn-thanks { margin: 0; padding: 0.75rem 0.9rem; border-radius: var(--dn-radius-in); background: var(--dn-accent-soft); font-size: 0.9rem; }
+.dn-note { margin: 0; color: var(--dn-faint); font-size: 0.75rem; line-height: 1.5; }
+.dn-links { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.75rem; font-size: 0.85rem; }
+.dn-links a { color: var(--dn-muted); text-decoration: none; }
+.dn-links a:hover { color: var(--dn-text); }
+.dn-closed { color: var(--dn-muted); font-size: 0.95rem; }
+
+/* The donate button on a profile. */
+.dn-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5em;
+  border: 1.5px solid var(--dn-btn-bg);
+  border-radius: var(--dn-btn-radius, 12px);
+  background: var(--dn-btn-bg);
+  color: var(--dn-btn-text);
+  font: inherit;
+  font-weight: 650;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: filter 0.15s, transform 0.15s;
+}
+.dn-btn:hover { filter: brightness(1.1); transform: translateY(-1px); }
+.dn-btn[data-style="soft"] { border-color: transparent; background: var(--dn-btn-soft); color: var(--dn-btn-ink); }
+.dn-btn[data-style="outline"] { background: transparent; color: var(--dn-btn-ink); }
+.dn-btn[data-size="sm"] { height: 2.1rem; padding: 0 0.85rem; font-size: 0.8rem; }
+.dn-btn[data-size="md"] { height: 2.6rem; padding: 0 1.1rem; font-size: 0.9rem; }
+.dn-btn[data-size="lg"] { height: 3.1rem; padding: 0 1.4rem; font-size: 1rem; }
+.dn-btn[data-full] { width: 100%; }
+.dn-btn svg { width: 1.15em; height: 1.15em; flex-shrink: 0; }
+.dn-btn-row { display: flex; justify-content: center; width: 100%; }
+[data-profile-layout="duo"] .dn-btn-row,
+[data-profile-layout="portrait"] .dn-btn-row { justify-content: flex-start; }
+@media (prefers-reduced-motion: reduce) {
+  .dn-btn, .dn-pay { transition: none; }
+  .dn-btn:hover { transform: none; }
+}

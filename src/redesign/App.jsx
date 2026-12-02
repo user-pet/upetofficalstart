@@ -1,6 +1,7 @@
 import { Suspense, useEffect, useLayoutEffect } from "react";
 import { BrowserRouter, Routes, Route, useLocation, Navigate, useParams } from "react-router-dom";
 import { profileFromHost } from '../shared/profileHost.js';
+import { isDonateHost } from '../shared/donate.js';
 import { Toaster } from "sonner";
 import { StoreProvider, useStore } from "./lib/store";
 import { Header } from "./components/Header";
@@ -12,6 +13,7 @@ import { RouteErrorBoundary, RouteLoading } from './components/RouteState';
 
 const Explore = lazyWithRetry(() => import('./pages/Explore'), 'explore');
 const ProfilePage = lazyWithRetry(() => import('./pages/ProfilePage'), 'profile');
+const DonatePage = lazyWithRetry(() => import('./pages/DonatePage'), 'donate');
 const Dashboard = lazyWithRetry(() => import('./pages/dashboard/DashboardRoute'), 'dashboard');
 const ComingSoon = lazyWithRetry(() => import('./pages/ComingSoon'), 'coming-soon');
 const Login = lazyWithRetry(() => import('./pages/Login'), 'login');
@@ -32,6 +34,7 @@ const dashboardImports = {
   settings: () => import('./pages/dashboard/Settings'),
   visitors: () => import('./pages/dashboard/VisitorAnalytics'),
   modview: () => import('./pages/dashboard/Modview'),
+  donations: () => import('./pages/dashboard/Donations'),
 };
 
 const NAMES = { "": "Home", explore: "Explore", legal: "Legal", login: "Login", privacy: "Privacy", terms: "Terms", support: "Support", status: "Status", changelog: "Changelog", 'business-verification': 'Business verification', auth: "Account", claim: "Claim your name", biz: "Business mode", marketplace: "Marketplace", 'shop-auth': "Account" };
@@ -132,6 +135,7 @@ function HostProfileApp() {
         <BrowserRouter>
           <RouteErrorBoundary><Suspense fallback={<RouteLoading />}><Routes>
             <Route path="/" element={<ProfilePage hostUsername={hostProfile} />} />
+            <Route path="/donate" element={<DonatePage username={hostProfile} />} />
             <Route path="/:page" element={<ProfilePage hostUsername={hostProfile} />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes></Suspense></RouteErrorBoundary>
@@ -150,7 +154,36 @@ const AccountLinkRedirect = () => {
   return null;
 };
 
+// donate.user.pet/name: donation pages only.
+const donateHost = typeof window !== 'undefined' && isDonateHost(window.location.hostname);
+
+// donate.user.pet with no name goes to the main site.
+const RedirectHome = () => {
+  useEffect(() => {
+    const { protocol, hostname, port } = window.location;
+    window.location.replace(`${protocol}//${hostname.replace(/^donate\./, '')}${port ? `:${port}` : ''}/`);
+  }, []);
+  return null;
+};
+
+function DonateHostApp() {
+  return (
+    <StoreProvider>
+      <div className="App">
+        <BrowserRouter>
+          <RouteErrorBoundary><Suspense fallback={<RouteLoading />}><Routes>
+            <Route path="/:username" element={<DonatePage />} />
+            <Route path="*" element={<RedirectHome />} />
+          </Routes></Suspense></RouteErrorBoundary>
+        </BrowserRouter>
+        <Themed />
+      </div>
+    </StoreProvider>
+  );
+}
+
 function App() {
+  if (donateHost) return <DonateHostApp />;
   if (hostProfile) return <HostProfileApp />;
   return (
     <StoreProvider>
@@ -182,6 +215,7 @@ function App() {
             <Route path="/biz/:id" element={<Navigate to="/" replace />} />
             <Route path="/:username/shop/chat/:threadId" element={<RetiredProfilePage />} />
             <Route path="/:username/shop" element={<RetiredProfilePage />} />
+            <Route path="/:username/donate" element={<DonatePage />} />
             <Route path="/:username/:page" element={<ProfilePage />} />
             <Route path="/:username" element={<ProfilePage />} />
           </Routes></Suspense></RouteErrorBoundary>

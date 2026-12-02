@@ -109,7 +109,9 @@ export function sanitizeDonate(source) {
     look: { cover: imageUrl(look.cover), accent: hex(look.accent, '') },
     button: {
       show: button.show !== false,
-      label: line(button.label, 32).trim() || f.button.label,
+      // Kept as typed (spaces, even empty) so the box edits normally; the button
+      // falls back to the default label when it's blank.
+      label: line(button.label ?? f.button.label, 32),
       icon: oneOf(button.icon, DONATE_ICONS, f.button.icon),
       style: oneOf(button.style, DONATE_BUTTON_STYLES, f.button.style),
       size: oneOf(button.size, DONATE_BUTTON_SIZES, f.button.size),

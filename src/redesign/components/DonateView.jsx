@@ -416,7 +416,7 @@ export function DonateButton({ p, corner = false }) {
       }}
     >
       {Icon && <Icon aria-hidden="true" />}
-      {b.label}
+      {b.label.trim() || "Support me"}
     </a>
   );
   return corner ? button : <div className="dn-btn-row">{button}</div>;

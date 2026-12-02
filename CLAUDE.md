@@ -7,11 +7,12 @@ Public URLs are `user.pet/{username}`. The live site is currently an "Under Cons
 
 ## Donations: PayPal (owner, 2026-12-02)
 The owner asked for member donations through PayPal. Built on branch `feat/donations`:
-- Dashboard › Donations (`pages/dashboard/Donations.jsx`): PayPal.me name, currency, amounts, goal, story, full look settings, the profile's donate button, and a "Support user.pet" box (`PROJECT_PAYPAL_URL` in `src/shared/links.js`, empty until the project's PayPal exists).
-- Public page at `donate.user.pet/name` (host check `isDonateHost` in `src/shared/donate.js`) and `user.pet/name/donate` (used on previews and localhost). Renderer: `components/DonateView.jsx`, `styles/donate.css` (frozen profile styling, never site tokens).
-- Settings live in `profile.donate` inside the published profile document, so no Firestore rules change. Cleaned by `sanitizeDonate`; tests in `tests/donate.test.mjs`.
-- Money goes visitor → PayPal.me → owner. We never handle card data or money, and take no fee. A real "Connect with PayPal" sign-in would need a PayPal developer app (and partner approval for anything that routes payments); not built.
-- To look at it locally without Firebase, run the design preview: `npx vite --config vite.preview.config.js` and open `/dashboard/donations`.
+- **Own dashboard** at `donate.user.pet/name/donations` (`/name/donations` on previews and localhost): `pages/donations/` (`DonationsRoute` guard, `DonationsApp` with Overview, Edit page, Supporters, PayPal, Profile button; `DonateSetup` first-run steps: what it's for, title and story, money and goal, photo, PayPal, review, publish). Dashboard › Donations (`pages/dashboard/Donations.jsx`) only redirects there. Same draft and Save bar as the editor.
+- Sign-in on donate.user.pet: the main site asks `/api/donate?action=handoff` for a one-time code (hashed in `authHandoffs`, 60 s) and sends `#h=code`; donate.user.pet swaps it via `action=redeem` for a Firebase custom token.
+- Public page at `donate.user.pet/name` (host check `isDonateHost` in `src/shared/donate.js`) and `user.pet/name/donate`: fundraiser layout (photo, title, organiser, story, notes from supporters; sticky panel with progress, Donate, Share) on the profile's own background. Renderer: `components/DonateView.jsx`, `styles/donate.css` (container queries; frozen profile styling, never site tokens).
+- PayPal: `server/paypal.js`, `api/donate.js`, `api/paypal-callback.js`. "Connect PayPal" is Log in with PayPal; gifts are Orders v2 with the creator as payee (PayPal's buttons and card fields, captured on our server, payee checked). Not connected → PayPal.me link fallback. Needs `PAYPAL_CLIENT_ID`, `PAYPAL_CLIENT_SECRET`, `PAYPAL_ENV` (sandbox|live) in Vercel and the return URL `https://<host>/api/paypal-callback` in the PayPal app. Admin-only collections: `paypalConnections`, `donationTotals`, `authHandoffs`; gifts in `donations/paypal_<orderId>`.
+- Settings live in `profile.donate` (cleaned by `sanitizeDonate`; tests in `tests/donate.test.mjs`). We never handle card data or hold money, and take no fee. The "Support user.pet" box uses `PROJECT_PAYPAL_URL` in `src/shared/links.js` (empty for now).
+- Look locally without Firebase: `npx vite --config vite.preview.config.js`, then `/dashboard/donations` (setup and dashboard) and `/yourname/donate` (public page).
 
 ## Shops: PAUSED
 Shops (selling from a profile) are **not live and must not be built or enabled**. (Donations: see above.)

@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { cleanPaypalName, donatePageUrl, donationsOpen, formatAmount, isDonateHost, paypalLink, sanitizeDonate, DONATE_DEFAULTS } from '../src/shared/donate.js';
+import { readState, safeBack, signState } from '../server/paypal.js';
 import { sanitizeRedesignProfile } from '../src/redesign/lib/profileModel.js';
 import { profileFromHost } from '../src/shared/profileHost.js';
 
@@ -34,18 +35,18 @@ test('settings are cleaned and default to off', () => {
   assert.deepEqual(d.amounts, DONATE_DEFAULTS.amounts);
   const dirty = sanitizeDonate({
     enabled: true, paypal: 'paypal.me/lampy', currency: 'BTC', amounts: [5, 5, -1, 0, 'x', 20, 30, 40, 50],
-    title: 'a'.repeat(200), look: { layout: 'weird', accent: 'red', bgImage: 'javascript:alert(1)', cover: 'https://x.test/a.png', cardAlpha: 7 },
+    kind: 'shop', setupDone: 'yes', title: 'a'.repeat(200), look: { accent: 'red', cover: 'https://x.test/a.png' },
     button: { placement: 'nowhere', icon: '<svg>', radius: 900, color: '#ABCDEF' }, goal: { enabled: 1, target: -5, raised: 1e9 },
   });
   assert.equal(dirty.paypal, 'lampy');
   assert.equal(dirty.currency, 'GBP');
   assert.deepEqual(dirty.amounts, [5, 20, 30, 40]);
   assert.equal(dirty.title.length, 60);
-  assert.equal(dirty.look.layout, 'card');
+  assert.equal(dirty.kind, 'support', 'unknown kinds fall back');
+  assert.equal(dirty.setupDone, true);
+  assert.equal(sanitizeDonate({ look: { cover: 'javascript:alert(1)' } }).look.cover, '');
   assert.equal(dirty.look.accent, '');
-  assert.equal(dirty.look.bgImage, '');
   assert.equal(dirty.look.cover, 'https://x.test/a.png');
-  assert.equal(dirty.look.cardAlpha, 1);
   assert.equal(dirty.button.placement, 'card');
   assert.equal(dirty.button.icon, 'heart');
   assert.equal(dirty.button.radius, 40);
@@ -53,7 +54,7 @@ test('settings are cleaned and default to off', () => {
   assert.equal(dirty.goal.target, 100);
   assert.equal(dirty.goal.raised, 10000);
   assert.equal(donationsOpen(dirty), true);
-  assert.equal(donationsOpen({ enabled: true, paypal: '' }), false, 'needs a PayPal name');
+  assert.equal(sanitizeDonate({ kind: 'goal' }).kind, 'goal');
 });
 
 test('profiles carry donation settings through a save', () => {
@@ -76,8 +77,20 @@ test('donate.user.pet is its own host and never a profile', () => {
 });
 
 test('nothing here handles money: no Stripe, no card fields', () => {
-  for (const file of ['src/shared/donate.js', 'src/redesign/components/DonateView.jsx', 'src/redesign/pages/DonatePage.jsx', 'src/redesign/pages/dashboard/Donations.jsx']) {
+  for (const file of ['src/shared/donate.js', 'src/redesign/components/DonateView.jsx', 'src/redesign/pages/DonatePage.jsx', 'src/redesign/pages/dashboard/Donations.jsx', 'src/redesign/pages/donations/DonationsApp.jsx', 'src/redesign/pages/donations/DonateSetup.jsx', 'src/redesign/pages/donations/donationsKit.jsx', 'api/donate.js', 'server/paypal.js']) {
     const source = readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
     assert.doesNotMatch(source, /stripe|card ?number|cvc|cvv/i, file);
   }
+});
+
+
+test('PayPal connect: signed state, only our own paths back', () => {
+  process.env.PAYPAL_CLIENT_SECRET = 'test-secret';
+  const state = signState({ uid: 'u1', back: '/lamp/donations/paypal' });
+  assert.deepEqual(readState(state), { uid: 'u1', back: '/lamp/donations/paypal' });
+  const [payload, mac] = state.split('.');
+  assert.equal(readState(payload + '.' + mac.slice(0, -2) + (mac.endsWith('AA') ? 'BB' : 'AA')), null, 'tampered');
+  assert.equal(readState('nonsense'), null);
+  for (const bad of ['https://evil.test/', '//evil.test', '/a/../b', '/a b', 'lamp', '/x?y=1']) assert.equal(safeBack(bad), '/', bad);
+  assert.equal(safeBack('/lamp/donations'), '/lamp/donations');
 });

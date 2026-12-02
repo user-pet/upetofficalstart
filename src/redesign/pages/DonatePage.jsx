@@ -12,12 +12,30 @@ const siteHome = () => {
   return hostname.startsWith("donate.") ? `${protocol}//${hostname.slice(7)}${port ? `:${port}` : ""}/` : "/";
 };
 
+// Totals, recent supporters and whether PayPal is connected, from our server.
+// Missing (local dev, no API) means "not connected": the page still works
+// with a PayPal.me link.
+export function useDonateLive(username) {
+  const [live, setLive] = useState(null);
+  useEffect(() => {
+    if (!username) return undefined;
+    let active = true;
+    fetch(`/api/donate?action=page&username=${encodeURIComponent(username)}`)
+      .then((response) => (response.ok ? response.json() : null))
+      .then((result) => active && setLive(result))
+      .catch(() => active && setLive(null));
+    return () => { active = false; };
+  }, [username]);
+  return live;
+}
+
 // donate.user.pet/name (and user.pet/name/donate).
 export default function DonatePage({ username: fixed = "" }) {
   const params = useParams();
   const username = String(fixed || params.username || "").toLowerCase();
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
+  const live = useDonateLive(username);
 
   useEffect(() => {
     setLoading(true);
@@ -53,8 +71,8 @@ export default function DonatePage({ username: fixed = "" }) {
   return (
     <div className="fixed inset-0 z-0 h-[100dvh]" data-testid="donate-page">
       <ProfileScene p={donateScene(profile)} scrollable pageNav={false} className="h-full w-full">
-        <div className="w-full pt-[6vh]">
-          <DonateView p={profile} />
+        <div className="w-full pt-[4vh]">
+          <DonateView p={profile} live={live} />
         </div>
       </ProfileScene>
       <a href={siteHome()} className="absolute bottom-[max(.75rem,env(safe-area-inset-bottom))] right-4 z-20 text-white/70"><Logo className="scale-75" /></a>

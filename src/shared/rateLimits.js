@@ -31,4 +31,6 @@ export const RATE_LIMITS = Object.freeze({
   publicReadBurst: { max: 120, windowMs: 60 * 1000 },
   // Signed-in writes that aren't uploads (saved looks, own address): per IP per server instance.
   accountWriteBurst: { max: 30, windowMs: 10 * 60 * 1000 },
+  // Donation checkouts and donate.user.pet sign-ins: per IP per server instance.
+  donateBurst: { max: 20, windowMs: 60 * 1000 },
 });

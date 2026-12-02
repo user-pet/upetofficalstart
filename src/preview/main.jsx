@@ -4,7 +4,9 @@ import { BrowserRouter, Routes, Route, Navigate, Link } from "react-router-dom";
 import { Toaster } from "sonner";
 import { StoreProvider, useStore } from "./store";
 import DashboardRoute from "../redesign/pages/dashboard/DashboardRoute";
+import DonationsRoute from "../redesign/pages/donations/DonationsRoute";
 import { ProfileScene } from "../redesign/components/ProfileCard";
+import { DonateView, donateScene } from "../redesign/components/DonateView";
 import "../redesign/index.css";
 // Static demo: API requests are answered locally, never forwarded to a live service.
 const nativeFetch = window.fetch.bind(window);
@@ -57,12 +59,30 @@ function PublicPreview() {
     </>
   );
 }
+// The public donation page with made-up totals, to check the layout.
+function DonatePreview() {
+  const { user } = useStore();
+  const live = { connected: false, raised: 42, count: 3, supporters: [
+    { name: "Sam", amount: 10, currency: "GBP", message: "Can't wait for the new songs.", at: Date.now() - 3600000 },
+    { name: "Alex", amount: 0, currency: "GBP", message: "", at: Date.now() - 86400000 },
+    { name: "Jo", amount: 5, currency: "GBP", message: "Good luck!", at: Date.now() - 172800000 },
+  ] };
+  return (
+    <div className="fixed inset-0 h-[100dvh]">
+      <ProfileScene p={donateScene({ ...user.profile, audio: { ...user.profile.audio, autoplay: false } })} scrollable pageNav={false} className="h-full w-full">
+        <div className="w-full pt-[4vh]"><DonateView p={user.profile} live={live} /></div>
+      </ProfileScene>
+    </div>
+  );
+}
 createRoot(document.getElementById("root")).render(
   <StoreProvider>
     <BrowserRouter>
       <Routes>
         <Route path="/dashboard/*" element={<DashboardRoute />} />
         <Route path="/yourname" element={<PublicPreview />} />
+        <Route path="/yourname/donate" element={<DonatePreview />} />
+        <Route path="/:username/donations/*" element={<DonationsRoute />} />
         <Route
           path="*"
           element={<Navigate to="/dashboard/overview" replace />}

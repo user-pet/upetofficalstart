@@ -110,3 +110,7 @@ export async function consumeInviteSignupQuota(email, at = Date.now()) {
     tx.set(ref, { windowStart: current ? start : at, count: current + 1 });
   });
 }
+
+export function checkDonateBurst(request, at = Date.now()) {
+  return checkAnonymousBurst(request, 'donateBurst', at);
+}

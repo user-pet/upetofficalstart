@@ -42,7 +42,7 @@ const ENTRANCE_ALIASES = { condense: 'zoom', origin: 'rise', deal: 'flip', trace
 const FRAME_FROM_ENTRANCE = { trace: 'trace', signal: 'signal', circuit: 'circuit', blueprint: 'blueprint', lock: 'corners' };
 const CURSOR_ALIASES = { splash: 'ripple', blob: 'dot', spotlight: 'dot', pixel: 'trail' };
 const TILE_SIZE_ALIASES = { half: 'small', full: 'wide' };
-const RESERVED_PAGE_SLUGS = ['shop', 'donate', 'chat', 'api', 'edit'];
+const RESERVED_PAGE_SLUGS = ['shop', 'donate', 'donations', 'chat', 'api', 'edit'];
 const slug = (value) => String(value || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 24);
 const timeZone = (value) => {
   const zone = text(value, 64);

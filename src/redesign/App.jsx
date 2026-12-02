@@ -14,6 +14,7 @@ import { RouteErrorBoundary, RouteLoading } from './components/RouteState';
 const Explore = lazyWithRetry(() => import('./pages/Explore'), 'explore');
 const ProfilePage = lazyWithRetry(() => import('./pages/ProfilePage'), 'profile');
 const DonatePage = lazyWithRetry(() => import('./pages/DonatePage'), 'donate');
+const DonationsRoute = lazyWithRetry(() => import('./pages/donations/DonationsRoute'), 'donations');
 const Dashboard = lazyWithRetry(() => import('./pages/dashboard/DashboardRoute'), 'dashboard');
 const ComingSoon = lazyWithRetry(() => import('./pages/ComingSoon'), 'coming-soon');
 const Login = lazyWithRetry(() => import('./pages/Login'), 'login');
@@ -172,6 +173,7 @@ function DonateHostApp() {
       <div className="App">
         <BrowserRouter>
           <RouteErrorBoundary><Suspense fallback={<RouteLoading />}><Routes>
+            <Route path="/:username/donations/*" element={<DonationsRoute />} />
             <Route path="/:username" element={<DonatePage />} />
             <Route path="*" element={<RedirectHome />} />
           </Routes></Suspense></RouteErrorBoundary>
@@ -216,6 +218,7 @@ function App() {
             <Route path="/:username/shop/chat/:threadId" element={<RetiredProfilePage />} />
             <Route path="/:username/shop" element={<RetiredProfilePage />} />
             <Route path="/:username/donate" element={<DonatePage />} />
+            <Route path="/:username/donations/*" element={<DonationsRoute />} />
             <Route path="/:username/:page" element={<ProfilePage />} />
             <Route path="/:username" element={<ProfilePage />} />
           </Routes></Suspense></RouteErrorBoundary>

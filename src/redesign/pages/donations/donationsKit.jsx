@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { toast } from "sonner";
-import { ImagePlus, Trash2 } from "lucide-react";
+import { Expand, ImagePlus, Trash2, X } from "lucide-react";
 import { fileToDataUrl } from "../../lib/store";
 import { ghostCls } from "../../components/Controls";
-import { Iphone } from "../../components/ui/iphone";
 import { ProfileScene } from "../../components/ProfileCard";
 import { DonateView, donateScene } from "../../components/DonateView";
 import { auth } from "../../../shared/firebase.js";
@@ -125,19 +125,102 @@ const inert = (event) => {
   if (event.target.closest("a")) event.preventDefault();
 };
 
-// The donation page in a phone, live. Totals come from `status`.
-export function PhonePreview({ profile, status, className = "ws-phone-dock", start = "page" }) {
-  const live = useMemo(() => ({ connected: false, raised: Number(status?.totals?.[profile.donate?.currency] || 0), count: status?.count || 0, supporters: (status?.supporters || []).map((s) => (s.hidden ? { ...s, amount: 0 } : s)) }),[status, profile.donate?.currency]);
+const liveOf = (profile, status) => ({
+  connected: false,
+  raised: Number(status?.totals?.[profile.donate?.currency] || 0),
+  count: status?.count || 0,
+  supporters: (status?.supporters || []).map((s) => (s.hidden ? { ...s, amount: 0 } : s)),
+});
+
+// The donation page as visitors see it, drawn into whatever box holds it.
+function PageRender({ profile, status, top = "2.5rem" }) {
+  const live = useMemo(() => liveOf(profile, status), [profile, status]);
   return (
-    <aside className={className} data-testid="donate-preview" aria-label="Live preview">
-      <p className="label mb-3 flex items-center gap-2 text-primary"><span className="size-1.5 rounded-full bg-primary" aria-hidden="true" />Live preview</p>
-      <Iphone style={{ height: "var(--phone-h, 40rem)", width: "auto" }}>
-        <div className="editor-preview-frame relative isolate h-full w-full overflow-hidden" onClickCapture={inert}>
-          <ProfileScene p={donateScene({ ...profile, audio: { ...profile.audio, autoplay: false } })} scrollable pageNav={false} className="h-full w-full">
-            <div className="w-full pt-10"><DonateView p={profile} live={live} preview start={start} /></div>
-          </ProfileScene>
+    <div className="editor-preview-frame relative isolate h-full w-full overflow-hidden" onClickCapture={inert}>
+      <ProfileScene p={donateScene({ ...profile, audio: { ...profile.audio, autoplay: false } })} scrollable pageNav={false} className="h-full w-full">
+        <div className="w-full" style={{ paddingTop: top }}><DonateView p={profile} live={live} preview /></div>
+      </ProfileScene>
+    </div>
+  );
+}
+
+// Full screen, desktop size. Esc or the close button shuts it.
+export function FullPreview({ profile, status, address, onClose }) {
+  useEffect(() => {
+    const onKey = (event) => event.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => { window.removeEventListener("keydown", onKey); document.body.style.overflow = overflow; };
+  }, [onClose]);
+  return createPortal(
+    <div className="fixed inset-0 z-[70] flex flex-col bg-background" role="dialog" aria-modal="true" aria-label="Page preview" data-testid="donate-full-preview">
+      <div className="flex h-12 shrink-0 items-center gap-3 border-b border-line px-4">
+        <span className="size-1.5 rounded-full bg-primary" aria-hidden="true" />
+        <p className="text-sm text-foreground">Preview</p>
+        <p className="hidden truncate rounded-sm bg-surface-raised px-2 py-1 text-xs tabular-nums text-faint sm:block">{address}</p>
+        <button type="button" onClick={onClose} className="ml-auto inline-flex h-8 items-center gap-2 rounded-md border border-line px-3 text-sm text-muted-foreground hover:text-foreground" data-testid="donate-full-preview-close">
+          <X className="size-4" aria-hidden="true" />Close
+        </button>
+      </div>
+      <div className="min-h-0 flex-1"><PageRender profile={profile} status={status} top="4vh" /></div>
+    </div>,
+    document.body,
+  );
+}
+
+// A button that opens the full preview.
+export function PreviewButton({ profile, status, address, className = ghostCls, label = "Preview page" }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" className={className} onClick={() => setOpen(true)} data-testid="donate-preview-open">
+        <Expand className="size-4" aria-hidden="true" />{label}
+      </button>
+      {open && <FullPreview profile={profile} status={status} address={address} onClose={() => setOpen(false)} />}
+    </>
+  );
+}
+
+/*
+ * A small live copy of the page at desktop width, scaled to fit the column.
+ * Click it (or the button) to open it full screen.
+ */
+const SHOT_W = 1280;
+const SHOT_H = 860;
+export function PreviewCard({ profile, status, address, className = "" }) {
+  const box = useRef(null);
+  const [scale, setScale] = useState(0.3);
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return undefined;
+    const fit = () => setScale(el.clientWidth / SHOT_W);
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+  return (
+    <aside className={`space-y-3 ${className}`} aria-label="Preview" data-testid="donate-preview">
+      <div className="flex items-center justify-between gap-3">
+        <p className="label flex items-center gap-2 text-primary"><span className="size-1.5 rounded-full bg-primary" aria-hidden="true" />Live preview</p>
+        <button type="button" onClick={() => setOpen(true)} className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground" data-testid="donate-preview-open">
+          <Expand className="size-4" aria-hidden="true" />Expand
+        </button>
+      </div>
+      <button type="button" ref={box} onClick={() => setOpen(true)} aria-label="Open the full preview"
+        className="group relative block w-full overflow-hidden rounded-lg border border-line bg-surface-sunken text-left hover:border-line-strong"
+        style={{ height: SHOT_H * scale }}>
+        <div className="pointer-events-none absolute left-0 top-0 origin-top-left" style={{ width: SHOT_W, height: SHOT_H, transform: `scale(${scale})` }} inert>
+          <PageRender profile={profile} status={status} />
         </div>
-      </Iphone>
+        <span className="absolute inset-x-0 bottom-0 flex items-center justify-center gap-2 bg-background/85 py-2 text-sm text-foreground opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100">
+          <Expand className="size-4" aria-hidden="true" />Open full preview
+        </span>
+      </button>
+      <p className="truncate text-xs tabular-nums text-faint">{address}</p>
+      {open && <FullPreview profile={profile} status={status} address={address} onClose={() => setOpen(false)} />}
     </aside>
   );
 }

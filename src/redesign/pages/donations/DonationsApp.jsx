@@ -14,7 +14,8 @@ import UnsavedBar, { SaveStatus } from "../dashboard/UnsavedBar";
 import { DONATE_CURRENCIES, DONATE_KINDS, cleanPaypalName, donateAddress, formatAmount, paypalLink, sanitizeDonate } from "../../../shared/donate.js";
 import { PROJECT_PAYPAL_URL } from "../../../shared/links.js";
 import DonateSetup, { AmountPicks } from "./DonateSetup";
-import { ImagePick, PhonePreview, connectPaypal, donateApi, mainSite, raisedOf, useDonateStatus } from "./donationsKit";
+import { JarArt } from "./setupArt";
+import { ImagePick, PreviewCard, connectPaypal, donateApi, mainSite, raisedOf, useDonateStatus } from "./donationsKit";
 
 /*
  * The donations dashboard: donate.user.pet/name/donations (or
@@ -118,13 +119,23 @@ function Overview({ d, status, base, username }) {
         </section>
       </div>
 
-      <section className="rounded-lg border border-line bg-surface p-6">
-        <div className="flex items-center justify-between gap-3">
-          <h2 className="text-lg font-semibold text-foreground">Latest gifts</h2>
-          {supporters.length > 0 && <NavLink to={`${base}/supporters`} className="text-sm text-muted-foreground hover:text-foreground">See all</NavLink>}
-        </div>
-        {supporters.length ? <SupporterList list={supporters.slice(0, 5)} currency={d.currency} /> : <p className="mt-3 text-sm text-muted-foreground">No gifts yet. Share your page at <span className="text-foreground">{url.replace(/^https?:\/\//, "")}</span> to get the first.</p>}
-      </section>
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+        <section className="rounded-lg border border-line bg-surface p-6">
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="text-lg font-semibold text-foreground">Latest gifts</h2>
+            {supporters.length > 0 && <NavLink to={`${base}/supporters`} className="text-sm text-muted-foreground hover:text-foreground">See all</NavLink>}
+          </div>
+          {supporters.length ? <SupporterList list={supporters.slice(0, 5)} currency={d.currency} /> : (
+            <div className="grid justify-items-center gap-3 py-6 text-center">
+              <div className="w-full max-w-[13rem]"><JarArt /></div>
+              <p className="text-base text-foreground">No gifts yet</p>
+              <p className="max-w-xs text-sm text-muted-foreground">Share <span className="text-foreground">{url.replace(/^https?:\/\//, "")}</span> to get the first one.</p>
+              <button type="button" className={ghostCls} onClick={share}><Share2 className="size-4" aria-hidden="true" />Share my page</button>
+            </div>
+          )}
+        </section>
+        <section className="rounded-lg border border-line bg-surface p-6"><PreviewCard profile={user.profile} status={status} address={donateAddress(username)} /></section>
+      </div>
 
       <SupportUs />
     </div>
@@ -224,7 +235,7 @@ function EditPage({ d, set, status }) {
             {d.look.accent && <button type="button" className="mt-3 text-sm text-faint hover:text-foreground" onClick={() => set("look.accent", "")}>Use my profile's accent</button>}
           </Panel>
         </div>
-        <PhonePreview profile={user.profile} status={status} />
+        <PreviewCard profile={user.profile} status={status} address={donateAddress(user.username)} className="xl:sticky xl:top-[calc(var(--upet-header-h)+1.5rem)] xl:w-[28rem] 2xl:w-[34rem]" />
       </div>
     </div>
   );

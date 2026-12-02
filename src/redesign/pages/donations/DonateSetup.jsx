@@ -5,7 +5,19 @@ import { useStore } from "../../lib/store";
 import { inputCls, btnCls, ghostCls } from "../../components/Controls";
 import { Logo } from "../../components/Logo";
 import { DONATE_CURRENCIES, MAX_AMOUNT, cleanPaypalName, donateAddress, sanitizeDonate } from "../../../shared/donate.js";
-import { ImagePick, PhonePreview, connectPaypal, mainSite } from "./donationsKit";
+import { Avatar } from "../../components/ProfileBits";
+import { ImagePick, PreviewButton, PreviewCard, connectPaypal, mainSite } from "./donationsKit";
+import { GoalArt, JarArt, LaunchArt, LinkArt, PhotoArt, StoryArt } from "./setupArt";
+
+// The picture and a tip beside each step.
+const ART = {
+  kind: [JarArt, "Pages with a clear reason get more support. Pick the one that fits best."],
+  story: [StoryArt, "Say who you are, what the money's for, and what happens once you get it."],
+  money: [GoalArt, "Smaller goals fill up faster, and a page that's nearly there gets noticed. You can raise it later."],
+  photo: [PhotoArt, "A bright, clear photo of you or what you're making works best."],
+  paypal: [LinkArt, "Gifts land in your PayPal straight away. user.pet never sees card details."],
+  review: [LaunchArt, "Share your link where your people are: Discord, your socials, your profile."],
+};
 
 /*
  * First-time setup: one question per screen, then publish. Every answer goes
@@ -225,11 +237,12 @@ export default function DonateSetup({ base, status, onExit, onPublish }) {
             </li>
           ))}
         </ul>
-        <PhonePreview profile={profile} status={status} className="mx-auto block w-fit xl:hidden [--phone-h:34rem]" />
+        <PreviewCard profile={profile} status={status} address={donateAddress(user.username)} />
       </>
     ),
   }[step];
 
+  const [Art, tip] = ART[step];
   return (
     <div className="min-h-screen bg-background text-foreground" data-testid="donate-setup">
       <header className="sticky top-0 z-30 flex h-header items-center gap-4 border-b border-line bg-background px-4 sm:px-8">
@@ -240,12 +253,25 @@ export default function DonateSetup({ base, status, onExit, onPublish }) {
         <span className="ml-auto text-sm tabular-nums text-faint sm:ml-0">Step {index + 1} of {STEPS.length}</span>
         <button type="button" onClick={onExit} className="grid size-9 place-items-center rounded-md text-muted-foreground hover:bg-surface-raised hover:text-foreground" aria-label="Leave setup" data-testid="setup-exit"><X className="size-5" aria-hidden="true" /></button>
       </header>
-      <div className="mx-auto grid max-w-6xl gap-12 px-4 pb-36 pt-10 sm:px-8 xl:grid-cols-[minmax(0,1fr)_auto]">
-        <main className="mx-auto w-full max-w-xl space-y-6">{body}</main>
-        <PhonePreview profile={profile} status={status} />
+      <div className="mx-auto grid max-w-7xl gap-8 px-4 pb-36 pt-8 sm:px-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-14 lg:pt-10">
+        <aside className="lg:sticky lg:top-[calc(var(--upet-header-h)+2.5rem)] lg:self-start" data-testid="setup-art">
+          <div className="flex flex-col gap-6 rounded-xl border border-line bg-surface p-6 sm:p-8 lg:min-h-[calc(100dvh-var(--upet-header-h)-11rem)]">
+            <div className="flex items-center gap-3">
+              <Avatar media={profile.media.avatar} name={display} size={40} />
+              <div className="min-w-0">
+                <p className="truncate text-sm text-foreground">{display}</p>
+                <p className="truncate text-xs tabular-nums text-faint">{donateAddress(user.username)}</p>
+              </div>
+            </div>
+            <div className="hidden flex-1 place-items-center py-4 sm:grid"><Art /></div>
+            <p className="text-base leading-relaxed text-muted-foreground">{tip}</p>
+            <PreviewButton profile={profile} status={status} address={donateAddress(user.username)} className={`${ghostCls} w-full justify-center`} label="Preview my page" />
+          </div>
+        </aside>
+        <main className="w-full max-w-xl space-y-6 lg:pt-4">{body}</main>
       </div>
       <footer className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-background px-4 py-3 sm:px-8">
-        <div className="mx-auto flex max-w-6xl items-center gap-3">
+        <div className="mx-auto flex max-w-7xl items-center gap-3">
           {index > 0 && <button type="button" className={ghostCls} onClick={() => go(-1)} data-testid="setup-back"><ArrowLeft className="size-4" aria-hidden="true" />Back</button>}
           {step === "photo" && !d.look.cover && <button type="button" className="ml-auto text-sm text-muted-foreground hover:text-foreground" onClick={() => go(1)}>Skip</button>}
           {step === "review" ? (
@@ -254,7 +280,7 @@ export default function DonateSetup({ base, status, onExit, onPublish }) {
             <button type="button" className={`${btnCls} h-11 px-6 ${step === "photo" && !d.look.cover ? "" : "ml-auto"}`} onClick={() => go(1)} disabled={!canGo} data-testid="setup-next">Continue</button>
           )}
         </div>
-        {step === "paypal" && !canGo && <p className="mx-auto mt-2 max-w-6xl text-right text-xs text-faint">Connect PayPal or add a PayPal.me link to carry on.</p>}
+        {step === "paypal" && !canGo && <p className="mx-auto mt-2 max-w-7xl text-right text-xs text-faint">Connect PayPal or add a PayPal.me link to carry on.</p>}
       </footer>
     </div>
   );

@@ -18,7 +18,7 @@ async function paypalFetch(path, init = {}) {
   const response = await fetch(`${apiBase()}${path}`, { ...init, signal: AbortSignal.timeout(15_000) });
   const body = await response.json().catch(() => ({}));
   if (!response.ok) {
-    console.error('PayPal request failed', path.split('?')[0], response.status, body?.name || body?.error || '');
+    console.error('PayPal request failed', path.split('?')[0], response.status, body?.name || body?.error || '', String(body?.error_description || body?.message || '').slice(0, 200));
     throw new PaypalError(body?.name === 'UNPROCESSABLE_ENTITY' ? 'PayPal turned that payment down.' : 'PayPal is not answering right now. Try again.');
   }
   return body;
@@ -87,11 +87,19 @@ export async function connectedAccount({ code, redirectUri }) {
     headers: { Authorization: basic(), 'Content-Type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams({ grant_type: 'authorization_code', code, redirect_uri: redirectUri }).toString(),
   });
-  const info = await paypalFetch('/v1/identity/oauth2/userinfo?schema=paypalv1.1', {
-    headers: { Authorization: `Bearer ${token.access_token}` },
+  const ask = (schema) => paypalFetch(`/v1/identity/oauth2/userinfo?schema=${schema}`, {
+    headers: { Authorization: `Bearer ${token.access_token}`, Accept: 'application/json' },
   });
+  // PayPal's own format first; some apps only answer the plain OpenID one.
+  let info;
+  try {
+    info = await ask('paypalv1.1');
+  } catch {
+    console.error('PayPal userinfo: retrying with openid; granted scopes:', String(token.scope || '').slice(0, 300));
+    info = await ask('openid');
+  }
   const email = (info.emails || []).find((entry) => entry.primary)?.value || info.emails?.[0]?.value || info.email || '';
-  const payerId = String(info.payer_id || '');
+  const payerId = String(info.payer_id || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 20);
   if (!payerId && !email) throw new PaypalError('PayPal did not share your account details. Try again.');
   return { payerId, email: String(email).toLowerCase(), verified: info.verified_account === true || info.verified_account === 'true', name: String(info.name || '').slice(0, 80) };
 }
